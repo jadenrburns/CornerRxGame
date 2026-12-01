@@ -5,7 +5,7 @@ await p.addInitScript(()=>{localStorage.setItem('cornerRx.v1',JSON.stringify({me
 await p.goto('file://'+process.cwd()+'/corner-rx.html?dev=1');await p.waitForTimeout(600);
 const click=async(sel)=>p.$eval(sel,e=>e.click());
 const answer=async(ok)=>{const i=await p.evaluate(ok=>__rxDbg().cur.opts.findIndex(o=>ok?o.ok:!o.ok),ok);await click('[data-i="'+i+'"]');await p.waitForTimeout(200);};
-for(const kind of ['dev-insp','dev-driver']){
+for(const kind of ['dev-driver']){
  const patient=await p.evaluate(()=>__rxDbg().cur.name);
  await click('[data-act="menu"]');await click('[data-act="'+kind+'"]');
  console.log(kind,'visitor spawned',await p.evaluate(()=>JSON.stringify(World.visitorInfo())),'card still patient:',await p.evaluate(()=>!__rxDbg().cur.visit));

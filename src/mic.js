@@ -12,9 +12,7 @@
       , { id: 'sort-fam', board: 'fam', name: 'Fill the bug family boxes', n: 10, cells: ['egnr', 'aty', 'sti'], help: 'The bottom of the body map has three boxes. Drag each bug from the bank into its box: enteric gram negative rods, atypicals or sexually transmitted diseases.' }
     ],
     res: [
-      { id: 'sort-iv', board: 'res', name: 'Fill the IV column', n: 10, cells: ['paiv', 'mrsaiv', 'vreiv', 'anaiv', 'atyd'], help: 'This is the Resistant Organisms handout. Drag each drug from the bank into the IV box of the bug it treats (the atypical box has no IV or PO split), or tap a drug and then tap a box.' },
-      { id: 'sort-po', board: 'res', name: 'Fill the PO column', n: 10, cells: ['papo', 'mrsapo', 'vrepo', 'anapo', 'atyd'], help: 'Drag each drug into the PO box of the bug it treats, laid out like the handout.' },
-      { id: 'sort-all', board: 'res', name: 'Fill the whole handout', n: 14, cells: ['paiv', 'papo', 'mrsaiv', 'mrsapo', 'vreiv', 'vrepo', 'anaiv', 'anapo', 'atyd'], help: 'Drag each drug into the right IV or PO box. A drug that fits more than one box goes in any of them.' }
+      { id: 'sort-all', board: 'res', name: 'Fill the whole handout', n: 14, cells: ['rpa', 'rmrsa', 'rvre', 'rana', 'atyd'], help: 'This is the Resistant Organisms handout. Drag each drug from the bank into the box of the bug it treats, or tap a drug and then tap a box. A drug that fits more than one bug goes in any of them.' }
     ],
     gram: [
       { id: 'sort-gp', bugs: true, board: 'gp', name: 'Fill the Gram-positive tree', n: 11, cells: ['gpba', 'gpca', 'gpch', 'gpcp', 'gpcn'], help: 'This is the Gram-positive tree from the survival guide. Drag each bug from the bank onto the paper where it belongs on the lab table, or tap a bug and then tap a paper.' },
@@ -26,8 +24,7 @@
   /* paper layouts on the lab table (x, z in table units, w, h = paper size). Targets are group ids from micdata.js; labels and notes are not drop targets. edges join a parent to its children like the printed trees. */
   const PN = (id, title, x, z, w, h, kind) => ({ id, title, x, z, w, h, kind: kind || 'paper' });
   const BOARDS = {
-    res: { nodes: [PN('paiv', 'Pseudomonas IV', -4.0, -1.9, 2.3, 2.4), PN('papo', 'Pseudomonas PO', -1.5, -1.9, 2.3, 2.4), PN('mrsaiv', 'MRSA IV', -4.0, 1.5, 2.3, 2.0), PN('mrsapo', 'MRSA PO', -1.5, 1.5, 2.3, 2.0),
-      PN('vreiv', 'VRE IV', 1.6, -2.4, 2.3, 1.6), PN('vrepo', 'VRE PO', 4.1, -2.4, 2.3, 1.6), PN('anaiv', 'Anaerobes IV', 1.6, -0.3, 2.3, 1.9), PN('anapo', 'Anaerobes PO', 4.1, -0.3, 2.3, 1.9), PN('atyd', 'Atypical organisms', 2.85, 2.1, 4.8, 1.5)], edges: [] },
+    res: { nodes: [PN('rpa', 'Pseudomonas', -2.8, -1.9, 4.4, 2.4), PN('rmrsa', 'MRSA', -2.8, 1.5, 4.4, 2.0), PN('rvre', 'VRE', 2.3, -2.4, 4.4, 1.6), PN('rana', 'Anaerobes', 2.3, -0.3, 4.4, 1.9), PN('atyd', 'Atypical organisms', 2.3, 2.1, 4.4, 1.5)], edges: [] },
     pk: { nodes: [PN('time', 'Time-dependent', -3.6, 0, 3.2, 3.8), PN('conc', 'Concentration-dependent', 0, 0, 3.2, 3.8), PN('norenal', 'NOT renally adjusted', 3.6, 0, 3.2, 3.8)], edges: [] },
     fam: { nodes: [PN('egnr', 'Enteric gram negative rods', -3.6, 0, 3.2, 3.4), PN('aty', 'Atypicals', 0, 0, 3.2, 3.4), PN('sti', 'Sexually transmitted diseases', 3.6, 0, 3.2, 3.4)], edges: [] },
     gp: { nodes: [PN('gp0', 'Gram-Positive Bacteria', -1.0, -3.1, 3.8, 0.62, 'label'), PN('gpB', 'Bacilli', -3.9, -2.2, 1.6, 0.55, 'label'), PN('gpC', 'Cocci', 1.9, -2.2, 1.6, 0.55, 'label'),
@@ -178,7 +175,7 @@ const micLab3 = () => !!(World.ok && World.setMic);
   const MICICON = {
     clock: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,2 19,5 22,12 19,19 12,22 5,19 2,12 5,5" fill="#fff" stroke="#C0392B" stroke-width="2"/><path d="M12 6v6l4 2" stroke="#18202A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
     bulb: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,2 18,5 19,11 15,15 9,15 5,11 6,5" fill="#FFE27A" stroke="#C99A12" stroke-width="2"/><rect x="9" y="16" width="6" height="4" fill="#8A96A0"/></svg>',
-    kidney: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="8,3 15,3 19,8 18,15 14,21 8,21 5,16 9,12 6,8" fill="#B5482F" stroke="#7B2A18" stroke-width="2"/></svg>'
+    kidney: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="11,2 17,3 20,8 19,14 15,20 12,20 12,15 9,11 9,6 7,4" fill="#FF8A57" stroke="#B14C9A" stroke-width="1.6" stroke-linejoin="round"/><polygon points="17,3 20,8 19,14 15,20 14,12" fill="#E2587A" opacity=".8"/><rect x="9" y="15" width="3" height="8" rx="1" fill="#FFC9A8"/></svg>'
   };
   function micBoardHTML(R) {
     const cells = R.dishes.map(d => `<button type="button" class="bcell" data-cell="${d.id}" aria-label="${esc(d.label)}"><b>${esc(d.label)}</b>${(R.items[d.id] || []).map(t => `<i>${esc(t)}</i>`).join('')}</button>`).join('');

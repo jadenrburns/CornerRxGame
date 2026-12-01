@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
   // 2. character screen
   await p.evaluate(() => document.querySelector('#menu [data-act=create]').click()); await p.waitForTimeout(300);
   const rows = await p.$$eval('.crow', e => e.map(r => r.dataset.k));
-  if (rows.join() !== 'gender,body,skin,hair,hairColor,face,eyes,hat,neck,coat,scrub,shoes,hands,extra,cyber') fail.push('rows ' + rows);
+  if (rows.join() !== 'style,gender,skin,hair,hairColor,face,eyes,hat,neck,coat,scrub,shoes,hands,extra,cyber') fail.push('rows ' + rows);
   if (await p.$$eval('.cpane .chips', e => e.length)) fail.push('chips still on the character screen');
   const neck = await p.$eval('.crow[data-k=neck] .cval', e => e.textContent);
   if (!/Gold chain/.test(neck) || !/\+2% pay/.test(neck)) fail.push('neck row ' + neck);

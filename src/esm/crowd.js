@@ -28,13 +28,13 @@ const Crowd = (function () {
   // Steer the unit heading (ux,uz) away from people ahead. Weak until the person has bumped into someone (o.dodge).
   function avoid(self, list, ux, uz, d) {
     if (d < 0.9) return [ux, uz];
-    const p = self.g.position, dodging = self.dodge > 0, range = dodging ? 2.4 : 1.5, k = dodging ? 1.8 : 0.35;
+    const p = self.g.position, dodging = self.dodge > 0, range = dodging ? 2.8 : 2.2, k = dodging ? 2.2 : 1.0;
     let sx = 0, sz = 0;
     for (let i = 0; i < list.length; i++) {
       const o = list[i]; if (o === self) continue;
       const q = o.g.position, rx = q.x - p.x, rz = q.z - p.z, dist = hyp(rx, rz);
       if (dist > range || dist < 1e-4) continue;
-      if ((rx * ux + rz * uz) / dist < 0.2) continue;
+      if ((rx * ux + rz * uz) / dist < 0.05) continue;
       const w = (range - dist) / range, cross = ux * rz - uz * rx, side = Math.abs(cross) < 0.12 ? 1 : (cross > 0 ? -1 : 1);
       sx += -uz * side * w * k; sz += ux * side * w * k;
     }
@@ -82,7 +82,7 @@ const Crowd = (function () {
       let wa = ma && mb ? 0.5 : ma ? 1 : mb ? 0 : 0.5;
       if (a.pusher && !b.pusher) wa = 0.1; else if (b.pusher && !a.pusher) wa = 0.9;
       const wb = 1 - wa;
-      const ov = need - (dist === 1 && dx === 1 ? 0 : dist), ux = dx / dist, uz = dz / dist;
+      const ov = Math.min(0.06, need - (dist === 1 && dx === 1 ? 0 : dist)), ux = dx / dist, uz = dz / dist;
       pa.x -= ux * ov * wa; pa.z -= uz * ov * wa; pb.x += ux * ov * wb; pb.z += uz * ov * wb;
       if (ov > 0.01 && (ma || mb) && onBump) onBump(a, b);
     }

@@ -642,7 +642,7 @@
     if (focusOn() || learning()) return null;
     if (S.evCd > 0) { S.evCd--; return null; }
     if (S.served < 10) return null;
-    if (Math.random() < 0.15) { S.evCd = 8; save(); return pick(['inspector', 'driver']); }
+    if (Math.random() < 0.15) { S.evCd = 8; save(); return 'driver'; } /* the health inspector was removed (v170); dev button and forceEvt still work */
     return null;
   }
   function evQ(o) { o.k = hash('EV|' + o.q); o.c = 'SIG'; BYKEY[o.k] = o; return o; }
@@ -1036,21 +1036,26 @@
     halloween: { name: 'Halloween', emoji: '\uD83C\uDF83', start: [10, 24], end: [10, 31], deco: ['Pumpkins on the counter', 'Jack-o-lantern', 'Witch cauldron', 'Friendly ghost', 'Bat swarm', 'Spider web', 'Witch hat', 'Candy bowl'], intro: 'Halloween week! The pharmacy glows orange. Answer questions to unlock decorations, and watch for costumed patients.' },
     christmas: { name: 'Christmas', emoji: '\uD83C\uDF84', start: [12, 18], end: [12, 25], deco: ['Christmas tree', 'Gifts under the tree', 'Counter gift', 'Present pile', 'Wreath', 'Candy canes', 'Snowman', 'Giant gift stack'], intro: 'Christmas week! Snow is falling. Answer questions to put more gifts under the tree.' }
   };
+  Object.assign(HOLS, {
+    valentines: { name: "Valentine's", emoji: '\uD83D\uDC9D', start: [2, 8], end: [2, 14], deco: ['Roses on the counter', 'Heart balloons', 'Teddy bear', 'Box of chocolates', 'Love letters', 'Heart gift boxes', 'Rose planter', 'Balloons on the back wall'], intro: "Valentine's week! Hearts are in the air. Answer questions to put more decorations up." }
+  });
   const DECO_EVERY = 4;
+  let devHol = null; // dev: cycle the holiday without changing the date (the test page cannot take ?holiday=)
+  function devHolNext() { const ks = [null].concat(Object.keys(HOLS)); devHol = ks[(ks.indexOf(devHol) + 1) % ks.length]; holSync(); return devHol; } // shows all 8 decorations without touching the save
   function holNow() {
-    let q = null; try { q = new URLSearchParams(location.search).get('holiday'); } catch (e) { /* no params */ }
+    let q = devHol; try { q = q || new URLSearchParams(location.search).get('holiday'); } catch (e) { /* no params */ }
     if (q) return HOLS[q] ? q : null;
     const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
     for (const k in HOLS) { const h = HOLS[k]; if (m === h.start[0] && day >= h.start[1] && day <= h.end[1]) return k; }
     return null;
   }
   const holProg = (k) => { S.hol = S.hol && typeof S.hol === 'object' ? S.hol : {}; return S.hol[k] || 0; };
-  const holCount = () => { const k = holNow(); return k ? Math.min(8, 1 + Math.floor(holProg(k) / DECO_EVERY)) : 0; };
+  const holCount = () => { const k = holNow(); return k ? (k === devHol ? 8 : Math.min(8, 1 + Math.floor(holProg(k) / DECO_EVERY))) : 0; };
   let holCur = undefined;
   function holSync() {
     const k = holNow(); if (k === holCur || !World.ok || !World.setHoliday) return;
     holCur = k; World.setHoliday(k, holCount());
-    if (k && !S['holSeen' + k + new Date().getFullYear()]) { S['holSeen' + k + new Date().getFullYear()] = 1; save(); setTimeout(() => toast(HOLS[k].emoji + ' ' + HOLS[k].intro), 1500); }
+    if (k && k !== devHol && !S['holSeen' + k + new Date().getFullYear()]) { S['holSeen' + k + new Date().getFullYear()] = 1; save(); setTimeout(() => toast(HOLS[k].emoji + ' ' + HOLS[k].intro), 1500); }
   }
   function holCorrect() {
     const k = holNow(); if (!k || !HOLS[k]) return;

@@ -987,6 +987,7 @@ body.trip .stats .stat { animation: tripbob 1.4s ease-in-out infinite; }
 /* character screen: stacked slider rows */
 .cpane .mepv.sticky { position: sticky; top: 52px; z-index: 3; padding: 6px 0; background: var(--surface); display: flex; justify-content: center; border-bottom: 1.5px dashed var(--line); }
 .cpane .mepv.sticky .mepv-img, .cpane .mepv.sticky .mepv-svg { max-height: 150px; width: auto; height: 150px; }
+.cpane .mepv.sticky .mepv-img.zoom { max-height: 210px; height: 210px; }
 .crows { display: grid; gap: 8px; margin: 10px 0; }
 .crow { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; }
 .clab { font: 700 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -1317,6 +1318,17 @@ table.board tbody tr:nth-child(-n+3) td:first-child { font-weight: 800; color: v
 .rotrow { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .rotrow span { flex: 1; min-width: 0; font-weight: 700; }
 .rotrow .btn { padding: 4px 12px; font-size: 18px; line-height: 1; }
+.stage { isolation: isolate; }
+.stage canvas { filter: saturate(1.12) contrast(1.05); }
+.stage .grade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 46%, rgba(0,0,0,0) 56%, rgba(8,14,28,.32) 100%); }
+.stage .grade.warm { background: rgb(255,242,222); mix-blend-mode: multiply; opacity: .55; }
+.stage .grade.cool { background: rgb(6,14,34); mix-blend-mode: screen; opacity: .7; }
+body.nograde .stage canvas { filter: none; }
+body.nograde .stage .grade { display: none; }
+.optlist { display: grid; gap: 8px; }
+.optlist > .grp, .fbody > .grp { padding: 14px 14px 12px; gap: 10px; }
+.nbsheet.optlist { gap: 8px; }
+.fbody > .grp { margin-bottom: 2px; }
 </style>
 
 <div class="shell">

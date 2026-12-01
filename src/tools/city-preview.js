@@ -1,0 +1,9 @@
+// Renders every packed City asset in a row with the real three.js: THREE_JS=/path/three.min.js node tools/city-preview.js out.png
+const fs = require('fs'), { chromium } = require('playwright');
+const src = fs.readFileSync(__dirname + '/../citydata.js', 'utf8') + fs.readFileSync(__dirname + '/../city.js', 'utf8');
+fs.writeFileSync('/tmp/city-preview.html', `<body style="margin:0"><script src="${process.env.THREE_JS}"></script><script>${src}
+const T=THREE,W=1800,H=620,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);r.setClearColor('#cfe3e6');
+const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#99a',.9));const d=new T.DirectionalLight('#fff',.6);d.position.set(3,5,4);s.add(d);
+const ids=cityIds(),info=[];let x=0;ids.forEach(id=>{const g=cityBuild(id),b=new T.Box3().setFromObject(g),z=b.getSize(new T.Vector3()),k=3/Math.max(z.x,z.y,z.z);info.push(id+' '+z.x.toFixed(2)+'x'+z.y.toFixed(2)+'x'+z.z.toFixed(2)+'m');const w=new T.Group();w.add(g);w.scale.setScalar(k);w.position.set(x-(b.min.x+z.x/2)*k,-b.min.y*k,0);w.rotation.y=.5;x+=3.4;s.add(w)});
+const c=new T.PerspectiveCamera(30,W/H,.1,80);c.position.set(x/2-1.7,2,x*0.95);c.lookAt(x/2-1.7,1.4,0);window.info=info;setTimeout(()=>r.render(s,c),700);</script>`);
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] }); const p = await b.newPage({ viewport: { width: 1800, height: 620 } }), e = []; p.on('pageerror', x => e.push(x.message)); await p.goto('file:///tmp/city-preview.html'); await p.waitForTimeout(1800); console.log('errs', e); console.log((await p.evaluate('info')).join('\n')); await p.screenshot({ path: process.argv[2] || '/tmp/city-preview.png' }); await b.close(); })();

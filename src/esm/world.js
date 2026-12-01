@@ -1,12 +1,21 @@
 import { T } from './th3.js';
-import { SLOTS } from './gear.js';
+import { GEAR, SLOTS } from './gear.js';
 import { TX } from './bio1.js';
 import { P } from './pt3b.js';
-import { Crowd } from './crowd.js';
-import { SHOP_DECOR, SHOP_FLOORS, SHOP_WALLS } from './shop.js';
-import { pick } from './bank.js';
-import { SG } from './pt4s.js';
 import { X } from './mc3x.js';
+import { propBuild, propHas } from './props.js';
+import { PROPPACK } from './propdata.js';
+import { GENPACK } from './gendata.js';
+import { Q, pick } from './bank.js';
+import { Crowd } from './crowd.js';
+import { GEN_CHARS, GEN_FEM, GEN_MAL, SYNTY, genHair, syntyBuild } from './synty.js';
+import { crBuild, crFile, crList, crPet, crWalk } from './crglb.js';
+import { syHeadGear } from './syhair.js';
+import { CRPACK } from './crdata.js';
+import { SHOP_DECOR, SHOP_FLOORS, SHOP_PROP, SHOP_WALLS } from './shop.js';
+import { CHALKAR, CHALKIMG } from './chalkimg.js';
+import { LABPOSTER } from './labposter.js';
+import { SG } from './pt4s.js';
 /* ---------------- Low-poly 3D pharmacy (three.js r128) ---------------- */
 const World = (function () {
   'use strict';
@@ -431,7 +440,7 @@ const World = (function () {
       const ap = (R0 + (R1 - R0) * (0.58 / H)) * Math.cos(PI / 12) + 0.006, b = bx(sl, 0.035, 0.74, 0.02, '#8F9795', 0, 0.58, ap); b.rotation.x = -Math.atan((R1 - R0) / H); b.castShadow = false;
     }
     bx(binG, 0.3, 0.06, 0.22, '#E9E1CE', 0.02, 1.0, 0.05).rotation.z = 0.2; bx(binG, 0.22, 0.2, 0.2, '#D7CDB4', -0.12, 1.12, -0.02).rotation.z = 0.4; bx(binG, 0.16, 0.14, 0.16, '#E9E1CE', 0.14, 1.1, -0.1).rotation.y = 0.6;
-    // bacteria: little cartoon rods and cocci with legs and eyes that walk on the floor and up and down the wall
+    // bacteria: little cartoon rods and cocci with legs and eyes that wander over the can wall (animBin)
     const cols = ['#8BE04A', '#B26BE0', '#E8C23A', '#38C9B0', '#F0804B'];
     for (let i = 0; i < 14; i++) {
       const col = cols[i % cols.length], g = new T.Group(), rod = i % 3 !== 2, body2 = mat(col, null, { emissive: new T.Color(col), emissiveIntensity: 0.22 });
@@ -463,13 +472,23 @@ const World = (function () {
         dx = -Math.sin(u.a) * u.dir; dz = Math.cos(u.a) * u.dir; dy = 0;
         if (Math.random() < dt * 0.06 && u.r < 0.95) { u.mode = 'wall'; u.y = 0.1; u.vy = 1; }
       } else {
-        u.y += u.vy * u.sp * dt;
+        // wander on the can wall: the heading (u.h, 0 = straight up, PI/2 = sideways around the can) drifts with a smoothed random turn rate,
+        // the speed swells and dips, and now and then a bug stops to look around before moving on; near the rim or the bottom it steers back
+        if (u.h === undefined) { u.h = Math.random() * PI * 2; u.tv = 0; u.pz = 0; u.sk = Math.random() * 9; }
+        const keep = Math.pow(0.35, dt);
+        u.tv = u.tv * keep + (Math.random() - 0.5) * 9 * dt; u.h += u.tv * dt * 2.4;
+        if (u.pz > 0) u.pz -= dt; else if (Math.random() < dt * 0.12) u.pz = 0.4 + Math.random() * 1.1;
+        const goUp = u.y < 0.22, goDown = u.y > H - 0.16;
+        if (goUp || goDown) { const want = goUp ? 0 : PI; let dh = ((want - u.h) % (PI * 2) + PI * 3) % (PI * 2) - PI; u.h += clamp(dh, -1, 1) * dt * 3.2; }
+        const v = u.pz > 0 ? 0 : u.sp * (0.75 + 0.45 * Math.sin(time * 1.3 + u.sk)) * 1.15;
         const rr = R0 + (R1 - R0) * (u.y / H) + 0.035;
-        if (u.y > H - 0.05) u.vy = -1; if (u.y < 0.12 && u.vy < 0) u.vy = 1;
+        u.y = clamp(u.y + Math.cos(u.h) * v * dt, 0.1, H - 0.06); u.a += Math.sin(u.h) * v * dt / rr;
         px = Math.cos(u.a) * rr; pz = Math.sin(u.a) * rr; py = u.y;
         nx = Math.cos(u.a); ny = 0.12; nz = Math.sin(u.a); const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
-        dx = 0; dy = u.vy; dz = 0; const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz;
-        if (u.y > H - 0.05 && u.vy > 0) { u.vy = -1; }
+        const ch = Math.cos(u.h), sh = Math.sin(u.h); dx = -Math.sin(u.a) * sh; dy = ch; dz = Math.cos(u.a) * sh;
+        const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz;
+        if (v === 0) u.ph -= dt * u.sp * 26 * 0.85; // stopped: the legs slow to a shuffle
+        if (u.pz > 0) u.h += Math.sin(time * 5 + u.sk) * dt * 0.8; // look around while stopped
       }
       m.position.set(px, py, pz);
       const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
@@ -505,6 +524,188 @@ const World = (function () {
     const top = new T.Mesh(new T.PlaneGeometry(2.36, 3.56), new T.MeshStandardMaterial({ map: rugTex(rugSpec.c, rugSpec.p), flatShading: true, roughness: 0.95 })); top.rotation.x = -PI / 2; top.position.set(0, 0.102, 0); top.receiveShadow = true; entryRugG.add(top);
   }
   api.setRug = function (spec) { try { setEntryRug(spec); } catch (e) { /* cosmetic only */ } };
+  // Backdrop: a town on a street grid around the shop, then grass and low-poly mountains.
+  // Grid: blocks every BD_P m (30 m lots, 8 m roads), the shop's lot in the middle, a park on the lot behind it (z -38), and
+  // up to four Generic background buildings (SM_Gen_Bld_Background_01..11, complete boxes) on every other lot out to two
+  // blocks. Roads, sidewalks, crossings and park paths are one canvas texture on the ground (bdTex, redrawn for the dark and
+  // snowy themes). Buildings that stand between the camera and the shop are hidden each frame (bdOcclude), so zooming out on a
+  // phone never puts a tower in front of the counter. Fog in the background color fades the far edge (bdTheme, bdFog).
+  // Nothing here casts shadows or is clickable; without the pack data only the ground is drawn.
+  const BD_WALK0 = 9.6, BD_WALK1 = 13.2, BD_SIDE = 13.7; // ramp from the porch edge down to the front sidewalk, and the sidewalk's middle line
+  const BD_Y = -0.5, BD_P = 38, BD_N = 2, BD_EXT = BD_P * BD_N + BD_P / 2, BD_PARK = [[0, -1]];
+  let bdG = null, bdGround = null, bdTown = null, bdBld = [], bdTexMode = '';
+  const bdIsPark = (i, j) => BD_PARK.some(p => p[0] === i && p[1] === j);
+  const BD_PAL = { day: { grass: '#9DBF86', lawn: '#8DB777', walk: '#D9D4C9', curb: '#B9B2A5', road: '#5A6068', line: '#F2EFE6', path: '#E4D7B8', plaza: '#D6CDBA' },
+    dark: { grass: '#33483C', lawn: '#2D4436', walk: '#5D6168', curb: '#4B4F56', road: '#23272D', line: '#8C8A82', path: '#585246', plaza: '#4E4A42' },
+    snow: { grass: '#E8F0F2', lawn: '#F1F6F8', walk: '#D3D8DD', curb: '#B8BEC6', road: '#6B7179', line: '#F4F4F0', path: '#E6E9EC', plaza: '#DCE1E6' } };
+  const bdTexC = {};
+  function bdTex(mode) {
+    if (bdTexC[mode]) return bdTexC[mode];
+    const C = BD_PAL[mode], S = 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), E = BD_EXT + 6, k = S / (E * 2);
+    const X = v => (v + E) * k, R = (x0, z0, w, h, c) => { x.fillStyle = c; x.fillRect(X(x0), X(z0), w * k, h * k); };
+    R(-E, -E, E * 2, E * 2, C.grass);
+    const half = BD_P / 2, road = 4, side = 2.6;
+    for (let i = -BD_N; i <= BD_N; i++) for (let j = -BD_N; j <= BD_N; j++) {
+      const cx = i * BD_P, cz = j * BD_P, a = half - road;
+      R(cx - a, cz - a, a * 2, a * 2, C.curb); R(cx - a + 0.3, cz - a + 0.3, a * 2 - 0.6, a * 2 - 0.6, C.walk);
+      const b = a - side; R(cx - b, cz - b, b * 2, b * 2, bdIsPark(i, j) ? C.lawn : C.grass);
+      if (bdIsPark(i, j)) { // paths across and around, a round plaza in the middle
+        x.strokeStyle = C.path; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(X(cx - b), X(cz)); x.lineTo(X(cx + b), X(cz)); x.moveTo(X(cx), X(cz - b)); x.lineTo(X(cx), X(cz + b));
+        x.moveTo(X(cx - b), X(cz - b)); x.lineTo(X(cx + b), X(cz + b)); x.moveTo(X(cx + b), X(cz - b)); x.lineTo(X(cx - b), X(cz + b)); x.stroke();
+        x.lineWidth = 2.4 * k; x.beginPath(); x.arc(X(cx), X(cz), 9 * k, 0, PI * 2); x.stroke();
+        x.fillStyle = C.plaza; x.beginPath(); x.arc(X(cx), X(cz), 4.5 * k, 0, PI * 2); x.fill(); }
+      if (i === 0 && j === 0) R(EX - 1.6, 9, 3.2, b - 9, C.path); // front walk from the porch to the street
+    }
+    // roads: asphalt between the blocks, dashed center lines, zebra crossings at each intersection
+    for (let r = -BD_N - 1; r <= BD_N; r++) { const c = r * BD_P + half;
+      R(c - road, -BD_EXT, road * 2, BD_EXT * 2, C.road); R(-BD_EXT, c - road, BD_EXT * 2, road * 2, C.road); }
+    for (let r = -BD_N - 1; r <= BD_N; r++) { const c = r * BD_P + half;
+      for (let t = -BD_EXT; t < BD_EXT; t += 4) { const inX = ((t + half) % BD_P + BD_P) % BD_P < road * 2 + 3 || ((t + half) % BD_P + BD_P) % BD_P > BD_P - 3; if (inX) continue;
+        R(c - 0.12, t, 0.24, 2, C.line); R(t, c - 0.12, 2, 0.24, C.line); }
+      for (let q = -BD_N - 1; q <= BD_N; q++) { const d = q * BD_P + half; // crossings on the four sides of each intersection
+        for (let s = -road + 0.5; s < road; s += 1.1) { R(c + s, d - road - 2.4, 0.6, 2, C.line); R(c + s, d + road + 0.4, 0.6, 2, C.line); R(d - road - 2.4, c + s, 2, 0.6, C.line); R(d + road + 0.4, c + s, 2, 0.6, C.line); } } }
+    const t = new T.CanvasTexture(cv); t.anisotropy = 4; return (bdTexC[mode] = t);
+  }
+  // recolor a pack prop: every vertex color in the chosen family (kind 'wall': the light greys of a building, 'paint': the car body hue)
+  // becomes the new color, keeping each shade's brightness relative to the family's main shade. Geometry is cloned (the pack shares it).
+  let rcA = null, rcB = null; const rcH = {}, rcH2 = {};
+  function bdRecolor(obj, kind, hex) {
+    if (!rcA) { rcA = new T.Color(); rcB = new T.Color(); }
+    const meshes = []; obj.traverse(m => { if (m.isMesh && m.geometry.attributes.color && !m.material.isMeshBasicMaterial) meshes.push(m); }); if (!meshes.length) return;
+    const fam = (r, g, b) => { rcA.setRGB(r, g, b).getHSL(rcH); return kind === 'wall' ? rcH.s < 0.2 && rcH.l > 0.42 : rcH.s > 0.35 && rcH.l > 0.18 && rcH.l < 0.8; };
+    const cnt = {}; meshes.forEach(m => { const c = m.geometry.attributes.color.array; for (let i = 0; i < c.length; i += 9) if (fam(c[i], c[i + 1], c[i + 2])) { const k = (c[i] * 255 | 0) + ',' + (c[i + 1] * 255 | 0) + ',' + (c[i + 2] * 255 | 0); cnt[k] = (cnt[k] || 0) + 1; } });
+    const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (!best) return;
+    const [br, bg, bb] = best.split(',').map(v => v / 255); rcA.setRGB(br, bg, bb).getHSL(rcH2); const baseL = rcH2.l || 0.5, hue = rcH2.h, nc = new T.Color(hex);
+    meshes.forEach(m => { const geo = m.geometry.clone(), c = geo.attributes.color.array;
+      for (let i = 0; i < c.length; i += 3) { if (!fam(c[i], c[i + 1], c[i + 2])) continue; rcA.setRGB(c[i], c[i + 1], c[i + 2]).getHSL(rcH);
+        if (kind === 'paint' && Math.min(Math.abs(rcH.h - hue), 1 - Math.abs(rcH.h - hue)) > 0.06) continue;
+        const k = Math.min(1.25, rcH.l / baseL); rcB.copy(nc).multiplyScalar(k); c[i] = Math.min(1, rcB.r); c[i + 1] = Math.min(1, rcB.g); c[i + 2] = Math.min(1, rcB.b); }
+      geo.attributes.color.needsUpdate = true; m.geometry = geo; });
+  }
+  function buildBackdrop() {
+    bdG = new T.Group(); bdG.userData.backdrop = true; scene.add(bdG);
+    bdGround = new T.Mesh(new T.CircleGeometry(360, 48), new T.MeshLambertMaterial({ color: 0x9DBF86 })); bdGround.rotation.x = -PI / 2; bdGround.position.y = BD_Y - 0.03; bdGround.receiveShadow = true; bdG.add(bdGround);
+    const E = BD_EXT + 6; bdTown = new T.Mesh(new T.PlaneGeometry(E * 2, E * 2), new T.MeshLambertMaterial({ map: bdTex('day') })); bdTown.rotation.x = -PI / 2; bdTown.position.y = BD_Y - 0.01; bdTown.receiveShadow = true; bdG.add(bdTown); bdTexMode = 'day';
+    { const L = BD_WALK1 - BD_WALK0, rp = new T.Mesh(new T.BoxGeometry(3.2, 0.3, Math.hypot(L, 0.5)), new T.MeshLambertMaterial({ color: 0xC9C2B4 })); // a gentle ramp from the porch down to the sidewalk
+      rp.position.set(EX, -0.25 - 0.15, (BD_WALK0 + BD_WALK1) / 2); rp.rotation.x = Math.atan2(0.5, L); rp.receiveShadow = true; bdG.add(rp); }
+    if (typeof propHas !== 'function' || !propHas('bgbld_01')) return;
+    let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const mats = {}, tintM = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ vertexColors: true, color: new T.Color(c), side: T.DoubleSide }));
+    const cool = (o, c) => { o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; if (c && !m.material.isMeshBasicMaterial) m.material = tintM(c); } }); return o; };
+    const BLDC = ['#FF8A65', '#4DD0C4', '#FFD166', '#9B8CFF', '#5DADEC', '#7ED18B', '#FF9EC4', '#F4A259', '#E86A92', '#56C1A7'], put = (id, o, x, z, ry, c) => { const m = propBuild(T, id, o); if (!m) return null; cool(m); if (c) bdRecolor(m, 'wall', c); m.position.set(x, BD_Y, z); m.rotation.y = ry || 0; bdG.add(m); return m; };
+    const lot = BD_P / 2 - 4 - 2.6; // lawn half size inside the sidewalk
+    for (let i = -BD_N; i <= BD_N; i++) for (let j = -BD_N; j <= BD_N; j++) {
+      const cx = i * BD_P, cz = j * BD_P;
+      if (i === 0 && j === 0) continue;
+      if (bdIsPark(i, j)) { // the park: statue on the plaza, trees around the ring path, benches facing the plaza, flowers and bushes in the corners
+        put('statue_01', { h: 2.6 }, cx, cz, PI);
+        for (let a = 0; a < 8; a++) { const q = a / 8 * PI * 2 + PI / 8; put(a % 3 ? 'tree_01' : 'tree_pine_01', { h: 6 + rnd() * 2 }, cx + Math.cos(q) * 12.5, cz + Math.sin(q) * 12.5, rnd() * 6); }
+        for (let a = 0; a < 4; a++) { const q = a / 4 * PI * 2 + PI / 4; put('c_bench', { s: 1.2 }, cx + Math.cos(q) * 6.2, cz + Math.sin(q) * 6.2, -q - PI / 2); }
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { put('flowers_01', { h: 0.5 }, cx + sx * 4, cz + sz * 12, 0); put('bush_01', { h: 1.2 }, cx + sx * 9, cz + sz * 9, rnd() * 6); });
+        continue; }
+      // four buildings per lot, one in each quarter, each facing its nearer street; scaled to fit the quarter
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        if (rnd() < 0.12) return;
+        if (j >= 1 && Math.abs(i) <= 1) return; // behind the camera: never seen, only clips // an empty corner now and then
+        const id = 'bgbld_' + String(1 + Math.floor(rnd() * 11)).padStart(2, '0'), it = PROPPACK[id], bb = it.bb, w = Math.max(bb[1][0] - bb[0][0], bb[1][2] - bb[0][2]) / 100;
+        const far = Math.max(Math.abs(i), Math.abs(j)), s = Math.min(1.25, (lot - 1.2) / w) * (far > 1 ? 1.1 : 0.9);
+        const qx = cx + sx * lot / 2, qz = cz + sz * lot / 2, ry = Math.abs(sx * (i || sx)) >= Math.abs(sz * (j || sz)) && rnd() < 0.5 ? (sx > 0 ? PI / 2 : -PI / 2) : (sz > 0 ? 0 : PI);
+        const m = put(id, { s }, qx, qz, ry, BLDC[Math.floor(rnd() * BLDC.length)]); if (!m) return;
+        bdBld.push({ m, x: qx, z: qz, r: w * s * 0.72, h: (bb[1][1] - bb[0][1]) / 100 * s + BD_Y });
+      });
+      // street furniture on the sidewalk corners
+      if (rnd() < 0.6) put(rnd() < 0.5 ? 'c_hydrant' : 'c_trashbin', { s: 1.15 }, cx + (lot + 1.3) * (rnd() < 0.5 ? -1 : 1), cz + (rnd() - 0.5) * lot, rnd() * 6);
+    }
+    // mountains: an outer ring, overlapping so the ridge line never breaks
+    for (let i = 0; i < 12; i++) {
+      const a = (i + rnd() * 0.3) / 12 * PI * 2, m = propBuild(T, 'mountain_0' + (1 + i % 3), { s: 1.3 + rnd() * 0.4 }); if (!m) continue;
+      cool(m, '#A9C4B8'); const r = 240 + rnd() * 25; m.position.set(Math.sin(a) * r, BD_Y - 0.5, Math.cos(a) * r); m.rotation.y = a + PI; bdG.add(m);
+    }
+  }
+  /* ---- town life: cars on the roads and people on the sidewalks (Polygon look only) ----
+     Cars (City pack, carPick) drive the grid on the right-hand lane, turn or go straight at crossings, U-turn at the edge,
+     keep a gap to the car ahead and stop for anyone on the road in front. Pedestrians (Generic patients, syPatient with tag ped)
+     walk the sidewalk rings of the blocks next to the shop and now and then cross a street; they never go in. Real patients
+     arriving later in a shift walk along the front sidewalk and up the ramp (spawnCustomer's street path), and leaving ones go
+     back down to the sidewalk and away (streetExit). */
+  const CAR_IDS = ['car_sedan', 'car_taxi', 'car_small', 'car_medium', 'car_van', 'car_muscle'], CAR_COL = ['#E4572E', '#F3A712', '#2E86AB', '#A23B72', '#3BB273', '#F2F2F2', '#2D3142', '#7768AE', '#E86A92', '#56C1A7'];
+  const ROADS = []; for (let r = -BD_N - 1; r <= BD_N; r++) ROADS.push(r * BD_P + BD_P / 2); // road center lines (both axes)
+  const RMAX = ROADS[ROADS.length - 1];
+  const cars = [], peds = []; let lifeOn = false;
+  function carPose(c) { // lane position and heading from the state
+    const lane = 2.1 * c.dir; if (c.ax === 'x') { c.g.position.set(c.p, BD_Y, c.line + lane); c.h = c.dir > 0 ? PI / 2 : -PI / 2; } else { c.g.position.set(c.line - lane, BD_Y, c.p); c.h = c.dir > 0 ? 0 : PI; }
+  }
+  function lifeBuild() {
+    lifeOn = true; let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 10; i++) {
+      const id = CAR_IDS[i % CAR_IDS.length], g = propBuild(T, id, { s: 1.1 }); if (!g) break;
+      g.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
+      Object.keys(g.userData.parts).forEach(n => { if (/Glass/.test(n)) g.userData.parts[n].traverse(m => { if (m.isMesh) m.material = new T.MeshLambertMaterial({ color: 0x33475B }); }); });
+      if (id !== 'car_taxi') bdRecolor(g, 'paint', CAR_COL[Math.floor(rnd() * CAR_COL.length)]);
+      const c = { g, ax: rnd() < 0.5 ? 'x' : 'z', line: ROADS[Math.floor(rnd() * ROADS.length)], dir: rnd() < 0.5 ? 1 : -1, p: (rnd() * 2 - 1) * RMAX * 0.9, v: 0, vmax: 6 + rnd() * 3, turn: null,
+        wheels: Object.keys(g.userData.parts).filter(n => /Wheel/.test(n)).map(n => g.userData.parts[n]) };
+      carPose(c); g.rotation.y = c.h; bdG.add(g); cars.push(c);
+    }
+    if (typeof GENPACK === 'undefined') return;
+    for (let i = 0; i < 12; i++) {
+      const g = syPatient(Math.floor(rnd() * 99999), false, false, ['normal', 'normal', 'slim', 'jacked', 'obese'][Math.floor(rnd() * 5)], { tag: { ped: true } });
+      const bi = [[0, 0], [0, 0], [-1, 0], [1, 0], [0, 1], [0, -1], [-1, -1], [1, 1], [-1, 1], [1, -1]][i % 10], k = Math.floor(rnd() * 4);
+      const pd = { g, bi: bi[0], bj: bi[1], k, dir: rnd() < 0.5 ? 1 : -1, sp: 1.1 + rnd() * 0.5, wp: [], pause: rnd() * 3 };
+      const P = pedCorner(pd.bi, pd.bj, k); g.position.set(P[0] + (rnd() - 0.5) * 6, 0, P[1]); bdG.add(g); peds.push(pd);
+    }
+  }
+  const PED_OFF = BD_P / 2 - 4 - 1.3; // the middle of the sidewalk ring
+  function pedCorner(i, j, k) { const sx = k === 0 || k === 3 ? -1 : 1, sz = k < 2 ? -1 : 1; return [i * BD_P + sx * PED_OFF, j * BD_P + sz * PED_OFF]; }
+  function pedNext(pd) { // walk to the next corner of the ring, or cross the street to the neighbor block (staying near the shop)
+    const k = pd.k, P = pedCorner(pd.bi, pd.bj, k);
+    if (Math.random() < 0.3) { const sx = k === 0 || k === 3 ? -1 : 1, sz = k < 2 ? -1 : 1, hor = Math.random() < 0.5, ni = pd.bi + (hor ? sx : 0), nj = pd.bj + (hor ? 0 : sz);
+      if (Math.abs(ni) <= 1 && Math.abs(nj) <= 1) { const nk = hor ? (k === 0 ? 1 : k === 1 ? 0 : k === 2 ? 3 : 2) : (k === 0 ? 3 : k === 3 ? 0 : k === 1 ? 2 : 1), Q = pedCorner(ni, nj, nk); pd.bi = ni; pd.bj = nj; pd.k = nk; pd.wp = [Q]; pd.road = true; return; } }
+    const nk = (k + pd.dir + 4) % 4; pd.k = nk; pd.wp = [pedCorner(pd.bi, pd.bj, nk)]; pd.road = false; void P;
+  }
+  function lifeTick(dt) {
+    if (!lifeOn) { if (polyLook && bdG && typeof propHas === 'function' && propHas('car_sedan')) lifeBuild(); else return; }
+    const vis = polyLook && !micOn && !labOn && !synOn; cars.forEach(c => { c.g.visible = vis; }); peds.forEach(p => { p.g.visible = vis; }); if (!vis) return;
+    // pedestrians
+    peds.forEach(pd => {
+      const g = pd.g; if (pd.pause > 0) { pd.pause -= dt; return; }
+      if (!pd.wp.length) { pedNext(pd); if (Math.random() < 0.15) pd.pause = 1 + Math.random() * 3; }
+      const t = pd.wp[0], dx = t[0] - g.position.x, dz = t[1] - g.position.z, d = Math.hypot(dx, dz);
+      if (d < 0.2) { pd.wp.shift(); return; }
+      if (pd.road && cars.some(c => Math.hypot(c.g.position.x - g.position.x, c.g.position.z - g.position.z) < 7)) return; // wait at the curb for passing cars
+      const s = Math.min(d, pd.sp * dt); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 6));
+    });
+    // cars
+    cars.forEach(c => {
+      const g = c.g; let want = c.vmax;
+      const fx = Math.sin(c.h), fz = Math.cos(c.h);
+      cars.forEach(o => { if (o === c) return; const dx = o.g.position.x - g.position.x, dz = o.g.position.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 10 && side < 1.6) want = Math.min(want, Math.max(0, (ahead - 6.5) * 1.5)); });
+      peds.concat(queue, leaving).forEach(o => { const q = o.g.position, dx = q.x - g.position.x, dz = q.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 7 && side < 1.8) want = 0; });
+      c.v += Math.max(-8 * dt, Math.min(3 * dt, want - c.v)); const step = c.v * dt;
+      if (c.turn) { const u = c.turn; u.t = Math.min(1, u.t + step / u.len); const e = u.t * u.t * (3 - 2 * u.t);
+        g.position.x = u.x0 + (u.x1 - u.x0) * e; g.position.z = u.z0 + (u.z1 - u.z0) * e; g.rotation.y = lerpAngle(u.h0, u.h1, e);
+        if (u.t >= 1) { c.turn = null; carPose(c); g.rotation.y = c.h; } }
+      else {
+        const p0 = c.p; c.p += step * c.dir; carPose(c); g.rotation.y = c.h;
+        const xi = ROADS.find(r => (p0 - r) * (c.p - r) <= 0 && p0 !== r); // crossed a road center: an intersection
+        if (xi !== undefined) {
+          const edge = Math.abs(xi) >= RMAX - 0.01, r = Math.random(), x0 = g.position.x, z0 = g.position.z, h0 = c.h;
+          if (edge && c.p * c.dir > 0) { c.dir = -c.dir; } // U-turn at the edge of the grid
+          else if (r < 0.4) { const right = r < 0.2, nd = c.ax === 'x' ? (right ? 1 : -1) * c.dir : (right ? -1 : 1) * c.dir; const nl = xi; c.p = c.line; c.line = nl; c.ax = c.ax === 'x' ? 'z' : 'x'; c.dir = nd; }
+          else return;
+          carPose(c); c.turn = { x0, z0, x1: g.position.x, z1: g.position.z, h0, h1: c.h, t: 0, len: Math.max(3, Math.hypot(g.position.x - x0, g.position.z - z0) * 1.4) }; g.position.set(x0, BD_Y, z0); g.rotation.y = h0;
+        }
+      }
+      c.wheels.forEach(w => { w.rotation.x += step / 0.4; });
+    });
+  }
+  // leaving patients go down the ramp to the sidewalk and walk away along it
+  function streetExit() { if (!polyLook || !bdG) return []; const s = Math.random() < 0.5 ? -1 : 1; return [new T.Vector3(EX, 0, BD_WALK1 + 0.4), new T.Vector3(EX + s * 26, 0, BD_SIDE)]; }
+  // hide the buildings that stand between the camera and the shop (only matters when zoomed out or tilted low)
+  function bdOcclude() {
+    if (!bdBld.length || !camera) return; const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y, dx = TX - cx, dz = TZ - cz, L2 = dx * dx + dz * dz || 1;
+    bdBld.forEach(b => { const t = clamp(((b.x - cx) * dx + (b.z - cz) * dz) / L2, 0, 1), px = cx + dx * t, pz = cz + dz * t, d = Math.hypot(b.x - px, b.z - pz), ly = cy + (TY - cy) * t;
+      b.m.visible = !(t > 0 && t < 1 && d < b.r + 2 && ly < b.h + 1); });
+  }
   function buildStatic() {
     const g = new T.Group(); scene.add(g);
     bx(g, 20, 0.7, 14.2, '#2F5256', 0, -0.35, -0.6);
@@ -541,25 +742,33 @@ const World = (function () {
     phoneLamp = bx(phoneG, 0.14, 0.1, 0.14, '#F2A516', 0.3, 0.22, -0.2, 'phone', { emissive: new T.Color(0xF2A516), emissiveIntensity: 0.1 });
     // porch rug, plants
     entryRugG = new T.Group(); entryRugG.position.set(EX, 0, 6.9); g.add(entryRugG); setEntryRug(null);
-    bx(g, 2.9, 0.12, 0.2, '#0E9A8E', EX, 0.18, 5.2);
-    [[8.4, 4.5], [-8.6, 6.2]].forEach((p, pi) => { cy(g, 0.4, 0.3, 0.6, 6, '#E04F3A', p[0], 0.3, p[1]); const l1 = ico(g, 0.65, '#3E8E41', p[0], 1.1, p[1]), l2 = ico(g, 0.45, '#56A85A', p[0] + 0.2, 1.6, p[1]); if (pi === 1) { l1.userData.x0 = l1.position.x; l2.userData.x0 = l2.position.x; plantL = [l1, l2]; } });
+    bx(g, 2.9, 0.04, 0.2, '#0E9A8E', EX, 0.08, 5.2);
+    // porch plants: pack clay pots with ferns (the hand-built pot and leaf balls are the fallback without the pack data)
+    [[8.4, 4.5], [-8.6, 6.2]].forEach((p, pi) => {
+      const pot = propG([['pot_03', 0.7]]), fern = propG([['fern_01', 1.15]]);
+      if (pot && fern) { pot.position.set(p[0], 0, p[1]); fern.position.set(p[0], 0.58, p[1]); fern.rotation.y = pi * 1.7; g.add(pot); g.add(fern); if (pi === 1) { fern.userData.x0 = fern.position.x; plantL = [fern]; } return; }
+      cy(g, 0.4, 0.3, 0.6, 6, '#E04F3A', p[0], 0.3, p[1]); const l1 = ico(g, 0.65, '#3E8E41', p[0], 1.1, p[1]), l2 = ico(g, 0.45, '#56A85A', p[0] + 0.2, 1.6, p[1]); if (pi === 1) { l1.userData.x0 = l1.position.x; l2.userData.x0 = l2.position.x; plantL = [l1, l2]; } });
     // waiting room seating: a bench along the right wall and two chairs near the door
-    bx(g, 0.75, 0.12, 2.7, '#8A5A3B', 9.0, 0.5, 2.2); bx(g, 0.6, 0.1, 2.55, '#0E9A8E', 8.98, 0.6, 2.2); bx(g, 0.12, 0.8, 2.7, '#8A5A3B', 9.4, 0.95, 2.2);
-    [[0.9, 1.0], [0.9, 3.4]].forEach(l => { bx(g, 0.6, 0.45, 0.1, '#6D4630', 9.0, 0.22, l[0] + (l[1] > 3 ? 0.0 : 0.4)); });
+    bx(g, 0.75, 0.12, 2.7, '#8A5A3B', 9.0, 0.36, 2.2); bx(g, 0.6, 0.1, 2.55, '#0E9A8E', 8.98, 0.43, 2.2); bx(g, 0.12, 0.8, 2.7, '#8A5A3B', 9.4, 0.83, 2.2);
+    [[0.9, 1.0], [0.9, 3.4]].forEach(l => { bx(g, 0.6, 0.3, 0.1, '#6D4630', 9.0, 0.15, l[0] + (l[1] > 3 ? 0.0 : 0.4)); });
     // a bench pushed against the front edge in the right corner (where the chairs and the little table were)
-    bx(g, 2.7, 0.12, 0.7, '#8A5A3B', 7.15, 0.5, 6.25); bx(g, 2.55, 0.1, 0.58, '#0E9A8E', 7.15, 0.6, 6.25); bx(g, 2.7, 0.8, 0.12, '#8A5A3B', 7.15, 0.95, 6.62);
-    [6.0, 8.3].forEach(x => bx(g, 0.1, 0.45, 0.6, '#6D4630', x, 0.22, 6.25));
-    // scenery
-    [[-12.5, -2, 1.1], [13, -4, 1.4], [-12, 7, 0.9], [13.5, 6, 1]].forEach(p => {
+    bx(g, 2.7, 0.12, 0.7, '#8A5A3B', 7.15, 0.36, 6.25); bx(g, 2.55, 0.1, 0.58, '#0E9A8E', 7.15, 0.43, 6.25); bx(g, 2.7, 0.8, 0.12, '#8A5A3B', 7.15, 0.83, 6.62);
+    [6.0, 8.3].forEach(x => bx(g, 0.1, 0.3, 0.6, '#6D4630', x, 0.15, 6.25));
+    // scenery: pack trees and bushes outside, pack clouds in the sky (hand-built cones and balls without the pack data)
+    const TREES = [[-11, -10.3, 'tree_pine_01', 7.5], [11.2, -10.4, 'tree_01', 6.2], [-8.4, 10.3, 'tree_02', 5.4], [-11.2, -6.2, 'tree_pine_02', 6.8], [-11.3, -3.2, 'bush_01', 1.3], [11.3, 0.8, 'shrub_01', 1.1], [7.8, 11.4, 'bush_01', 1.0], [-3.5, 11.2, 'bush_01', 1.1]]; // all on the lot's lawn (inside the sidewalk at 12.4, clear of the walls and the front walk)
+    if (propG([['tree_01', 1]])) TREES.forEach((t, i) => { const m = propG([[t[2], t[3]]]); m.position.set(t[0], BD_Y, t[1]); m.rotation.y = i * 1.3; g.add(m); if (t[3] > 2) bdBld.push({ m, x: t[0], z: t[1], r: 2.2, h: t[3] + BD_Y }); }); // tall ones hide when they stand between the camera and the shop
+    else [[-12.5, -2, 1.1], [13, -4, 1.4], [-12, 7, 0.9], [13.5, 6, 1]].forEach(p => {
       cy(g, 0.25 * p[2], 0.3 * p[2], 1.2 * p[2], 5, '#6C4C3A', p[0], 0.6 * p[2], p[1]);
       add(g, new T.ConeGeometry(1.2 * p[2], 2.4 * p[2], 5), '#3E9E6A', p[0], 2.2 * p[2], p[1]);
       add(g, new T.ConeGeometry(0.9 * p[2], 1.8 * p[2], 5), '#4DB57B', p[0], 3.2 * p[2], p[1]);
     });
-    for (let i = 0; i < 4; i++) {
-      const cl = new T.Group();
-      [[0, 0, 1], [1, 0.2, 0.8], [-1, 0.1, 0.7]].forEach(q => ico(cl, 0.9 * q[2], '#FFFFFF', q[0], q[1], 0));
-      cl.position.set(-14 + i * 9, 9 + (i % 2) * 1.4, -6 + i * 3); cl.scale.set(1.3, 1, 1); scene.add(cl); clouds.push(cl);
+    for (let i = 0; i < 9; i++) {
+      let cl = typeof propBuild === 'function' ? propBuild(T, 'cloud_0' + (1 + i % 3), { w: 26 + (i % 3) * 8 }) : null; // background clouds, high over the town (the pack clouds are 40 m wide)
+      if (cl) { cl.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(cl); }
+      else { cl = new T.Group(); [[0, 0, 1], [1, 0.2, 0.8], [-1, 0.1, 0.7]].forEach(q => ico(cl, 0.9 * q[2], '#FFFFFF', q[0], q[1], 0)); cl.scale.set(1.3, 1, 1); scene.add(cl); }
+      cl.userData.a = i / 9 * PI * 2 + (i % 2) * 0.3; cl.userData.r = 95 + (i % 3) * 28; cl.position.set(Math.sin(cl.userData.a) * cl.userData.r, 42 + (i % 4) * 7, Math.cos(cl.userData.a) * cl.userData.r); clouds.push(cl);
     }
+    buildBackdrop();
     // groups for dynamic content
     UPIDS.forEach(id => { const u = new T.Group(); u.position.set(BASE[id][0], BASE[id][1], BASE[id][2]); scene.add(u); ug[id] = u; });
     staffGroup = new T.Group(); scene.add(staffGroup); decorG = new T.Group(); scene.add(decorG);
@@ -741,17 +950,19 @@ const World = (function () {
   }
   // After 3 failed attempts to reach a spot, give up and choose somewhere else.
   function giveUpStaff(st) { st.wp = [staffTarget()]; st.idle = 0.3; }
+  let polyLook = false;
   function syncStaff(n) {
     n = Math.min(6, n);
     while (staff.length < n) {
-      const p = person(Math.floor(Math.random() * 99999), true, false, false, 'normal', uniOpts || undefined), t = staffTarget();
+      const sd = Math.floor(Math.random() * 99999), p = (polyLook ? syStaff(sd, uniOpts) : person(sd, true, false, false, 'normal', uniOpts || undefined)), t = staffTarget();
       p.position.set(t.x, 0, -2.4); staffGroup.add(p);
-      staff.push({ g: p, r: 0.5, wp: [staffTarget()], idle: Math.random() * 2, phase: Math.random() * 6, work: 0, onStuck: giveUpStaff });
+      staff.push({ g: p, r: 0.36, wp: [staffTarget()], idle: Math.random() * 2, phase: Math.random() * 6, work: 0, onStuck: giveUpStaff });
     }
     while (staff.length > n) { const s = staff.pop(); staffGroup.remove(s.g); }
   }
   function pickBody() { const r = Math.random(); return r < 0.15 ? 'jacked' : r < 0.3 ? 'obese' : 'normal'; }
-  function bodyR(b) { return b === 'obese' ? 0.85 : b === 'jacked' ? 0.8 : 0.575; }
+  // collision radius in metres: about the width of the shoulders (was 0.575, which made people bump at 1.15 m apart)
+  function bodyR(b) { return b === 'obese' ? 0.46 : b === 'jacked' ? 0.42 : 0.34; }
   const HIM_SPOT = [4.9, 1.3];
   function slotPos(i, c) { if (c && c.him) return new T.Vector3(HIM_SPOT[0], 0, HIM_SPOT[1]); if (queue.length && queue[0].him) i = Math.max(0, i - 1); if (rushOn) { if (i <= 2) return new T.Vector3(-1.5 + (c ? c.jx * 0.2 : 0), 0, 1.9 + i * 1.2); if (i <= 4) return new T.Vector3(-0.3 + (i - 3) * 1.25, 0, 4.3 + (c ? c.jz * 0.2 : 0)); const k = Math.min(i - 5, SEATS.length - 1); return new T.Vector3(SEATS[k][0], 0, SEATS[k][1]); } const s = SLOTS[Math.min(i, SLOTS.length - 1)]; return new T.Vector3(s[0] + (c ? c.jx : 0), 0, s[1] + (c ? c.jz : 0)); }
   function rollEvt() { const k = B.eventRoll(); if (k === 'inspector' || k === 'driver') { spawnVisitor(k); return null; } return k; }
@@ -793,11 +1004,14 @@ const World = (function () {
     if (k === 'driver') return { driver: true, shirt: '#8B5A2B', scrub: '#4B3621', gender: 'm', tag: { vis: true } };
     return undefined;
   }
-  function spawnCustomer(instant, i) {
-    const seed0 = Math.floor(Math.random() * 100000), special = queue.some(q => q.karen || q.sweaty || q.elder || q.evt || q.recall || q.regular), karen = !instant && !special && !!B.karenRoll(), sweaty = !instant && !special && !karen && !!B.sweatyRoll(), elder = !instant && !special && !karen && !sweaty && !!(B.elderRoll && B.elderRoll()), evt = !instant && !special && !karen && !sweaty && !elder && !visitor && !!(B.eventRoll) ? rollEvt() : null, sp = !instant && !special && !karen && !sweaty && !elder && !evt && !visitor && B.specialRoll ? B.specialRoll() : null, seed = sp ? sp.seed : seed0, body = karen || sweaty || elder || evt ? 'normal' : sp ? sp.body : pickBody(), p = person(seed, false, karen, sweaty, body, elder ? { elder: true, gender: seed % 2 === 0 ? 'f' : 'm' } : evtOpts(evt, seed));
-    const c = { g: p, seed, wp: [], mood: null, moodT: 0, phase: Math.random() * 6, hop: 0, face: 0, karen, sweaty, elder, evt, recall: sp && sp.kind === 'recall' ? sp.k : null, regular: sp && sp.kind === 'regular' ? sp.n : null, body, r: bodyR(body), angry: karen, puffT: 0, dripT: 0, jx: (Math.random() - 0.5) * 0.3, jz: (Math.random() - 0.5) * 0.3, faceJit: (Math.random() - 0.5) * 0.8, wait: 0, emoteT: 3 + Math.random() * 8 };
+  function spawnCustomer(instant, i, street) {
+    const seed0 = Math.floor(Math.random() * 100000), special = queue.some(q => q.karen || q.sweaty || q.elder || q.evt || q.recall || q.regular), karen = !instant && !special && !!B.karenRoll(), sweaty = !instant && !special && !karen && !!B.sweatyRoll(), elder = !instant && !special && !karen && !sweaty && !!(B.elderRoll && B.elderRoll()), evt = !instant && !special && !karen && !sweaty && !elder && !visitor && !!(B.eventRoll) ? rollEvt() : null, sp = !instant && !special && !karen && !sweaty && !elder && !evt && !visitor && B.specialRoll ? B.specialRoll() : null, seed = sp ? sp.seed : seed0, body = karen || sweaty || elder || evt ? 'normal' : sp ? sp.body : pickBody(), p = cust(seed, false, karen, sweaty, body, elder ? { elder: true, gender: seed % 2 === 0 ? 'f' : 'm' } : evtOpts(evt, seed));
+    const wc = polyLook && !karen && !sweaty && !evt && !sp && Math.random() < WC_RATE && syWheelchair(p);
+    const c = { g: p, seed, wp: [], mood: null, moodT: 0, phase: Math.random() * 6, hop: 0, face: 0, karen, sweaty, elder, evt, wc: !!wc, recall: sp && sp.kind === 'recall' ? sp.k : null, regular: sp && sp.kind === 'regular' ? sp.n : null, body, r: bodyR(body), angry: karen, puffT: 0, dripT: 0, jx: (Math.random() - 0.5) * 0.3, jz: (Math.random() - 0.5) * 0.3, faceJit: (Math.random() - 0.5) * 0.8, wait: 0, emoteT: 3 + Math.random() * 8, onStuck: patStuck };
+    if (c.wc) { c.r = 0.5; c.speed = 1.2; c.noFx = true; }
     custGroup.add(p);
     if (instant) { const s = slotPos(i, c); p.position.set(s.x, 0, s.z); p.rotation.y = PI + c.faceJit; }
+    else if (street && polyLook && bdG && !c.wc) { const s = Math.random() < 0.5 ? -1 : 1; p.position.set(EX + s * 22, 0, BD_SIDE); c.wp.push(new T.Vector3(EX, 0, BD_SIDE), new T.Vector3(EX, 0, BD_WALK0 + 0.3), new T.Vector3(EX, 0, 6.2)); } // comes along the front sidewalk and up the ramp
     else { p.position.set(EX, 0, 9.6); c.wp.push(new T.Vector3(EX, 0, 6.2)); }
     return c;
   }
@@ -805,24 +1019,47 @@ const World = (function () {
   const SEATS = [[8.8, 1.35, -PI / 2], [8.8, 2.2, -PI / 2], [8.8, 3.05, -PI / 2], [6.6, 6.05, PI], [7.7, 6.05, PI]];
   const IDLE_PTS = [[-2.8, 4.6], [3.4, 3.4], [6.0, 3.2], [6.9, 4.4], [0.9, 6.0], [-3.0, 6.1], [5.4, 2.0], [2.2, 5.6]];
   const idleCap = () => 3 + (Math.floor(time / 35) % 2);
-  function endIdle(c) { c.idl = null; c.sit = false; c.seat = -1; }
+  // where a seated Polygon person's root stands: the Sit clips put the seat 0.52 units behind the root (0.43 m x 1.2)
+  function seatWp(c, k) { const s = SEATS[k], poly = c.g && c.g.userData.sy, o = poly ? 0.52 : 0; return new T.Vector3(s[0] + Math.sin(s[2]) * o, 0, s[1] + Math.cos(s[2]) * o); }
+  // a seat is taken while any patient holds it; nobody may pick or walk to a seat that someone else holds
+  const seatTaken = (k, self) => queue.concat(leaving).some(q => q !== self && q.seat === k) || !!(self && SEAT_LOCK[k] && SEAT_LOCK[k] !== self);
+  const SEAT_LOCK = {};
+  // somebody other than c is standing or sitting on the spot c would sit on
+  function seatBlocked(c, k) { const t = seatWp(c, k); return queue.concat(leaving, extras).some(o => o !== c && o.g && Math.hypot(o.g.position.x - t.x, o.g.position.z - t.z) < (o.r || 0.34) + 0.15); }
+  const seatOk = (k, c) => !seatTaken(k, c) && !seatBlocked(c, k) && !(c && c.seatBan && c.seatBan.k === k && c.seatBan.t > time);
+  function seatFree(k, self) { if (k >= 0) return seatOk(k, self) ? k : -1; for (let j = 0; j < SEATS.length; j++) if (seatOk(j, self)) return j; return -1; }
+  // a patient who cannot reach their seat gives it up and goes back to their place in line (before, they sat down wherever they got stuck)
+  function patStuck(o) {
+    o.wp.shift();
+    if (o.idl && o.idl.type === 'sit' && !o.sit) { o.seatBan = { k: o.seat, t: time + 10 }; endIdle(o); const i = queue.indexOf(o); if (i >= 0) o.wp = [slotPos(i, o)]; }
+  }
+  function seatKept(c) { return c.idl && c.idl.type === 'sit' && c.seat >= 0 && !seatTaken(c.seat, c) && (c.sit || !seatBlocked(c, c.seat)); }
+  function endIdle(c) { if (c.sit && c.g.userData.sy) { c.stall = Math.max(c.stall || 0, 1.7); } c.idl = null; c.sit = false; c.seat = -1; if (c.g.userData) c.g.userData.sitReq = false; }
+  // face the seat while standing, then sit (turning while already seated looked like spinning on the bench)
+  function sitTurn(c, yaw, dt) {
+    const P = c.g.userData.P, d = Math.abs(((yaw - c.g.rotation.y + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI);
+    if (!c.g.userData.sitReq && d > 0.25) { c.g.rotation.y = lerpAngle(c.g.rotation.y, yaw, Math.min(1, dt * 3.5)); return; }
+    c.g.userData.sitReq = true; P.legs[0].rotation.x = P.legs[1].rotation.x = -1.45; P.arms[0].rotation.x = P.arms[1].rotation.x = -0.6;
+    c.g.rotation.y = lerpAngle(c.g.rotation.y, yaw, Math.min(1, dt * 6));
+  }
   function idleTick(c, i, w, dt) {
     const special = c.karen || c.sweaty || c.elder || c.evt || c.caller || c.pusher || c.recall || c.regular;
     const P = c.g.userData.P;
-    if (rushOn && i >= 5 && !special) {
-      const k = Math.min(i - 5, SEATS.length - 1);
-      if (!c.idl || c.idl.type !== 'sit' || c.seat !== k) { c.seat = k; c.sit = false; c.idl = { type: 'sit', seat: SEATS[k], t: 999 }; c.wp = [new T.Vector3(SEATS[k][0], 0, SEATS[k][1])]; }
+    if (rushOn && i >= 5 && !special && !c.wc && (seatKept(c) || seatFree(-1, c) >= 0)) {
+      const k = seatKept(c) ? c.seat : seatFree(-1, c);
+      if (!c.idl || c.idl.type !== 'sit' || c.seat !== k) { c.seat = k; c.sit = false; c.idl = { type: 'sit', seat: SEATS[k], t: 999 }; c.wp = [seatWp(c, k)]; }
       if (!c.sit && !w && !c.wp.length) c.sit = true;
-      if (c.sit) { c.idl.t = 999; P.legs[0].rotation.x = P.legs[1].rotation.x = -1.45; P.arms[0].rotation.x = P.arms[1].rotation.x = -0.6; c.g.rotation.y = lerpAngle(c.g.rotation.y, SEATS[k][2], Math.min(1, dt * 6)); }
+      if (c.sit) { c.idl.t = 999; sitTurn(c, SEATS[k][2], dt); }
       return;
     }
     if (i === 0 || special || rushOn) { if (c.idl) { endIdle(c); c.wp = [slotPos(i, c)]; } return; }
     if (c.idl) {
       const d = c.idl;
       if (d.type === 'sit') {
+        if (!c.sit && seatBlocked(c, c.seat)) { c.seatBan = { k: c.seat, t: time + 10 }; endIdle(c); c.wp = [slotPos(i, c)]; return; }
         if (!c.sit && !w && !c.wp.length) { c.sit = true; d.t = 7 + Math.random() * 14; }
-        if (c.sit) { P.legs[0].rotation.x = P.legs[1].rotation.x = -1.45; P.arms[0].rotation.x = P.arms[1].rotation.x = -0.6; c.g.rotation.y = lerpAngle(c.g.rotation.y, d.seat[2], Math.min(1, dt * 6)); d.t -= dt; }
-      } else if (!w && !c.wp.length) { d.t -= dt; c.g.rotation.y = lerpAngle(c.g.rotation.y, d.yaw + Math.sin(time * 0.8 + c.phase) * 0.9, Math.min(1, dt * 3)); }
+        if (c.sit) { sitTurn(c, d.seat[2], dt); d.t -= dt; }
+      } else if (!w && !c.wp.length) { d.t -= dt; const gp = c.g.position; c.g.rotation.y = lerpAngle(c.g.rotation.y, Math.atan2(-1.5 - gp.x, 0.4 - gp.z) + d.yaw + Math.sin(time * 0.3 + c.phase) * 0.1, Math.min(1, dt * 2)); }
       if (d.t <= 0) { endIdle(c); c.wp = [slotPos(i, c)]; }
       return;
     }
@@ -830,9 +1067,9 @@ const World = (function () {
     if (c.idleCd > 0 || c.wp.length || w || c.wait < 3) return;
     c.idleCd = 3 + Math.random() * 7;
     if (queue.filter(q => q.idl).length >= idleCap()) return;
-    const free = SEATS.map((s, k) => k).filter(k => !queue.some(q => q.seat === k));
-    if (free.length && Math.random() < 0.55) { const k = free[Math.floor(Math.random() * free.length)]; c.seat = k; c.idl = { type: 'sit', seat: SEATS[k], t: 999 }; c.wp = [new T.Vector3(SEATS[k][0], 0, SEATS[k][1])]; }
-    else { const q = IDLE_PTS[Math.floor(Math.random() * IDLE_PTS.length)]; c.idl = { type: 'walk', t: 5 + Math.random() * 7, yaw: Math.random() * 6.28 }; c.wp = [new T.Vector3(q[0], 0, q[1])]; }
+    const free = SEATS.map((s, k) => k).filter(k => seatOk(k, c));
+    if (free.length && !c.wc && Math.random() < 0.55) { const k = free[Math.floor(Math.random() * free.length)]; c.seat = k; c.idl = { type: 'sit', seat: SEATS[k], t: 999 }; c.wp = [seatWp(c, k)]; }
+    else { const q = IDLE_PTS[Math.floor(Math.random() * IDLE_PTS.length)]; c.idl = { type: 'walk', t: 5 + Math.random() * 7, yaw: (Math.random() - 0.5) * 1.2 }; c.wp = [new T.Vector3(q[0], 0, q[1])]; }
   }
   function assignSlots() { queue.forEach((c, i) => { if (c.idl && i > 0) return; c.wp = c.wp.filter(w => w.z > 6); c.wp.push(slotPos(i, c)); }); }
   function setBubble(ch, cls) { if (!bubEl) return; bubEl.textContent = ch; bubEl.className = 'bub3d' + (cls ? ' ' + cls : ''); }
@@ -840,7 +1077,7 @@ const World = (function () {
     if (!api.ok) return { seed: Math.floor(Math.random() * 100000), karen: false, sweaty: false };
     if (!queue.length) { for (let i = 0; i < 3; i++) queue.push(spawnCustomer(true, i)); }
     else {
-      const c = queue.shift(); c.wp = EXIT.map(e => new T.Vector3(e[0], 0, e[1])); c.leaveFrom = c.g.position.clone();
+      const c = queue.shift(); c.wp = EXIT.map(e => new T.Vector3(e[0], 0, e[1])).concat(streetExit()); c.leaveFrom = c.g.position.clone();
       if (c.gone) custGroup.remove(c.g); else { if (c.mood === 'happy') c.hop = 0.6; leaving.push(c); }
       if (!queue.length) queue.push(spawnCustomer(false, 0));
       assignSlots();
@@ -868,8 +1105,8 @@ const World = (function () {
     if (!api.ok || !queue.length) return false;
     if (queue.length < 2) { queue.push(spawnCustomer(false, 0)); assignSlots(); }
     const c = queue[1]; c.karen = c.sweaty = c.angry = false; c.evt = null;
-    const old = c.g, p = person(c.seed, false, false, false, 'normal', { elder: true, gender: c.seed % 2 === 0 ? 'f' : 'm' });
-    p.position.copy(old.position); p.rotation.y = old.rotation.y; custGroup.remove(old); custGroup.add(p); c.g = p; c.elder = true; c.body = 'normal'; c.r = bodyR('normal'); return true;
+    const old = c.g, p = cust(c.seed, false, false, false, 'normal', { elder: true, gender: c.seed % 2 === 0 ? 'f' : 'm' });
+    p.position.copy(old.position); p.rotation.y = old.rotation.y; custGroup.remove(old); custGroup.add(p); c.g = p; c.elder = true; c.body = 'normal'; c.r = bodyR('normal'); if (c.wc && syWheelchair(p)) c.r = 0.5; return true;
   };
   api.devEvent = function (kind) {
     if (kind === 'inspector' || kind === 'driver') return spawnVisitor(kind);
@@ -877,18 +1114,18 @@ const World = (function () {
     if (queue.length < 2) { queue.push(spawnCustomer(false, 0)); assignSlots(); }
     const c = queue[1]; c.karen = c.sweaty = c.elder = c.angry = false; c.evt = null;
     const old = c.g, p = person(c.seed, false, false, false, 'normal', evtOpts(kind, c.seed));
-    p.position.copy(old.position); p.rotation.y = old.rotation.y; custGroup.remove(old); custGroup.add(p); c.g = p; c.evt = kind; c.body = 'normal'; c.r = bodyR('normal'); return true;
+    p.position.copy(old.position); p.rotation.y = old.rotation.y; custGroup.remove(old); custGroup.add(p); c.g = p; c.evt = kind; c.body = 'normal'; c.r = bodyR('normal'); if (c.wc && syWheelchair(p)) c.r = 0.5; return true;
   };
   let arriveT = 9, rushOn = false, slowOn = false;
   api.setSlow = function (on) { slowOn = !!on; };
   api.setRush = function (on) { rushOn = !!on; if (on) arriveT = Math.min(arriveT, 1.5); if (api.ok && queue.length) assignSlots(); };
   function arrive() {
     if (queue.length >= maxq()) { spawnRejected(); return; }
-    queue.push(spawnCustomer(false, 0)); assignSlots();
+    queue.push(spawnCustomer(false, 0, true)); assignSlots();
   }
   // The line is full: the newest patient takes one look and walks out frustrated.
   function spawnRejected() {
-    const seed = Math.floor(Math.random() * 100000), body = pickBody(), p = person(seed, false, false, false, body);
+    const seed = Math.floor(Math.random() * 100000), body = pickBody(), p = cust(seed, false, false, false, body);
     p.position.set(EX, 0, 9.6); custGroup.add(p);
     leaving.push({ g: p, seed, body, r: bodyR(body), wp: [new T.Vector3(EX, 0, 7.4)], phase: Math.random() * 6, rejected: true, turned: false, mood: null, moodT: 0, wait: 0 });
   }
@@ -900,7 +1137,7 @@ const World = (function () {
   // A missed call: an angry caller storms in and cuts to the front of the line (right after the current patient).
   api.missedCall = function () {
     if (!api.ok) return;
-    const seed = Math.floor(Math.random() * 100000), p = person(seed, false, true, false, 'normal');
+    const seed = Math.floor(Math.random() * 100000), p = cust(seed, false, true, false, 'normal');
     p.position.set(EX, 0, 9.6); custGroup.add(p);
     const c = { g: p, seed, wp: [new T.Vector3(EX, 0, 6.2)], mood: null, moodT: 0, phase: Math.random() * 6, hop: 0, face: 0, karen: true, sweaty: false, caller: true, pusher: true, speed: 3.8, body: 'normal', r: 0.65, angry: true, puffT: 0, dripT: 0, jx: 0, jz: 0, faceJit: 0, wait: 0, emoteT: 999 };
     queue.splice(Math.min(1, queue.length), 0, c); assignSlots();
@@ -910,9 +1147,9 @@ const World = (function () {
   api.react = function (ok, pay) {
     if (!api.ok || !cur) return;
     cur.mood = ok ? 'happy' : 'sad'; cur.moodT = 0;
-    if (cur.karen) { if (ok) cur.angry = false; else { shake = 0.9; } }
+    if (cur.karen) { if (ok) cur.angry = false; else { shake = 0.9; const u = cur.g.userData; if (u.sy && !u.sitReq) u.shot = { name: 'Scoff', t: 0 }; } }
     setBubble(ok ? '✓' : '✕', ok ? 'ok' : 'bad');
-    if (pharm && (!pharm.fx || pharm.fx.type === 'bump')) startFx(pharm, ok ? (Math.random() < 0.5 ? 'smile' : 'wave') : 'sad');
+    if (pharm && (!pharm.fx || pharm.fx.type === 'bump')) startFx(pharm, ok ? (pharm.g.userData.sy ? 'aha' : Math.random() < 0.5 ? 'smile' : 'wave') : 'sad');
     if (!cur.karen && !cur.sweaty) { if (ok && Math.random() < 0.4) say(cur, 'God bless!'); else say(cur, ok ? '😊' : (Math.random() < 0.5 ? '😢' : '😠'), 'emo'); }
     const cp = new T.Vector3(cur.g.position.x, 1.5, 0.3);
     if (ok) {
@@ -948,6 +1185,7 @@ const World = (function () {
     if (!c.sweaty) return;
     const P = c.g.userData.P;
     c.dripT -= dt; if (c.dripT <= 0) { c.dripT = 0.07; emitDrop(c.g.position.x + (Math.random() - 0.5) * 0.4, c.g.position.y + 2.15, c.g.position.z + 0.15); }
+    if (c.g.userData.sy) { c.g.userData.idleN = 'Neck_Scratch'; return; } // Polygon Jimmy: the Neck_Scratch clip trembles on its own
     c.g.rotation.z = Math.sin(time * 47) * 0.035;
     if (!c.wp.length) { P.arms[0].rotation.x = -1.0 + Math.sin(time * 11) * 0.25; P.arms[1].rotation.x = -1.0 + Math.sin(time * 11 + 2) * 0.25; }
   }
@@ -955,10 +1193,10 @@ const World = (function () {
     if (!api.ok) return;
     if (on) {
       extras.forEach(e => custGroup.remove(e.g)); extras.length = 0;
-      const p = person(Math.floor(Math.random() * 99999), false, false, true); p.position.set(EX, 0, 9.6); custGroup.add(p);
+      const p = cust(Math.floor(Math.random() * 99999), false, false, true); p.position.set(EX, 0, 9.6); custGroup.add(p);
       const V = (x, z) => new T.Vector3(x, 0, z);
       extras.push({ g: p, sweaty: true, r: 0.5, wp: [V(EX, 6.2), V(-3.5, 6.2), V(-3.5, 1.7)], phase: 0, dripT: 0, leaving: false });
-    } else extras.forEach(e => { if (!e.leaving) { e.leaving = true; e.wp = [new T.Vector3(-3.5, 0, 6.2), new T.Vector3(EX, 0, 6.2), new T.Vector3(EX, 0, 10.5)]; } });
+    } else extras.forEach(e => { if (!e.leaving) { e.leaving = true; e.wp = [new T.Vector3(-3.5, 0, 6.2), new T.Vector3(EX, 0, 6.2), new T.Vector3(EX, 0, 10.5)].concat(streetExit()); } });
   };
   /* ---- bumping and clicked-patient reactions (cosmetic only) ---- */
   const says = [];
@@ -976,17 +1214,20 @@ const World = (function () {
     [a, b].forEach(o => {
       if (o.bumpCd > 0 || o.noFx) return;
       o.bumpCd = 1.6; o.dodge = 1.8; o.stall = Math.max(o.stall || 0, 0.45);
-      if (!o.fx) o.fx = { type: 'bump', t: 0, dur: 0.5 };
+      if (!o.fx) { const u = o.g.userData; if (u.sy) { const other = o === a ? b : a, dx = other.g.position.x - o.g.position.x, dz = other.g.position.z - o.g.position.z, fx = Math.sin(o.g.rotation.y), fz = Math.cos(o.g.rotation.y), dl = Math.hypot(dx, dz) || 1, fr = (dx * fx + dz * fz) / dl, sd = (dx * fz - dz * fx) / dl; if (!u.shot && !u.sitReq) { u.shot = { name: fr > 0.45 ? 'Bump_Front' : sd > 0 ? 'Bump_L' : 'Bump_R', t: 0 }; o.stall = Math.max(o.stall || 0, 0.9); } } else o.fx = { type: 'bump', t: 0, dur: 0.5 }; }
       if (!said && says.length < 2 && time - lastBumpSay > 7 && Math.random() < 0.1) { said = true; lastBumpSay = time; say(o, BUMP_SAY[Math.floor(Math.random() * BUMP_SAY.length)]); }
     });
   }
   // Little personality moments. Purely cosmetic.
   const FX_DUR = { energy: 1.3, wave: 1.6, hop: 0.9, sneeze: 1.1, cough: 1.0, smile: 0.8, sad: 1.4, angry: 1.2, tired: 1.6 };
-  const FX_SAY = { energy: ['⚡ I feel so sharp!', '🧠 It all makes sense!', '🚀 So much energy!', '✨ I can see the whole formulary!', '💡 I get it now!', '🤩 Wow, I am on fire!'], wave: ['👋'], sneeze: ['🤧 Achoo!'], cough: ['😷 *cough*'], smile: ['😊'], sad: ['😢'], angry: ['😠'], tired: ['😴'], hop: ['Boing!', 'Wheee!', 'Hop!'] };
+  const FX_SAY = { aha: ['💡', '💡', '!'], energy: ['⚡ I feel so sharp!', '🧠 It all makes sense!', '🚀 So much energy!', '✨ I can see the whole formulary!', '💡 I get it now!', '🤩 Wow, I am on fire!'], wave: ['👋'], sneeze: ['🤧 Achoo!'], cough: ['😷 *cough*'], smile: ['😊'], sad: ['😢'], angry: ['😠'], tired: ['😴'], hop: ['Boing!', 'Wheee!', 'Hop!'] };
+  // baked reaction clips (cr_anims.glb) for the Polygon people; sneeze has no clip and stays code
+  const SY_FX = { aha: 'Aha', energy: 'Energy', wave: 'Wave', hop: 'Hop', smile: 'Smile', sad: 'Sad', angry: 'Angry', tired: 'Tired', cough: 'Cough' };
+  const SY_FXD = { Aha: 2.6, Energy: 2.2, Wave: 3.0, Hop: 1.6, Smile: 2.6, Sad: 3.4, Angry: 2.6, Tired: 3.6, Cough: 2.4 };
   function startFx(o, type) {
     if (o.fx && o.fx.type !== 'bump') return false;
-    const dur = FX_DUR[type]; o.fx = { type, t: 0, dur }; o.lastFx = type;
-    if (type === 'hop' || type === 'sneeze' || type === 'cough') o.stall = Math.max(o.stall || 0, dur);
+    const cl = o.g.userData.sy && !o.g.userData.P.noClip ? SY_FX[type] : null, dur = cl ? SY_FXD[cl] : FX_DUR[type]; o.fx = { type, t: 0, dur, clip: !!cl }; o.lastFx = type; if (cl && !o.g.userData.sitReq && !o.g.userData.shot) o.g.userData.shot = { name: cl, t: 0, fxHold: true };
+    if (cl || type === 'hop' || type === 'sneeze' || type === 'cough') o.stall = Math.max(o.stall || 0, dur);
     const t = FX_SAY[type]; say(o, t[Math.floor(Math.random() * t.length)], /^[^\w]*$/.test(t[0]) ? 'emo' : '');
     return true;
   }
@@ -994,19 +1235,24 @@ const World = (function () {
   const CHAT_MAD = ["I've been here forever!", 'This is taking too long!', "My text says it's ready!", 'My doctor already sent it!', 'Hello? Anyone?'];
   function idleEmote(c) {
     const w = c.wait, r = Math.random();
-    if (Math.random() < 0.4 && says.length < 3) { const L = w > 30 ? CHAT_MAD : CHAT; say(c, L[Math.floor(Math.random() * L.length)]); return; }
+    if (Math.random() < 0.4 && says.length < 3) { const L = w > 60 ? CHAT_MAD : CHAT; say(c, L[Math.floor(Math.random() * L.length)]); return; }
     let t;
-    if (w < 14) t = r < 0.65 ? 'smile' : 'cough';
-    else if (w < 35) t = r < 0.3 ? 'tired' : r < 0.55 ? 'sad' : r < 0.8 ? 'cough' : 'smile';
+    if (w < 25) t = r < 0.65 ? 'smile' : 'cough';
+    else if (w < 70) t = r < 0.3 ? 'tired' : r < 0.55 ? 'sad' : r < 0.8 ? 'cough' : 'smile';
     else t = r < 0.6 ? 'angry' : r < 0.85 ? 'sad' : 'tired';
     startFx(c, t);
   }
   function fxPass(o, dt) {
     const f = o.fx; if (!f || o.noFx) return;
     f.t += dt; const k = Math.min(1, f.t / f.dur), g = o.g, P = g.userData.P, arms = v => { P.arms[0].rotation.x = P.arms[1].rotation.x = v; };
+    if (f.clip || (f.type === 'hop' && g.userData.petAnim)) { // a baked clip does the pose; code only keeps the tint
+      if (f.type === 'angry' && P.shirtM) P.shirtM.emissive.setHex(0x5a1208);
+      if (k >= 1) { if (f.type === 'angry' && !o.mood && P.shirtM) P.shirtM.emissive.setHex(0); o.fx = null; }
+      return;
+    }
     switch (f.type) {
       case 'bump': g.position.y = Math.abs(Math.sin(k * PI)) * 0.2; g.rotation.z = Math.sin(k * PI * 3) * 0.2 * (1 - k); break;
-      case 'wave': arms(-0.7); P.arms[1].rotation.x = -2.7 + Math.sin(f.t * 11) * 0.45; break;
+      case 'wave': if (!g.userData.sy) { arms(-0.7); P.arms[1].rotation.x = -2.7 + Math.sin(f.t * 11) * 0.45; } break;
       case 'energy': g.position.y = Math.abs(Math.sin(k * PI * 3)) * 0.45; g.rotation.y = Math.sin(f.t * 12) * 0.35; g.rotation.z = Math.sin(f.t * 22) * 0.06; arms(-2.7 + Math.sin(f.t * 20) * 0.4); break;
       case 'hop': g.position.y = Math.abs(Math.sin(k * PI * 2)) * (o.hopH || 0.7); g.rotation.z = Math.sin(f.t * 18) * 0.05 * (1 - k); arms(-2.6 + Math.sin(f.t * 14) * 0.3); break;
       case 'smile': g.position.y = Math.abs(Math.sin(k * PI * 2)) * 0.12; arms(-0.6 + Math.sin(f.t * 10) * 0.2); break;
@@ -1035,12 +1281,241 @@ const World = (function () {
     const bag = ['hop', 'hop', 'sneeze', 'cough', 'smile', 'sad', 'angry', 'tired'].filter(t => t !== o.lastFx);
     startFx(o, bag[Math.floor(Math.random() * bag.length)]);
   }
+
+  /* ---- Polygon-style pharmacist (synty.js): skinned body + separate lab coat, driven through the same P.arms/P.legs angles as person() ---- */
+  const syList = [];
+  /* what each pharmacist option turns into (v170: items come from the Blender files in crdata.js, parts of the Polygon characters in syhairdata.js) */
+  const SY_BODY = { slim: { skinny: 1 }, normal: {}, jacked: { buff: 1 }, obese: { heavy: 1 } };
+  const SY_HAIR = { 0: ['o', 'StM', 'StF'], 1: ['n', 'hairF', 'hairF_bob'], 2: ['n', 'hairF', 'hairF_long'], 3: ['n', 'hairF', 'hairF_bun'], 4: ['n', 'hairF', 'hairF_curly'], 5: ['o', 'Male_Jacket'], 6: ['o', 'bald'], 9: ['n', 'hair', 'hair_hmo'], 10: ['n', 'hair', 'hair_haf'], 11: ['n', 'hair', 'hair_hpo'], 12: ['n', 'hair', 'hair_hpm'], 13: ['n', 'hair', 'hair_hsb'] };
+  const SY_OLD = { mustache: ['beard', 'Male_Police'], beard: ['beard', 'BusinessMan_Shirt'], round: ['glasses', 'BusinessWoman'], beanie: ['hat', 'Male_Hoodie'] }; // gear that reuses a piece cut from the Polygon characters
+  const SY_FACEBACK = { goatee: 1, soulpatch: 1, handlebar: 1, chops: 1, grill: 1, clownnose: 1 }; // sit 9 mm proud of the female face
+  const SY_RANKDEC = [['cuffs', 1], ['stars', 3], ['epaulets', 5], ['crown', 7]]; // rank gear drawn automatically from the pharmacist's rank number
+  function syPerson(me, tag) {
+    const fem = me.gender === 'f', coatC = new T.Color(me.shirtCol || '#F7FBFB'), hairCol = me.hairCol || '#5A3A26', skin = me.skin || '#E8B592';
+    const sg = syntyBuild({ gender: fem ? 'f' : 'm', outfit: 'nhb', colors: { skin, hair: hairCol, coat: '#' + coatC.getHexString(), coat2: '#' + coatC.clone().multiplyScalar(0.93).getHexString(), scrub: '#2BA6A0', pants: me.scrub || '#2E4057', shoe: me.shoes || '#23272E' } });
+    sg.userData.setBody(SY_BODY[me.body] || {}); sg.scale.multiplyScalar(1.2);
+    const g = new T.Group(); g.add(sg); const mk = () => ({ rotation: { x: 0, y: 0, z: 0 } });
+    // everything worn: the slot picks plus the rank gear (it travels as rank numbers)
+    const worn = {}; Object.keys(me.cosm || {}).forEach(k => { if (me.cosm[k]) worn[k] = me.cosm[k]; });
+    (me.accOn || []).forEach(k => { const rg = GEAR.find(x => x.src === 'rank' && x.rank === k); if (rg && !worn[rg.slot]) worn[rg.slot] = rg.id; });
+    const rig = sg.userData.rig, ha = sg.userData.anchor('Head', [0, 0, 0], 1, [0, 0, 0]), col = { hair_flat: hairCol, beard_flat: hairCol };
+    const nw = (parent, key, id, back) => { const m = crBuild(T, key, id, { g: sg, colors: col }); if (!m) return null; if (back && fem && SY_FACEBACK[id]) m.position.z = -0.9; parent.add(m); return m; };
+    const hs = SY_HAIR[me.hair] || SY_HAIR[0], oldp = { hair: 'none', beard: 'none', hat: 'none', glasses: 'none', brow: 'StM' };
+    const hat = worn.hat, face = worn.face, eyes = worn.eyes;
+    if (hs[0] === 'o') oldp.hair = hs[1] === 'StM' ? (fem ? hs[2] : hs[1]) : hs[1];
+    if (face && SY_OLD[face]) oldp.beard = SY_OLD[face][1]; if (eyes && SY_OLD[eyes]) oldp.glasses = SY_OLD[eyes][1]; if (hat && SY_OLD[hat]) oldp.hat = SY_OLD[hat][1];
+    ha.add(syHeadGear(T, Object.assign(oldp, { hairCol, skin })));
+    if (hs[0] === 'n') nw(ha, hs[1], hs[2]);
+    if (face && !SY_OLD[face]) nw(ha, 'face', face, true); if (eyes && !SY_OLD[eyes]) nw(ha, 'eyes', eyes); if (hat && !SY_OLD[hat]) nw(ha, 'hat', hat);
+    // coat: the Blender coat replaces the generated one; the hoodie replaces it, gold, fur and cape go over it
+    sg.userData.coat.visible = false;
+    const ck = worn.coat, cc = { Coat_LabCoat: '#' + coatC.getHexString(), Coat_CoatTrim: '#' + coatC.clone().multiplyScalar(0.93).getHexString() };
+    if (ck === 'goldcoat') { cc.Coat_LabCoat = '#FBF6E9'; cc.Coat_CoatTrim = '#E0B53F'; } else if (ck === 'furcoat') { cc.Coat_LabCoat = '#6A3FA0'; cc.Coat_CoatTrim = '#4B2A78'; }
+    let coatM = null;
+    if (ck !== 'hoodie') { coatM = crBuild(T, 'coat', 'Coat', { g: sg, colors: cc }); rig.add(coatM); }
+    if (ck && ck !== 'Coat') nw(rig, 'coat', ck);
+    if (worn.neck) nw(rig, 'neck', worn.neck);
+    if (worn.hands) { const ah = sg.userData.anchor('Hand_R', [0, 0, 0], 1, [0, 0, 0]); nw(ah, 'hands', worn.hands); }
+    if (worn.extra) { const pc = crFile('extra').pieces[worn.extra]; if (pc) nw(pc.skinned ? rig : ha, 'extra', worn.extra, true); }
+    if (worn.cyber) (worn.cyber === 'cykit' ? ['cykit_head', 'cykit_body'] : [worn.cyber]).forEach(id => { const pc = crFile('cyber').pieces[id]; if (pc) nw(pc.skinned ? rig : ha, 'cyber', id); });
+    SY_RANKDEC.forEach(d => { if ((me.acc || 0) >= d[1] && !(d[0] === 'crown' && hat)) { const pc = crFile('rank').pieces['rank_' + d[0]]; if (pc) nw(pc.skinned ? rig : ha, 'rank', 'rank_' + d[0]); } });
+    let shirtM = sg.userData.mats.coat; if (coatM) { const cm = coatM.children.find(c => c.name === 'Coat_LabCoat'); if (cm) shirtM = cm.material; }
+    const P = { arms: [mk(), mk()], legs: [mk(), mk()], knees: [mk(), mk()], skinM: sg.userData.mats.body, shirtM, head: sg, up: sg, him: false };
+    const hit = new T.Mesh(new T.BoxGeometry(0.8, 2.1, 0.6), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.05; Object.assign(hit.userData, tag); g.add(hit);
+    Object.assign(g.userData, tag); g.userData.P = P; g.userData.sy = sg; g.rotation.order = 'YXZ';
+    syList.push(g); syDrive(g); return g;
+  }
+  /* Lanky, the tall blond man in the navy half-zip (char_lanky_blond.glb, key 'lanky'): he plays Andy. A Starter rig with the body hidden wears his six
+     skinned meshes; the rig is stretched (1.03, 1.08, 1.03) like his Armature node, so every clip plays unchanged. P.head and P.up are his own
+     handles (Andy's code tilts the head and bends the upper body); syDrive0 turns them into nod and lean. null when the data is missing. */
+  function syLanky(tag) {
+    if (typeof CRPACK === 'undefined' || !CRPACK.lanky || typeof syntyBuild !== 'function') return null;
+    const sg = syntyBuild({ gender: 'm', outfit: 'nh' }); sg.scale.multiplyScalar(1.2);
+    sg.traverse(o => { if (o.isMesh) o.visible = false; });
+    const rig = sg.userData.rig; rig.scale.set(1.03, 1.08, 1.03);
+    // the file stores his meshes already stretched (1.92 m); un-stretch them into the standard bind pose so the stretched rig puts them back without doubling
+    crList('lanky').forEach(p => { const m = crBuild(T, 'lanky', p[0], { g: sg }); if (m) { rig.add(m); m.traverse(o => { if (o.isMesh) { o.geometry.scale(1 / 1.03, 1 / 1.08, 1 / 1.03); o.visible = true; o.castShadow = true; } }); } });
+    const g = new T.Group(); g.add(sg); const mk = () => ({ rotation: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: 0 } });
+    const skinM = (rig.getObjectByName('Body_skin') || {}).material || sg.userData.mats.body, shirtM = (rig.getObjectByName('Sweater_Navy') || {}).material || skinM;
+    const P = { arms: [mk(), mk()], legs: [mk(), mk()], knees: [mk(), mk()], skinM, shirtM, head: mk(), up: mk(), him: false, own: true };
+    const hit = new T.Mesh(new T.BoxGeometry(0.8, 2.3, 0.6), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.15; Object.assign(hit.userData, tag || {}); g.add(hit);
+    Object.assign(g.userData, tag || {}); g.userData.P = P; g.userData.sy = sg; g.userData.lanky = true; g.rotation.order = 'YXZ'; syList.push(g); syDrive(g); return g;
+  }
+  // police officers: the Blender police (cr_policem / cr_policef: City police meshes on the Starter skeleton, textured, with their own Walk)
+  function syPolice(fem, tag) {
+    const key = fem ? 'policef' : 'policem'; if (typeof CRPACK === 'undefined' || !CRPACK[key] || typeof syntyBuild !== 'function') return null;
+    const sg = syntyBuild({ gender: fem ? 'f' : 'm', outfit: 'nh' }); sg.scale.multiplyScalar(1.2);
+    sg.traverse(o => { if (o.isMesh) o.visible = false; });
+    const m = crBuild(T, key, fem ? 'Police_female' : 'Police_male', { g: sg }); if (!m) return null; sg.userData.rig.add(m); m.traverse(o => { if (o.isMesh) { o.visible = true; o.castShadow = true; } });
+    const g = new T.Group(); g.add(sg); const mk = () => ({ rotation: { x: 0, y: 0, z: 0 } }), skinM = sg.userData.mats.body;
+    const P = { arms: [mk(), mk()], legs: [mk(), mk()], knees: [mk(), mk()], skinM, shirtM: skinM, head: sg, up: sg, him: false, eyes: [] };
+    const hit = new T.Mesh(new T.BoxGeometry(0.8, 2.1, 0.6), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.05; Object.assign(hit.userData, tag || {}); g.add(hit);
+    Object.assign(g.userData, tag || {}); g.userData.P = P; g.userData.sy = sg; g.userData.cl = { Walk: crWalk(T, 'Walk', key) }; g.rotation.order = 'YXZ'; syList.push(g); syDrive(g); return g;
+  }
+  // Andy's body: Lanky when his data is packed, the old hand-built Andy otherwise
+  function himFig(extra) { return syLanky(extra && extra.tag) || person(HIM_SEED, false, false, false, 'slim', himOpts(extra)); }
+  /* technicians: Polygon body, tech uniform from cr_techs.glb, walk driven through the same P.arms/legs as the classic rig */
+  const SY_UNI = { def: ['#2F5AA8', '#1D3C78', '#16213A'], u1: ['#BFEBDD', '#2E7D6B', '#16213A'], u2: ['#3C5A8F', '#1F2F4F', '#16213A'], u3: ['#E6EBEF', '#C9D3E3', '#27384F', 'coat'], u4: ['#FFFFFF', '#F0F0F0', '#2B2B33', 'chef'], u5: ['#E8EEF7', '#C9D3E3', '#7B8BA8', 'space'], u6: ['#F2C94C', '#3B2F12', '#3B2F12', 'coat'] };
+  const SY_STAFF_HAIR = [['o', 'StM'], ['o', 'Male_Jacket'], ['n', 'hair', 'hair_hmo'], ['n', 'hair', 'hair_hsb'], ['n', 'hairF', 'hairF_bob'], ['n', 'hairF', 'hairF_bun'], ['n', 'hairF', 'hairF_long']];
+  function syStaff(seed, spec) {
+    const rnd = (i) => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const fem = rnd(1) < 0.5, uid = (spec && spec.id) || 'def', U = SY_UNI[uid] || SY_UNI.def, hairCol = HAIR[Math.floor(rnd(2) * HAIR.length)], skin = SKIN[Math.floor(rnd(3) * SKIN.length)];
+    const sg = syntyBuild({ gender: fem ? 'f' : 'm', outfit: 'nhb', colors: { skin, hair: hairCol, pants: U[2] } });
+    sg.userData.setBody(SY_BODY[['normal', 'normal', 'slim', 'jacked', 'obese'][Math.floor(rnd(4) * 5)]] || {}); sg.scale.multiplyScalar(1.2); sg.userData.coat.visible = false;
+    const g = new T.Group(); g.add(sg); const mk = () => ({ rotation: { x: 0, y: 0, z: 0 } }), rig = sg.userData.rig, ha = sg.userData.anchor('Head', [0, 0, 0], 1, [0, 0, 0]);
+    const col = { hair_flat: hairCol, beard_flat: hairCol, Tech_Top: U[0], Tech_Trim: U[1], Tech_Under: U[1], Tech_Pants: U[2], Tech_PantsTrim: U[1], Body_skin: skin, Coat_LabCoat: U[0], Coat_CoatTrim: U[1] };
+    const pool = fem ? SY_STAFF_HAIR.slice(2) : SY_STAFF_HAIR.slice(0, 4), hs = pool[Math.floor(rnd(5) * pool.length)];
+    const oldp = { hair: 'none', beard: 'none', hat: 'none', glasses: 'none', brow: 'StM' }; if (hs[0] === 'o') oldp.hair = hs[1];
+    ha.add(syHeadGear(T, Object.assign(oldp, { hairCol, skin, browCol: '#' + new T.Color(hairCol).multiplyScalar(0.55).getHexString() })));
+    const put = (parent, key, id) => { const m = crBuild(T, key, id, { g: sg, colors: col }); if (m) parent.add(m); return m; };
+    if (hs[0] === 'n') put(ha, hs[1], hs[2]);
+    if (U[3] === 'coat') put(rig, 'coat', 'Coat'); else put(rig, 'techs', 'tech_scrubs');
+    put(rig, 'techs', fem ? 'tech_pants_f' : 'tech_pants_m');
+    if (U[3] === 'chef') put(rig, 'techs', 'tech_chef'); if (U[3] === 'space') put(rig, 'techs', 'tech_space');
+    const hatId = spec && spec.cosm && spec.cosm.hat, eyeId = spec && spec.cosm && spec.cosm.eyes;
+    if (hatId && crFile('hat').pieces[hatId]) put(ha, 'hat', hatId); if (eyeId && crFile('eyes').pieces[eyeId]) put(ha, 'eyes', eyeId);
+    const P = { arms: [mk(), mk()], legs: [mk(), mk()], knees: [mk(), mk()], skinM: sg.userData.mats.body, shirtM: sg.userData.mats.coat, head: sg, up: sg, him: false };
+    g.userData.P = P; g.userData.sy = sg; g.rotation.order = 'YXZ'; syList.push(g); syDrive(g); return g;
+  }
+  /* patients: random Polygon people (Starter body, scrub-top shirt, cut-out or Blender hair), same P interface as person() */
+  const SY_PANTS = ['#27384F', '#3B4A5E', '#5A4636', '#2E3B30', '#4A3F5C', '#6B6F78'];
+  // Generic-pack patients: business, street and jumpsuit characters with their own hair (gendata.js); the Starter body stays as the fallback
+  const GEN_HAIR_F = ['Hair_01', 'Hair_01_alt', 'Hair_02', 'Hair_03', 'Hair_04', 'Hair_05', 'Hair_06'], GEN_HAIR_M = ['Hair_05', 'Hair_07', 'Hair_08', 'Hair_09', 'Hair_09_alt', 'Hair_10', 'Hair_11'];
+  function genTint(id, shirt, pants, pShirt, pPants) { // swap the main top and bottom colors of a Generic character
+    const m = GENPACK.meta[GEN_CHARS[id]] || {}, t = {}, top = (m.top || []).filter(h => h !== '#000000')[0], bot = (m.bot || []).filter(h => h !== '#000000')[0];
+    if (top && pShirt) t[top] = shirt; if (bot && pPants && bot !== top) t[bot] = pants; return t;
+  }
+  function syPatient(seed, karen, sweaty, body, o) {
+    o = o || {}; const rnd = (i) => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const fem = karen ? true : o.gender ? o.gender === 'f' : rnd(1) < 0.5; // a Karen is always the blonde-bob lady
+    let skin = karen ? '#E8745F' : sweaty ? '#D4DAAE' : SKIN[seed % 6], hairCol = karen ? '#E8C766' : sweaty ? '#2E2420' : HAIR[(seed >> 3) % 6], shirt = karen ? '#D9467A' : sweaty ? '#8A97A8' : SHIRT[(seed >> 5) % 6];
+    if (o.elder) { hairCol = '#E6E6EE'; shirt = fem ? '#B79CD6' : '#7C9CB8'; }
+    if (o.skin) skin = o.skin; if (o.hair) hairCol = o.hair; if (o.shirt) shirt = o.shirt;
+    const pants = o.scrub || SY_PANTS[Math.floor(rnd(2) * SY_PANTS.length)], shade = '#' + new T.Color(shirt).multiplyScalar(0.8).getHexString();
+    const GP = typeof GENPACK !== 'undefined' && !o.police ? GENPACK : null, genId = GP ? (fem ? GEN_FEM : GEN_MAL)[Math.floor(rnd(11) * (fem ? GEN_FEM : GEN_MAL).length)] : null;
+    const browC = '#' + new T.Color(hairCol).lerp(new T.Color(skin), 0.22).getHexString();
+    const sg = genId ? syntyBuild({ gender: fem ? 'f' : 'm', gen: genId, colors: { skin, hair: hairCol, brow: browC, tint: genTint(genId, shirt, pants, karen || sweaty || o.elder || o.shirt || rnd(12) < 0.65, !!o.scrub || rnd(13) < 0.5) } })
+      : syntyBuild({ gender: fem ? 'f' : 'm', outfit: 'nh', colors: { skin, hair: hairCol, scrub: shirt, coat: shirt, coat2: shade, badge: shade, steel: shade, pen: shade, pants, shoe: '#2B2B33' } });
+    sg.userData.setBody(SY_BODY[body] || {}); sg.scale.multiplyScalar(1.2); if (sg.userData.coat) sg.userData.coat.visible = false;
+    const g = new T.Group(); g.add(sg); const mk = () => ({ rotation: { x: 0, y: 0, z: 0 } }), rig = sg.userData.rig, ha = sg.userData.anchor('Head', [0, 0, 0], 1, [0, 0, 0]);
+    const col = { hair_flat: hairCol, beard_flat: hairCol, Tech_Top: shirt, Tech_Trim: '#' + new T.Color(shirt).multiplyScalar(0.78).getHexString(), Tech_Under: pants, Tech_Pants: pants, Tech_PantsTrim: pants, Body_skin: skin };
+    const pool = fem ? SY_STAFF_HAIR.slice(2) : SY_STAFF_HAIR.slice(0, 4); let hs = pool[Math.floor(rnd(5) * pool.length)];
+    if (karen) hs = ['n', 'hairF', 'hairF_bob']; if (o.elder && !fem) hs = ['o', 'bald'];
+    const oldp = { hair: 'none', beard: 'none', hat: 'none', glasses: 'none', brow: genId ? 'none' : 'StM' }; if (hs[0] === 'o' && !genId) oldp.hair = hs[1];
+    if (o.police) { oldp.hat = fem ? 'Female_Police' : 'Male_Police'; oldp.hair = 'none'; oldp.glasses = fem ? 'none' : 'Male_Police'; hs = ['x']; }
+    if (!karen && !sweaty && !o.elder && rnd(7) < 0.12) oldp.glasses = 'BusinessWoman';
+    if (!fem && !karen && !sweaty && rnd(8) < 0.18) oldp.beard = rnd(9) < 0.5 ? 'Male_Police' : 'BusinessMan_Shirt';
+    ha.add(syHeadGear(T, Object.assign(oldp, { hairCol, skin, browCol: o.elder ? '#B4B4C0' : '#' + new T.Color(hairCol).multiplyScalar(0.55).getHexString() })));
+    if (genId && !karen) { const hp = o.elder && !fem ? ['Hair_09'] : fem ? GEN_HAIR_F : GEN_HAIR_M; genHair(sg, hp[Math.floor(rnd(5) * hp.length)]); }
+    else if (hs[0] === 'n') { const m = crBuild(T, hs[1], hs[2], { g: sg, colors: col }); if (m) ha.add(m); }
+    // patients wear the Starter body's own street clothes (scrubs belong to the technicians)
+    const shirtM = sg.userData.mats.body;
+    const P = { arms: [mk(), mk()], legs: [mk(), mk()], knees: [mk(), mk()], skinM: sg.userData.mats.body, shirtM, head: sg, up: sg, him: false, eyes: [], waddle: body === 'obese' };
+    const hit = new T.Mesh(new T.BoxGeometry(0.8, 2.1, 0.6), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.05; Object.assign(hit.userData, o.tag || { cust: true }); g.add(hit);
+    Object.assign(g.userData, o.tag || { cust: true }); g.userData.P = P; g.userData.sy = sg; g.rotation.order = 'YXZ';
+    if (karen) g.userData.idleN = 'Impatient_Tap'; else if (sweaty) g.userData.idleN = 'Neck_Scratch';
+    syList.push(g); syDrive(g); return g;
+  }
+  // patient builder: Polygon look when the player uses it, the classic blocky rig otherwise (events, Andy and the lab man always stay classic)
+  function cust(seed, isStaff, karen, sweaty, body, o) {
+    if (polyLook && !isStaff && !(o && (o.him || o.openHead || o.inspector || o.driver || o.cap || o.tag))) return syPatient(seed, karen, sweaty, body, o);
+    return person(seed, isStaff, karen, sweaty, body, o);
+  }
+  let syClips = null;
+  const SY_LOOPIDLE = { Think: 1, Impatient_Tap: 1, Neck_Scratch: 1 }; // standing loops that blend in and out over 0.45 s
+  /* people: baked clips from cr_anims.glb (Walk moves at 1 m per cycle, Idle loops 6 s); the old swing driver stays for waves, anger and other effects */
+  function syDrive(g) { syDrive0(g); syGround(g); }
+  // keep the soles on the floor: after any pose, find the lowest shoe vertex and lift the rig by the amount it sank (never lowers it below its origin)
+  let syV = null;
+  // height of the floor under (x, z): the entry rug and the shop rug are raised slabs, with a short ramp at the edge so nobody pops up
+  const RUG_LAYERS = { entry: [[1.2, 1.8, 0.102]], shop: [[1.6, 1.0, 0.10], [1.4, 0.8, 0.11], [1.2, 0.6, 0.12], [0.7, 0.2, 0.13]] };
+  // flat raised pieces of the room: the shop floor tiles are boxes 0.06 high (x -9..9, z -7.2..6.8) and the door strip is 0.10 high; the porch slab is at 0
+  const FLOOR_BOXES = [[0, -0.2, 9, 7, 0.06], [EX, 5.2, 1.45, 0.1, 0.10]];
+  function boxH(cx, cz, a, hx, hz, top, x, z) {
+    const dx = x - cx, dz = z - cz, c = Math.cos(a), s = Math.sin(a), lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c), ins = Math.min(hx - lx, hz - lz);
+    return ins > -0.12 ? top * Math.min(1, (ins + 0.12) / 0.2) : 0;
+  }
+  function rugH(gr, layers, x, z) { let h = 0; layers.forEach(L => { h = Math.max(h, boxH(gr.position.x, gr.position.z, gr.rotation.y || 0, L[0], L[1], L[2], x, z)); }); return h; }
+  // outside the shop's plinth and porch the ground is the street level (BD_Y below the floor); the front ramp joins them
+  function outH(x, z) {
+    if (x > -10.1 && x < 10.1 && z > -7.8 && z < 6.6) return null; // on the plinth
+    if (Math.abs(x - EX) < 1.9 && z >= 5.5 && z < BD_WALK0) return null; // porch
+    if (x > -13.5 && x <= -10 && z > 2 && z < 5.7) return null; // counseling room outside the left wall
+    if (Math.abs(x - EX) < 1.7 && z >= BD_WALK0 && z < BD_WALK1) return BD_Y * (z - BD_WALK0) / (BD_WALK1 - BD_WALK0);
+    return bdG ? BD_Y : null;
+  }
+  function floorH(x, z) {
+    const o = outH(x, z); if (o !== null) return o;
+    let h = 0; FLOOR_BOXES.forEach(b => { h = Math.max(h, boxH(b[0], b[1], 0, b[2], b[3], b[4], x, z)); });
+    if (entryRugG && entryRugG.visible) h = Math.max(h, rugH(entryRugG, RUG_LAYERS.entry, x, z));
+    const dr = decorBuilt.rug; if (dr && dr.visible !== false) h = Math.max(h, rugH(dr, RUG_LAYERS.shop, x, z));
+    return h;
+  }
+  /* wheelchair patients: the pack wheelchair rides along under a patient who plays the seated clip the whole time.
+     The model is about 1.3x real size; WC_S puts its seat top at bench height (0.66 m * 0.78 = 0.51), WC_Z puts the seat under the hips. */
+  const WC_S = 0.78, WC_Z = -0.5, WC_LIFT = 0.03;
+  function syWheelchair(g) {
+    const u = g.userData, sy = u.sy; if (!sy || typeof propBuild !== 'function') return false;
+    const ch = propBuild(T, 'wheelchair_01', { s: WC_S }); if (!ch) return false;
+    ch.position.z = WC_Z; g.add(ch); u.wc = ch; u.sitReq = true; u.sst = 'sit'; u.ss = Math.random() * 5;
+    u.wheels = Object.keys(ch.userData.parts).filter(n => /_Wheel_[RF][LR]$/.test(n)).map(n => [ch.userData.parts[n], (/_Wheel_R/.test(n) ? 0.368 : 0.076) * WC_S]);
+    return true;
+  }
+  function syGround(g) {
+    const u = g.userData, sy = u.sy; if (!sy || !sy.userData.bones) return;
+    if (u.wc) { const fl = floorH(g.position.x, g.position.z); u.wc.position.y = fl; sy.position.y = (fl + WC_LIFT) / (g.scale.y || 1); return; } // the chair sits on the floor, the patient sits in the chair
+    if (!syV) syV = new T.Vector3();
+    if (!u.sg) { const L = []; sy.traverse(o => { if (o.isSkinnedMesh) { const pa = o.geometry.attributes.position, ix = []; for (let i = 0; i < pa.count; i++) if (pa.getY(i) < 4.5) ix.push(i); if (ix.length) L.push([o, ix]); } }); u.sg = L; }
+    if (!u.sg.length) return;
+    g.updateMatrixWorld(true);
+    let low = 1e9; u.sg.forEach(([o, ix]) => { if (!o.visible) return; o.skeleton.update(); const m = o.matrixWorld; for (let k = 0; k < ix.length; k++) { o.boneTransform(ix[k], syV); syV.applyMatrix4(m); if (syV.y < low) low = syV.y; } });
+    if (low > 1e8) return;
+    const fl = floorH(g.position.x, g.position.z), err = g.position.y + fl - low, k = err > 0 ? 1 : 0.2, sc = g.scale.y || 1;
+    sy.position.y = Math.max(Math.min(0, fl) / sc, sy.position.y + err * k / sc);
+  }
+  function syDrive0(g) {
+    const P = g.userData.P, sy = g.userData.sy; if (!sy || !sy.userData.drive) return;
+    const u = g.userData, bones = sy.userData.bones, now = performance.now(), dt = u.wl ? Math.min(0.1, (now - u.wl) / 1000) : 0; u.wl = now;
+    if (bones && !u.hr) { const hi = SYNTY.names.indexOf('Hips'); u.hr = bones[hi].position.clone(); u.hb = bones[hi]; }
+    const wx = g.position.x, wz = g.position.z, raw = dt > 0 && u.px !== undefined ? Math.hypot(wx - u.px, wz - u.pz) / dt : 0; u.px = wx; u.pz = wz; u.spd = (u.spd || 0) * 0.6 + (raw > 12 ? 0 : raw) * 0.4; // a jump (spawn or teleport) is not walking
+    const legs = Math.abs(P.legs[0].rotation.x) + Math.abs(P.legs[1].rotation.x), arms = Math.abs(P.arms[0].rotation.x) + Math.abs(P.arms[1].rotation.x);
+    // walking comes from the real ground speed only (the game's leg swing crosses zero every half stride, which used to flip Walk and Idle); a little hysteresis keeps it from chattering
+    if (!u.mv && u.spd > 0.3) u.mv = true; else if (u.mv && u.spd < 0.1) u.mv = false;
+    const moving = !!u.mv;
+    if (bones && !P.noClip) {
+      if (!syClips) { syClips = {}; ['Walk', 'Idle', 'Wave', 'Sit_Down', 'Sit_Idle', 'Stand_Up', 'Bump_Front', 'Bump_L', 'Bump_R', 'Angry', 'Cough', 'Energy', 'Hop', 'Sad', 'Smile', 'Tired', 'Think', 'Aha', 'Impatient_Tap', 'Scoff', 'Neck_Scratch', 'Dramatic_Faint'].forEach(n => { syClips[n] = crWalk(T, n); }); }
+      // play a clip; when the clip changes, blend from the last pose over 0.2 s so there is no pop
+      const play = (n, t) => {
+        if (u.cn !== n) { u.bd = n === 'Aha' || n === 'Scoff' ? 0.25 : (SY_LOOPIDLE[n] || SY_LOOPIDLE[u.cn]) ? 0.45 : 0.2; u.snap = bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })); u.cn = n; u.fk = u.cn0 === undefined ? 1 : 0; u.cn0 = 1; }
+        ((u.cl && u.cl[n]) || syClips[n])(sy, t);
+        if (u.fk < 1 && u.snap) { u.fk = Math.min(1, u.fk + dt / (u.bd || 0.2)); const k = u.fk * u.fk * (3 - 2 * u.fk), tq = u.tq || (u.tq = new T.Quaternion()); bones.forEach((b, i) => { tq.copy(u.snap[i].q).slerp(b.quaternion, k); b.quaternion.copy(tq); b.position.lerp(u.snap[i].p, 1 - k); }); if (sy.userData.syncAnchors) sy.userData.syncAnchors(); }
+      };
+      const once = (n, t) => { const c = syClips[n]; play(n, Math.min(t, c.dur * 0.9999)); return t >= c.dur; };
+      if (u.wc) { u.shot = null; u.ss = (u.ss || 0) + dt; play('Sit_Idle', u.ss); const d = u.spd * dt; if (d > 0) u.wheels.forEach(wh => { wh[0].rotation.x += d / wh[1]; }); return; } // wheelchair: always seated, no reaction clips that stand up
+      // seat: Sit_Down, Sit_Idle and Stand_Up (the seat top is 0.40 m behind the root, see seatWp)
+      u.sst = u.sst || 'stand';
+      if (u.sitReq && u.sst === 'stand' && !u.shot) { u.sst = 'down'; u.ss = 0; }
+      if (u.sst === 'down') { u.ss += dt; if (once('Sit_Down', u.ss)) { u.sst = 'sit'; u.ss = 0; } return; }
+      if (u.sst === 'sit') { u.ss += dt; play('Sit_Idle', u.ss); if (!u.sitReq) { u.sst = 'up'; u.ss = 0; } return; }
+      if (u.sst === 'up') { u.ss += dt; if (once('Stand_Up', u.ss)) u.sst = 'stand'; return; }
+      if (u.shot) { u.shot.t += dt; if (once(u.shot.name, u.shot.t) && !u.shot.hold) u.shot = null; return; }
+      if (moving || legs >= 0.12 || arms < 0.22) { // moving, still settling after a stop, or just standing
+        if (moving) { u.wt = (u.wt || 0) + dt * Math.min(2.2, u.spd / 1.2); play('Walk', u.wt); } else { const iN = u.idleN || 'Idle'; u.it = (u.it || Math.random() * 6) + dt; play(iN, u.it); }
+        return;
+      }
+      u.cn = '';
+    }
+    if (u.hb && u.hr) u.hb.position.copy(u.hr);
+    sy.userData.drive({ aL: P.arms[0].rotation.x, aR: P.arms[1].rotation.x, lL: P.legs[0].rotation.x, lR: P.legs[1].rotation.x, kL: P.knees[0].rotation.x, kR: P.knees[1].rotation.x, lean: P.own ? P.up.rotation.x : 0, nod: P.own ? P.head.rotation.x : 0 });
+  }
+  function syTick() { for (let i = syList.length - 1; i >= 0; i--) { const g = syList[i]; if (!g.parent && g.userData.syAge > 3) { syList.splice(i, 1); continue; } g.userData.syAge = g.parent ? 0 : (g.userData.syAge || 0) + 1; syDrive(g); } }
   /* ---- the player's pharmacist ---- */
   const HAIR_MAP = [0, 3, 5, 6, 7, 4, 8, 9, 10, 11, 12, 13];
   api.setPharmacist = function (me) {
     if (!api.ok || !pharmG) return;
+    if (polyLook !== (me.style === 'poly')) { polyLook = me.style === 'poly'; if (staffGroup) { const n = staff.length; while (staff.length) { const s0 = staff.pop(); staffGroup.remove(s0.g); } syncStaff(n); } }
     if (pharm) pharmG.remove(pharm.g);
-    const g = person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } });
+    const g = (me.style === 'poly' ? syPerson(me, { pharm: true }) : person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } }));
     g.position.set(-1.5, 0, -1.85); pharmG.add(g);
     lastMe = me; if (labOn) buildLabPerson();
     pharm = { g, wp: [], r: 0.5, phase: 0, dy: 3.1 };
@@ -1054,6 +1529,14 @@ const World = (function () {
   function surfMat(list) { if (!list.length) return null; const m = list[0].material.clone ? list[0].material.clone() : list[0].material; list.forEach(x => { x.material = m; }); return m; }
   const DECOR_OBST = { cooler: { x0: -9.45, x1: -8.7, z0: 2.65, z1: 3.35 }, vend: { x0: -9.5, x1: -8.5, z0: 1.35, z1: 2.45 } };
   const DECOR_MODE = { rug: 'floor', cooler: 'floor', vend: 'floor', bell: 'counter', radio: 'counter', cactus: 'counter', lava: 'counter', fish: 'counter', photo: 'wall', poster: 'wall', clock: 'wall' };
+  // pack-model decorations (SHOP_PROP in shop.js): placement mode and a floor obstacle around the default spot
+  if (typeof SHOP_PROP !== 'undefined') Object.keys(SHOP_PROP).forEach(id => { const d = SHOP_PROP[id]; DECOR_MODE[id] = d.mode; if (d.ob) DECOR_OBST[id] = { x0: d.pos[0] - d.ob[0], x1: d.pos[0] + d.ob[0], z0: d.pos[2] - d.ob[1], z1: d.pos[2] + d.ob[1] }; });
+  // a group of pack props: parts = [[prop id, height in m, [x, y, z] offset, rotation y]]; null when the pack data is missing
+  function propG(parts) {
+    if (typeof propBuild !== 'function') return null; const g = new T.Group(); let ok = true;
+    parts.forEach(p => { const m = propBuild(T, p[0], { h: p[1] }); if (!m) { ok = false; return; } if (p[2]) m.position.set(p[2][0], p[2][1], p[2][2]); if (p[3]) m.rotation.y = p[3]; g.add(m); });
+    return ok ? g : null;
+  }
   const decorDef = {}; // default position of every decor item, so a saved position can shift its obstacle
   function decorObstFor(id, g) {
     const b = DECOR_OBST[id], d = decorDef[id]; if (!b || !d) return null; const dx = g.position.x - d[0], dz = g.position.z - d[2];
@@ -1125,6 +1608,10 @@ const World = (function () {
       const hh = new T.Group(), mh = new T.Group(); hh.position.z = 0.06; mh.position.z = 0.07; g.add(hh); g.add(mh);
       bx(hh, 0.04, 0.17, 0.02, '#27384F', 0, 0.085, 0); bx(mh, 0.025, 0.25, 0.02, '#D9374A', 0, 0.125, 0);
       const tick = () => { const d = new Date(), m = d.getMinutes() + d.getSeconds() / 60; mh.rotation.z = -m / 60 * PI * 2; hh.rotation.z = -((d.getHours() % 12) + m / 60) / 12 * PI * 2; }; tick(); decorAnim.push(tick);
+    } else if (typeof SHOP_PROP !== 'undefined' && SHOP_PROP[id]) {
+      const d = SHOP_PROP[id], m = propG(d.parts); if (!m) return null; g.add(m);
+      g.position.set(d.pos[0], d.pos[1], d.pos[2]); g.rotation.y = d.mode === 'wall' ? PI / 2 : (d.ry || 0);
+      if (id === 'lights') { const ms = []; m.traverse(o => { if (o.isMesh && o.material && o.material.type === 'MeshBasicMaterial') ms.push(o); }); let k = 0; decorAnim.push(t => { if (++k % 6) return; ms.forEach(o => { o.visible = Math.sin(t * 2.2) > -0.7; }); }); }
     } else return null;
     decorDef[id] = [g.position.x, g.position.y, g.position.z]; g.userData.decorId = id;
     decorG.add(g); return g;
@@ -1243,6 +1730,12 @@ const World = (function () {
     const g = frameGroups[i], w = WALL[i]; if (!g || !w) return;
     popGroup(g); burst(new T.Vector3(w.x + (w.ry ? 0.6 : 0), w.y - 0.5, w.z + (w.ry ? 0 : 0.6)), 14, 0xF2A516, 0.9);
   };
+  api.devSit = function (n) { const out = []; queue.slice(1, 1 + (n || 2)).forEach((c, i) => { const k = i; c.seat = k; c.idl = { type: 'sit', seat: SEATS[k], t: 9 }; c.sit = false; c.wp = [seatWp(c, k)]; out.push(i); }); return out; };
+  // dev: put the last patient in line into a wheelchair
+  api.devWheel = function () { const c = queue.slice().reverse().find(q => q.g.userData.sy && !q.wc && !q.sit && !q.karen); if (!c || !syWheelchair(c.g)) return 0; c.wc = true; c.r = 0.5; c.speed = 1.2; c.noFx = true; if (c.idl) { endIdle(c); const i = queue.indexOf(c); c.wp = [slotPos(i, c)]; } return 1; };
+  api.devBump = function () { const q = queue.filter(c => c.g.userData.sy); if (q.length > 1) { q[0].bumpCd = 0; q[1].bumpCd = 0; onBump(q[0], q[1]); } return q.length; };
+  api.syFoot = function () { const v = new T.Vector3(); return syList.filter(g => g.parent && g.userData.sg).map(g => { g.updateMatrixWorld(true); const r = [null, null]; g.userData.sg.forEach(([o, ix]) => { o.skeleton.update(); ix.forEach(i => { o.boneTransform(i, v); const side = o.geometry.attributes.position.getX(i) > 0 ? 0 : 1; v.applyMatrix4(o.matrixWorld); if (!r[side] || v.y < r[side][1]) r[side] = [v.x, v.y, v.z]; }); }); return { id: g.userData.id || (g.userData.id = Math.random()), f: r }; }); };
+  api.syLow = function () { const out = [], v = new T.Vector3(); syList.forEach(g => { g.updateMatrixWorld(true); let m = 1e9, who = ''; g.traverse(o => { if (o.isSkinnedMesh && o.visible) { o.skeleton.update(); const pa = o.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (v.y < m) { m = v.y; who = o.name; } } } }); out.push([+(m - g.position.y).toFixed(3), who, +g.position.y.toFixed(2), +(g.userData.spd || 0).toFixed(2)]); }); return out; };
   api.petsInfo = function () { return pets.map(p => { const q = p.g.position, sc = api.screenOf ? api.screenOf(q.x, q.y + 0.3, q.z) : null; return { kind: p.kind, x: q.x, z: q.z, carried: !!p.carried, sx: sc && sc.x, sy: sc && sc.y }; }); };
   api.unlockPet = function (k) {
     if (k === 'fish') { if (fishG) { popGroup(fishG); burst(new T.Vector3(FISH_AT[0], 1.3, FISH_AT[1]), 12, 0x7FD6F0, 0.8); } return; }
@@ -1279,6 +1772,10 @@ const World = (function () {
   const pets = [];
   const PET_BASE = { bunnyx: 'bunny', catx: 'cat', dogx: 'dog', orange: 'cat' };
   function petModel(kind) {
+    const m = crPet(T, 'pet_' + kind); if (!m) return petModelOld(kind);
+    const g = new T.Group(); g.add(m); m.scale.setScalar(kind === 'orange' ? 2.9 : 2.4); g.userData.petAnim = m.userData.petAnim; return g;
+  }
+  function petModelOld(kind) {
     const g = new T.Group(), pe = (geo, c, x, y, z) => { const m = add(g, geo, c, x, y, z); m.userData.pet = true; return m; };
     const B = (w, h, d) => new T.BoxGeometry(w, h, d), I = (r) => new T.IcosahedronGeometry(r, 0);
     const chubby = /x$/.test(kind), orange = kind === 'orange', base = PET_BASE[kind] || kind;
@@ -1324,13 +1821,19 @@ const World = (function () {
   const PET_SAY = { bunny: ['🐰', 'Boing!'], cat: ['Meow!', '😺'], dog: ['Woof!', '🐶'], bunnyx: ['🐰', 'Hmph.', 'Snack?'], catx: ['Mrrp.', '😽', 'Nap time.'], dogx: ['Woof.', '🐶', 'Treat?'], orange: ['✨', 'Mrow!', '🧡', 'Zoomies!'] };
   function petReact(o) {
     if (o.fx && o.fx.type !== 'bump') return;
-    o.fx = { type: 'hop', t: 0, dur: 0.8 }; o.stall = Math.max(o.stall || 0, 0.8);
+    const hd = o.g.userData.petAnim ? 0.84 : 0.8; o.fx = { type: 'hop', t: 0, dur: hd }; o.stall = Math.max(o.stall || 0, hd);
     const l = PET_SAY[o.kind] || PET_SAY.cat, w = l[Math.floor(Math.random() * l.length)]; say(o, w, /^[^\w]*$/.test(w) ? 'emo' : '');
   }
 
   function karenFx(c, dt) {
     if (!c.karen) return;
     const P = c.g.userData.P;
+    if (c.g.userData.sy) { // Polygon Karen: Impatient_Tap while waiting (idle clip), Scoff over and over while angry; steam and red shirt stay
+      const u = c.g.userData; u.idleN = 'Impatient_Tap';
+      if (c.angry) { c.puffT -= dt; if (c.puffT <= 0) { c.puffT = 0.09; emitPuff(c.g.position.x + (Math.random() - 0.5) * 0.4, c.g.position.y + 2.5, c.g.position.z); } if (!c.wp.length && !u.shot && !u.sitReq) u.shot = { name: 'Scoff', t: 0 }; P.shirtM.emissive.setHex(0x2a0a10); }
+      else P.skinM.emissive.setHex(0x000000);
+      return;
+    }
     if (c.angry) {
       c.puffT -= dt; if (c.puffT <= 0) { c.puffT = 0.09; emitPuff(c.g.position.x + (Math.random() - 0.5) * 0.4, c.g.position.y + 2.5, c.g.position.z); }
       c.g.rotation.z = Math.sin(time * 12) * 0.022;
@@ -1677,7 +2180,7 @@ const World = (function () {
     try {
       const S = 256, ps = new T.Scene(), pc = new T.PerspectiveCamera(28, 1, 0.1, 30);
       ps.add(new T.HemisphereLight(0xffffff, 0x8899aa, 0.95)); const dl = new T.DirectionalLight(0xffffff, 0.75); dl.position.set(2.5, 4, 5); ps.add(dl);
-      p = him ? person(4242, false, false, false, 'slim', himOpts()) : person(seed, false, !!karen, !!sweaty, 'normal', elder ? { elder: true, gender: seed % 2 === 0 ? 'f' : 'm' } : undefined); p.rotation.y = -0.4; ps.add(p);
+      p = him ? himFig() : cust(seed, false, !!karen, !!sweaty, 'normal', elder ? { elder: true, gender: seed % 2 === 0 ? 'f' : 'm' } : undefined); p.rotation.y = -0.4; ps.add(p);
       const ty = (him ? 2.42 : karen || sweaty ? 2.0 : 1.82) - 0.02;
       pc.position.set(0, ty + 0.12, 2.9); pc.lookAt(0, ty, 0);
       rt = new T.WebGLRenderTarget(S, S, { samples: 4 });
@@ -1726,15 +2229,16 @@ const World = (function () {
     try { if (rt) rt.dispose(); if (grp) grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } catch (_) { /* ignore */ }
     cosmCache[key] = url; return url;
   };
-  api.pharmPortrait = function (me) {
+  api.pharmPortrait = function (me, zoom) {
     if (!api.ok || !renderer) return null;
-    const key = JSON.stringify(me); if (key in meCache) return meCache[key];
+    const key = JSON.stringify(me) + (zoom ? '|z' : ''); if (key in meCache) return meCache[key];
     let url = null, rt = null, p = null;
     try {
       const W = 240, H = 300, ps = new T.Scene(), pc = new T.PerspectiveCamera(27, W / H, 0.1, 40);
       ps.add(new T.HemisphereLight(0xffffff, 0x8899aa, 0.95)); const dl = new T.DirectionalLight(0xffffff, 0.75); dl.position.set(2.5, 4, 5); ps.add(dl);
-      p = person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } });
-      p.rotation.y = -0.35; ps.add(p); pc.position.set(0, 1.35, 6.6); pc.lookAt(0, 1.2, 0);
+      p = (me.style === 'poly' ? syPerson(me, { pharm: true }) : person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } }));
+      if (p.userData.sy) { p.userData.wl = 0; p.userData.it = 1.7; syDrive(p); } // same idle phase every time, so the preview does not shift between renders
+      p.rotation.y = zoom ? -0.5 : -0.35; ps.add(p); if (zoom) { pc.position.set(0, 1.9, 3.0); pc.lookAt(0, 1.86, 0); } else { pc.position.set(0, 1.35, 6.6); pc.lookAt(0, 1.2, 0); }
       rt = new T.WebGLRenderTarget(W, H, { samples: 4 });
       const oldRT = renderer.getRenderTarget(), oc = renderer.getClearColor(new T.Color()), oa = renderer.getClearAlpha();
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(ps, pc);
@@ -1758,7 +2262,7 @@ const World = (function () {
   api.fpActive = function () { return fpT === 1; };
   let paused = false;
   api.setPaused = function (p) { paused = !!p; if (!paused && !running && api.ok && !document.hidden) { startLoop(); } };
-  api._dbg = function () { return { visitor: visitor, fpEye: fpEyeV, shelfN: shelfN, gth: gth, gph: gph, grad: grad, bodies, cops, copJob, queue, staff, fpK, fpT, cam: camera.position.clone(), pharmVis: pharm && pharm.g.visible, bottles: !!fpG, ids: fpItems.map(i => i.id + (i.off ? '*' : '')) }; };
+  api._dbg = function () { return { peds, cars, pharm: pharm, sy: syList, visitor: visitor, fpEye: fpEyeV, shelfN: shelfN, gth: gth, gph: gph, grad: grad, bodies, cops, copJob, queue, staff, fpK, fpT, cam: camera.position.clone(), pharmVis: pharm && pharm.g.visible, bottles: !!fpG, ids: fpItems.map(i => i.id + (i.off ? '*' : '')) }; };
   api._click = function (id) { if (B.onFp) B.onFp(id); };
   // Wrong bottle: a random waiting patient collapses (X eyes). Police come in and drag the body out.
   function xEyes(g) {
@@ -1775,6 +2279,15 @@ const World = (function () {
     assignSlots();
     xEyes(v.g); say(v, '😵', 'emo');
     const ang = Math.random() * PI * 2, big = v.body === 'obese' ? 0.78 : v.body === 'jacked' ? 0.72 : 0.36;
+    const uu = v.g.userData;
+    if (uu.sy && !uu.wc && !uu.P.noClip && typeof crWalk === 'function') { // Polygon patient: walk to the spot in front of the door, then the Dramatic_Faint clip (falls backward toward the door)
+      uu.sitReq = false; uu.shot = null; uu.idleN = 'Idle'; v.g.rotation.x = 0; v.g.rotation.z = 0; if (uu.P.legs) { uu.P.legs[0].rotation.x = uu.P.legs[1].rotation.x = 0; }
+      const pb = { g: v.g, t: 0, phase: 'walk', poly: true, restY: 0, body: v.body, spot: new T.Vector3(EX, 0, FAINT_Z), faint: 0 };
+      xEyes(v.g); say(v, '😵', 'emo'); bodies.push(pb);
+      queue.forEach(c => { if (c.g.userData.P && !c.fx && Math.random() < 0.7) say(c, ['😱', '😨', '❗'][Math.floor(Math.random() * 3)], 'emo'); c.stall = Math.max(c.stall || 0, 1.2); });
+      copJob = { phase: 'wait', t: 0, body: pb, cops: [], C: null, path: [], th: 0 };
+      return true;
+    }
     const b = { g: v.g, t: 0, phase: 'fly', vy: 5.2, vx: Math.sin(ang) * 1.3, vz: Math.cos(ang) * 1.3, spin: Math.random() < 0.5 ? -1 : 1, restY: big, body: v.body };
     v.g.position.y = 0.05; bodies.push(b);
     queue.forEach(c => { if (c.g.userData.P && !c.fx && Math.random() < 0.7) say(c, ['😱', '😨', '❗'][Math.floor(Math.random() * 3)], 'emo'); c.stall = Math.max(c.stall || 0, 1.2); });
@@ -1782,15 +2295,47 @@ const World = (function () {
     copJob = { phase: 'wait', t: 0, body: b, cops: [], C: null, path: [], th: 0 };
     return true;
   };
+  const FAINT_Z = 3.0; // where the patient who collapses stands (in front of the doorway, facing the counter)
   function spawnCop(x, z, k) {
-    const p = person(Math.floor(Math.random() * 99999), false, false, false, k ? 'jacked' : 'normal', { skin: SKIN[(k * 2 + 1) % 6], hairStyle: 8, shirt: '#2F5AA8', scrub: '#16213A', gender: 'm', cap: true });
+    if (polyLook) { const pg = syPolice(!k, { cust: true }); if (pg) { pg.position.set(x, 0, z); custGroup.add(pg); const o = { g: pg, r: 0.55, wp: [], phase: Math.random() * 6, cop: true, speed: 3.2, dy: 3.2 }; cops.push(o); return o; } }
+    const po = { skin: SKIN[(k * 2 + 1) % 6], hairStyle: 8, shirt: '#2F5AA8', scrub: '#16213A', gender: k ? 'm' : 'f', cap: true, police: true }, sd = Math.floor(Math.random() * 99999);
+    const p = polyLook ? syPatient(sd, false, false, k ? 'jacked' : 'normal', Object.assign(po, { tag: { cust: true } })) : person(sd, false, false, false, k ? 'jacked' : 'normal', Object.assign(po, { gender: 'm' }));
     p.position.set(x, 0, z); custGroup.add(p);
     const o = { g: p, r: 0.55, wp: [], phase: Math.random() * 6, cop: true, speed: 3.2, dy: 3.2 }; cops.push(o); return o;
+  }
+  const chalks = [];
+  function chalkOutline(x, z, rot) {
+    const tex = new T.Texture(); const im = new Image();
+    im.onload = () => { tex.image = im; tex.needsUpdate = true; }; im.src = CHALKIMG;
+    const m = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 0 });
+    m.userData.noAO = true;
+    const H = 2.3, pl = new T.Mesh(new T.PlaneGeometry(H * CHALKAR, H), m);
+    pl.rotation.x = -PI / 2; pl.position.set(x, 0.08, z); pl.rotation.z = (rot || 0) + PI; scene.add(pl);
+    chalks.push({ pl, m, tex, t: 0 });
+  }
+  function chalkStep(dt) {
+    for (let i = chalks.length - 1; i >= 0; i--) {
+      const k = chalks[i]; k.t += dt;
+      k.m.opacity = Math.min(1, k.t / 0.8) * (k.t < 30 ? 1 : Math.max(0, 1 - (k.t - 30) / 4));
+      if (k.t > 34) { scene.remove(k.pl); k.pl.geometry.dispose(); k.tex.dispose(); k.m.dispose(); chalks.splice(i, 1); }
+    }
   }
   function ragStep(dt) {
     bodies.forEach(b => {
       const g = b.g, P = g.userData.P; b.t += dt;
       if (b.dragged) return;
+      if (b.poly) {
+        const u = g.userData;
+        if (b.phase === 'walk') {
+          const dx = b.spot.x - g.position.x, dz = b.spot.z - g.position.z, d = Math.hypot(dx, dz), st = Math.min(d, 1.6 * dt);
+          if (d > 0.05) { g.position.x += dx / d * st; g.position.z += dz / d * st; g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 6)); }
+          else { g.rotation.y = lerpAngle(g.rotation.y, PI, Math.min(1, dt * 6)); b.sett = (b.sett || 0) + dt; if (b.sett > 0.6 && Math.abs(lerpAngle(g.rotation.y, PI, 1) - g.rotation.y) < 0.1 && u.sst === 'stand') { b.phase = 'faint'; b.t = 0; u.shot = { name: 'Dramatic_Faint', t: 0, hold: true }; } }
+        } else if (b.phase === 'faint') {
+          if (!b.hit && b.t > 4.1) { b.hit = true; shake = Math.max(shake, 0.5); }
+          if (b.t > 5.0) { b.phase = 'rest'; b.t = 0; }
+        }
+        return;
+      }
       if (b.phase === 'fly') {
         b.vy -= 15 * dt; g.position.x += b.vx * dt; g.position.z += b.vz * dt; g.position.y += b.vy * dt;
         const k = Math.min(1, b.t / 0.6);
@@ -1815,7 +2360,7 @@ const World = (function () {
     j.t += dt; const b = j.body, bp = b.g.position;
     if (j.phase === 'wait' && b.phase === 'rest' && j.t > 1.4) {
       j.phase = 'in'; j.t = 0; j.cops = [spawnCop(EX, 9.6, 0), spawnCop(EX + 0.9, 10.6, 1)];
-      const cx0 = bp.x, cz0 = bp.z - 0.9;
+      const cx0 = bp.x, cz0 = b.poly ? bp.z + 1.5 : bp.z - 0.9;
       j.cops[0].wp = [new T.Vector3(cx0 - 1.0, 0, cz0)]; j.cops[1].wp = [new T.Vector3(cx0 + 1.0, 0, cz0)];
       say(j.cops[0], 'Police! Make way!');
     }
@@ -1829,7 +2374,8 @@ const World = (function () {
     }
     if (j.phase === 'grab' && j.t > 1.0) {
       j.phase = 'drag'; j.t = 0; b.dragged = true;
-      j.C = new T.Vector3(bp.x, 0, bp.z - 0.9); j.path = [new T.Vector3(EX - 0.1, 0, 6.8), new T.Vector3(EX, 0, 11.4)]; j.th = 0;
+      if (b.poly) chalkOutline(bp.x, bp.z + 1.05, 0); else chalkOutline(bp.x, bp.z - 0.1, PI);
+      j.C = b.poly ? new T.Vector3(bp.x, 0, bp.z + 1.8) : new T.Vector3(bp.x, 0, bp.z - 0.9); j.path = [new T.Vector3(EX - 0.1, 0, 6.8), new T.Vector3(EX, 0, 11.4)]; j.th = 0;
     }
     if (j.phase === 'drag') {
       const p = j.path[0];
@@ -1840,7 +2386,8 @@ const World = (function () {
         j.th = lerpAngle(j.th, Math.atan2(dx, dz), Math.min(1, dt * 5));
         const sx = Math.sin(j.th), sz = Math.cos(j.th), px = sz, pz = -sx;
         // the body trails behind, cops stand at its shoulders
-        b.g.position.set(j.C.x - sx * 0.95, b.restY, j.C.z - sz * 0.95); b.g.rotation.y = j.th + PI; b.g.rotation.x = -PI / 2;
+        if (b.poly) { b.g.position.set(j.C.x - sx * 1.8, 0, j.C.z - sz * 1.8); b.g.rotation.y = j.th + PI; }
+        else { b.g.position.set(j.C.x - sx * 0.95, b.restY, j.C.z - sz * 0.95); b.g.rotation.y = j.th + PI; b.g.rotation.x = -PI / 2; }
         j.cops.forEach((c, i) => {
           const sg = i ? -1 : 1; c.g.position.set(j.C.x + sx * 0.7 + px * sg * 0.85, 0, j.C.z + sz * 0.7 + pz * sg * 0.85);
           c.g.rotation.y = j.th; c.phase += dt; const P = c.g.userData.P;
@@ -1851,8 +2398,8 @@ const World = (function () {
       }
     }
     if (j.phase === 'out') {
-      bodies.splice(bodies.indexOf(b), 1); custGroup.remove(b.g);
-      j.cops.forEach(c => { custGroup.remove(c.g); cops.splice(cops.indexOf(c), 1); });
+      bodies.splice(bodies.indexOf(b), 1); custGroup.remove(b.g); { const k = syList.indexOf(b.g); if (k >= 0) syList.splice(k, 1); }
+      j.cops.forEach(c => { custGroup.remove(c.g); { const k = syList.indexOf(c.g); if (k >= 0) syList.splice(k, 1); } cops.splice(cops.indexOf(c), 1); });
       copJob = null;
     }
   }
@@ -1866,9 +2413,12 @@ const World = (function () {
     if (tmp.z > 1 || tmp.z < -1) { el.style.display = 'none'; return; }
     el.style.display = ''; el.style.transform = 'translate(' + Math.round((tmp.x * 0.5 + 0.5) * w) + 'px,' + Math.round((-tmp.y * 0.5 + 0.5) * h) + 'px) translate(-50%,-50%)';
   }
+  const WC_RATE = 0.02; // share of ordinary patients who arrive in a wheelchair
+  const PAT_SPD = 1.5; // patient walking speed in m/s (was 2.6 in line, 3 when leaving)
   function moveTo(o, speed, dt, list) {
     const w = Crowd.move(o, speed, dt, list);
-    if (w) o.g.rotation.y = lerpAngle(o.g.rotation.y, o.heading, Math.min(1, dt * 5));
+    // turn only on real steps: tiny last-centimetre moves and crowd nudges used to swing people round on the spot
+    if (w) { const t = o.wp[0], far = !t || Math.hypot(t.x - o.g.position.x, t.z - o.g.position.z) > 0.25; if (far) o.g.rotation.y = lerpAngle(o.g.rotation.y, o.heading, Math.min(1, dt * 4)); }
     return w;
   }
   function lerpAngle(a, b, t) { let d = ((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; return a + d * t; }
@@ -1888,13 +2438,13 @@ const World = (function () {
     const crowd = queue.concat(leaving, extras, pets, cops, visitor ? [visitor] : []), stf = pharm ? staff.concat([pharm]) : staff;
     queue.forEach((c, i) => {
       if (c.asc) return;
-      const w = moveTo(c, c.speed || 2.6, dt, crowd); c.phase += dt;
+      const w = moveTo(c, c.speed || PAT_SPD, dt, crowd); c.phase += dt;
       walkAnim(c.g, c.phase, w, dt);
       c.wait += dt; idleTick(c, i, w, dt);
       if (!w && !c.idl) { const gp = c.g.position, face = Math.atan2(-1.5 - gp.x, 0.4 - gp.z) + c.faceJit + Math.sin(time * 0.5 + c.phase) * 0.12; c.g.rotation.y = lerpAngle(c.g.rotation.y, face, Math.min(1, dt * 6)); }
       c.emoteT -= dt;
-      if (c.emoteT <= 0) { c.emoteT = 6 + Math.random() * 8; if (!c.karen && !c.sweaty && !c.fx && !c.mood && says.length < 4) idleEmote(c); }
-      c.g.position.y = c.sit ? -0.3 : w ? Math.abs(Math.sin(c.phase * 9)) * 0.06 : 0;
+      if (c.emoteT <= 0) { c.emoteT = 2.5 + Math.random() * 4; if (!c.karen && !c.sweaty && !c.fx && !c.mood && says.length < 4) idleEmote(c); }
+      c.g.position.y = c.g.userData.sy ? 0 : c.sit ? -0.3 : w ? Math.abs(Math.sin(c.phase * 9)) * 0.06 : 0;
       if (c.mood) {
         c.moodT += dt; const P = c.g.userData.P;
         if (c.mood === 'happy') { c.g.position.y = Math.abs(Math.sin(c.moodT * 7)) * 0.4 * Math.max(0, 1 - c.moodT / 1.6); P.arms[0].rotation.x = P.arms[1].rotation.x = -2.6 + Math.sin(c.moodT * 14) * 0.3; P.shirtM.emissive.setHex(0x1a1200); }
@@ -1903,13 +2453,13 @@ const World = (function () {
     });
     queue.forEach(c => { karenFx(c, dt); sweatyFx(c, dt); });
     for (let i = leaving.length - 1; i >= 0; i--) {
-      const c = leaving[i], w = moveTo(c, 3, dt, crowd); c.phase += dt; walkAnim(c.g, c.phase, w, dt);
+      const c = leaving[i], w = moveTo(c, PAT_SPD * 1.15, dt, crowd); c.phase += dt; walkAnim(c.g, c.phase, w, dt);
       if (!c.karen) c.g.userData.P.shirtM.emissive.setHex(0x000000); karenFx(c, dt); sweatyFx(c, dt);
-      if (c.rejected && !c.turned && !c.wp.length) { c.turned = true; startFx(c, 'angry'); say(c, 'Too busy!'); c.stall = 1.2; c.wp = [new T.Vector3(EX, 0, 10.8)]; }
+      if (c.rejected && !c.turned && !c.wp.length) { c.turned = true; startFx(c, 'angry'); say(c, 'Too busy!'); c.stall = 1.2; c.wp = [new T.Vector3(EX, 0, 10.8)].concat(streetExit()); }
       if (!c.wp.length) { custGroup.remove(c.g); leaving.splice(i, 1); }
     }
-    cops.forEach(c => { if (copJob && copJob.phase === 'in') { const w = moveTo(c, c.speed, dt, crowd); c.phase += dt; walkAnim(c.g, c.phase, w, dt); } });
-    ragStep(dt); copStep(dt);
+    cops.forEach(c => { if (copJob && copJob.phase === 'in') { const w = moveTo(c, c.speed, dt, crowd); c.phase += dt; c.mv = !!w; if (!c.g.userData.sy) walkAnim(c.g, c.phase, w, dt); } });
+    ragStep(dt); copStep(dt); chalkStep(dt);
     // staff
     staffGroup.visible = !labOn && !synOn && !micOn && !(fpT || fpK > 0.25);
     capTick(dt); pillTick(dt); brainTick(dt); evtTick(dt); holTick(dt);
@@ -1930,7 +2480,7 @@ const World = (function () {
     if (notesStar) { notesStar.position.y = 0.8 + Math.sin(time * 2) * 0.08; notesStar.rotation.y += dt * 2; }
     if (robotRef) { robotRef.head.rotation.y = Math.sin(time * 0.9) * 0.5; robotRef.arms[0].rotation.x = Math.sin(time * 2) * 0.6; robotRef.arms[1].rotation.x = -Math.sin(time * 2) * 0.6; }
     ghosts.forEach(g => { g.material.opacity = 0.1 + (Math.sin(time * 3) * 0.5 + 0.5) * 0.18 + (hovered === g.userData.up ? 0.25 : 0); });
-    clouds.forEach((c, i) => { c.position.x += dt * (0.35 + i * 0.05); if (c.position.x > 20) c.position.x = -20; });
+    clouds.forEach((c, i) => { const u = c.userData; if (u.r) { u.a += dt * (0.004 + i * 0.0006); c.position.x = Math.sin(u.a) * u.r; c.position.z = Math.cos(u.a) * u.r; } else { c.position.x += dt * (0.35 + i * 0.05); if (c.position.x > 20) c.position.x = -20; } });
     // particles & tweens
     coins.forEach(c => { if (c.life <= 0) return; c.life -= dt; c.v.y -= 11 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 6; if (c.m.position.y < 0.2) { c.m.position.y = 0.2; c.v.y *= -0.35; c.v.x *= 0.6; c.v.z *= 0.6; } c.m.material.opacity = Math.min(1, c.life * 2); if (c.life <= 0) c.m.visible = false; });
     for (let i = extras.length - 1; i >= 0; i--) {
@@ -1941,8 +2491,8 @@ const World = (function () {
     if (queue.length) { arriveT -= dt; if (arriveT <= 0) { arriveT = rushOn ? 5 + Math.random() * 4 : (15 + Math.random() * 9) * (slowOn ? 2.4 : 1); arrive(); } }
     const all = queue.concat(leaving, extras, pets.filter(p => !p.carried && !p.counter), cops.filter(c => copJob && copJob.phase === 'in'), visitor ? [visitor] : [], himH ? [himH] : []);
     if (lineEl && queue.length !== lineN) { lineN = queue.length; lineEl.textContent = 'Line ' + lineN + '/' + maxq(); lineEl.className = 'line3d' + (lineN >= maxq() ? ' full' : lineN >= maxq() - 2 ? ' busy' : ''); }
-    Crowd.separate(all, 1.15, onBump); Crowd.separate(stf, 1.0, onBump);
-    Crowd.pushOut(all, 0.55); Crowd.pushOut(stf, 0.5);
+    Crowd.separate(all, 0.7, onBump); Crowd.separate(stf, 0.72, onBump);
+    Crowd.pushOut(all, 0.36); Crowd.pushOut(stf, 0.36);
     all.concat(stf).forEach(o => { if (o.bumpCd > 0) o.bumpCd -= dt; fxPass(o, dt); });
     for (let i = says.length - 1; i >= 0; i--) {
       const m = says[i]; m.t += dt; const q = m.o.g.position;
@@ -1952,10 +2502,11 @@ const World = (function () {
     visitorTick(dt); himTick(dt);
     pets.forEach(pt => {
       pt.phase += dt;
-      if (pt.carried) { pt.g.position.y = (pt.cy || 0) + 0.55 + Math.sin(pt.phase * 6) * 0.04; pt.g.rotation.z = Math.sin(pt.phase * 3) * 0.12; return; }
-      if (pt.counter) { pt.g.position.y = 1.26 + Math.abs(Math.sin(pt.phase * 1.3)) * 0.015; pt.g.rotation.z = 0; if (Math.random() < dt * 0.08) say(pt, '❤️', 'emo'); return; }
+      if (pt.carried) { const pa = pt.g.userData.petAnim; if (pa) pa(dt, false, 1, 'Carried'); pt.g.position.y = (pt.cy || 0) + 0.55 + (pa ? 0 : Math.sin(pt.phase * 6) * 0.04); pt.g.rotation.z = pa ? 0 : Math.sin(pt.phase * 3) * 0.12; return; }
+      if (pt.counter) { if (pt.g.userData.petAnim) pt.g.userData.petAnim(dt, false, 1); pt.g.position.y = 1.26 + Math.abs(Math.sin(pt.phase * 1.3)) * 0.015; pt.g.rotation.z = 0; if (Math.random() < dt * 0.08) say(pt, '❤️', 'emo'); return; }
       if (pt.kind === 'orange' && Math.random() < dt * 0.35) burst(new T.Vector3(pt.g.position.x + (Math.random() - 0.5) * 0.4, 0.6 + Math.random() * 0.4, pt.g.position.z + (Math.random() - 0.5) * 0.4), 1, 0xF2C94C, 0.25);
       const w = moveTo(pt, pt.speed, dt, crowd);
+      if (pt.g.userData.petAnim) { pt.g.userData.petAnim(dt, !!w, pt.speed, pt.fx && pt.fx.type === 'hop' ? 'Hop' : null); if (!pt.fx) { pt.g.position.y = 0; pt.g.rotation.z = 0; } } else
       if (!pt.fx) { pt.g.position.y = w ? Math.abs(Math.sin(pt.phase * (pt.kind === 'bunny' ? 10 : 13))) * (pt.kind === 'bunny' ? 0.16 : 0.05) : 0; pt.g.rotation.z = w ? Math.sin(pt.phase * 9) * 0.05 : 0; }
       if (!w) { pt.idle -= dt; if (pt.idle <= 0) { pt.idle = 1.5 + Math.random() * 4; pt.wp.push(petTarget()); if (Math.random() < 0.15) say(pt, '❤️', 'emo'); } }
     });
@@ -1968,17 +2519,19 @@ const World = (function () {
         if (buffCd <= 0 && !pharm.fx) { buffCd = 2.6 + Math.random() * 1.6; startFx(pharm, Math.random() < 0.7 ? 'energy' : 'wave'); }
       } else if (buffWas) { P.skinM.emissive.setHex(0); }
       buffWas = buffOn;
-      if (!pharm.fx) { P.arms[0].rotation.x = lerp(P.arms[0].rotation.x, -0.75 + Math.sin(pharm.phase * 5) * 0.12, 0.2); P.arms[1].rotation.x = lerp(P.arms[1].rotation.x, -0.75 + Math.sin(pharm.phase * 5 + 1.6) * 0.12, 0.2); }
+      if (pharm.g.userData.sy) { pharm.g.userData.idleN = cur && queue[0] === cur ? 'Think' : 'Idle'; } // thinking while a patient waits at the counter, Aha on a right answer (api.react)
+      else if (!pharm.fx) { P.arms[0].rotation.x = lerp(P.arms[0].rotation.x, -0.75 + Math.sin(pharm.phase * 5) * 0.12, 0.2); P.arms[1].rotation.x = lerp(P.arms[1].rotation.x, -0.75 + Math.sin(pharm.phase * 5 + 1.6) * 0.12, 0.2); }
       const tgt = queue[0] ? Math.atan2(queue[0].g.position.x - pp.x, queue[0].g.position.z - pp.z) : 0;
       pharm.g.rotation.y = lerpAngle(pharm.g.rotation.y, tgt * 0.7, Math.min(1, dt * 4));
     }
+    syTick();
     drops.forEach(d => { if (d.life <= 0) return; d.life -= dt; d.vy -= 7 * dt; d.m.position.y += d.vy * dt; d.m.position.x += d.vx * dt; d.m.position.z += d.vz * dt; d.m.material.opacity = Math.min(0.95, d.life * 1.5); if (d.life <= 0 || d.m.position.y < 0.05) { d.life = 0; d.m.visible = false; } });
     puffs.forEach(p => { if (p.life <= 0) return; p.life -= dt; p.m.position.y += dt * 1.7; p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; const k = 1 + (0.9 - p.life) * 2.2; p.m.scale.set(k, k, k); p.m.material.opacity = Math.max(0, p.life); if (p.life <= 0) p.m.visible = false; });
     for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i](dt)) tweens.splice(i, 1);
     // camera
     if (!fpT && keysDown.l !== keysDown.r) gth = clamp(gth + (keysDown.l ? -1 : 1) * dt * 1.4, -0.9, 1.5);
     if (!fpT && keysDown.u !== keysDown.d) gph = clamp(gph + (keysDown.u ? 1 : -1) * dt * 0.9, 0.55, 1.4);
-    th = lerp(th, gth, 0.12); ph = lerp(ph, gph, 0.12); rad = lerp(rad, grad, 0.12); shake = Math.max(0, shake - dt);
+    th = lerp(th, gth, 0.12); ph = lerp(ph, gph, 0.12); rad = lerp(rad, grad, 0.12); bdFog(); shake = Math.max(0, shake - dt);
     const sw = reduce ? 0 : Math.sin(time * 0.25) * 0.05, sk = reduce ? 0 : Math.sin(time * 60) * shake * 0.05, t2 = th + sw;
     camera.position.set(TX + rad * Math.sin(ph) * Math.sin(t2) + sk, TY + rad * Math.cos(ph), TZ + rad * Math.sin(ph) * Math.cos(t2));
     fpShakes = fpShakes.filter(k => { k.t += dt; if (k.t > 0.55) { k.it.grp.position.x = k.x; return false; } k.it.grp.position.x = k.x + Math.sin(k.t * 55) * 0.07 * (1 - k.t / 0.55); return true; });
@@ -1992,6 +2545,7 @@ const World = (function () {
       if (hcam.k > 0.001) { const s = easeIO(hcam.k); camera.position.set(lerp(camera.position.x, hcam.ex, s), lerp(camera.position.y, hcam.ey, s), lerp(camera.position.z, hcam.ez, s)); camera.lookAt(lerp(TX, hcam.tx, s), lerp(TY, hcam.ty, s), lerp(TZ, hcam.tz, s)); } else camera.lookAt(TX, TY, TZ);
       if (fpFov !== 40) { fpFov = 40; camera.fov = 40; camera.updateProjectionMatrix(); } }
     if (fpG && fpK === 0 && !fpT) fpClear();
+    bdOcclude(); lifeTick(dt); try { blobTick(); } catch (e) { /* cosmetic only */ }
     if (synOn) {
       // nothing from the pharmacy (patient puffs, drips, coins) may draw over the synapse
       scene.children.forEach(c => { if (c !== synG && c !== hemi && c !== sun && c.visible) { c.visible = false; if (synHid.indexOf(c) < 0) synHid.push(c); } });
@@ -2026,16 +2580,26 @@ const World = (function () {
     }
   }
 
+  function bdTheme(dark) {
+    if (!scene.fog) scene.fog = new T.Fog(0xffffff, 60, 230);
+    scene.fog.color.copy(scene.background); bdFog();
+    const mode = hol === 'christmas' && !dark ? 'snow' : dark ? 'dark' : 'day';
+    if (bdGround) bdGround.material.color.set(BD_PAL[mode].grass);
+    if (bdTown && bdTexMode !== mode) { bdTexMode = mode; bdTown.material.map = bdTex(mode); bdTown.material.needsUpdate = true; }
+  }
+  // fog starts past the shop at any zoom (the camera distance changes a lot between desktop and phones)
+  function bdFog() { if (scene.fog) { scene.fog.near = rad + 40; scene.fog.far = rad + 420; } }
   function applyTheme() {
     const cs = getComputedStyle(host), col = (cs.getPropertyValue('--stage') || '#CFE7E9').trim();
     scene.background = new T.Color(col);
     const c = new T.Color(col), dark = (c.r + c.g + c.b) / 3 < 0.35;
     hemi.intensity = dark ? 0.42 : 0.5; sun.intensity = dark ? 0.62 : 0.72;
     if (synOn) { scene.background = new T.Color(SYN_BG); hemi.intensity = 0.95; sun.intensity = 0.6; }
-    else if (micOn) { scene.background = new T.Color(dark ? '#16282F' : '#DDEBF0'); hemi.intensity = dark ? 0.9 : 1.1; sun.intensity = 0.75; }
+    else if (micOn) { scene.background = new T.Color(dark ? '#16282F' : '#DDEBF0'); hemi.intensity = dark ? 0.7 : 0.62; sun.intensity = 0.5; }
     else if (labOn) { scene.background = new T.Color(dark ? '#16282F' : '#E7F0F3'); hemi.intensity = dark ? 0.9 : 1.1; sun.intensity = 0.7; }
-    else if (hol && HOLBG[hol]) { scene.background = new T.Color(HOLBG[hol][dark ? 1 : 0]); try { if (hol === 'halloween') { hemi.color.setHex(0xFFB26B); sun.color.setHex(0xFF9540); hemi.intensity = dark ? 0.7 : 0.95; } else { hemi.color.setHex(0xEAF3FF); sun.color.setHex(0xFFF2DD); } } catch (e) { /* stub */ } }
+    else if (hol && HOLBG[hol]) { scene.background = new T.Color(HOLBG[hol][dark ? 1 : 0]); try { if (hol === 'halloween') { hemi.color.setHex(0xFFB26B); sun.color.setHex(0xFF9540); hemi.intensity = dark ? 0.7 : 0.95; } else if (hol === 'valentines') { hemi.color.setHex(0xFFE0EA); sun.color.setHex(0xFFE6EE); } else { hemi.color.setHex(0xEAF3FF); sun.color.setHex(0xFFF2DD); } } catch (e) { /* stub */ } }
     if (!(hol && !synOn && !labOn)) { try { if (synOn || micOn || labOn) { hemi.color.setHex(0xffffff); sun.color.setHex(0xffffff); } else { hemi.color.setHex(dark ? 0x9FB4E8 : 0xE2EDFF); hemi.groundColor.setHex(dark ? 0x4A4458 : 0x9A8268); sun.color.setHex(dark ? 0xFFB878 : 0xFFDDB0); } if (lamps) lamps.forEach(l => { l.visible = !synOn && !micOn && !labOn; l.intensity = dark ? 0.7 : 0.28; }); } catch (e) { /* stub */ } }
+    bdTheme(dark);
   }
   let lamps = null;
   let insR = 0, insB = 0;
@@ -2190,7 +2754,7 @@ const World = (function () {
     if (!lastMe || !labG) return;
     if (labPerson) { labG.remove(labPerson); const i = labItems.indexOf(labPerson); if (i >= 0) labItems.splice(i, 1); labPerson = null; }
     const me = lastMe;
-    const g = person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } });
+    const g = (me.style === 'poly' ? syPerson(me, { pharm: true }) : person(1, false, false, false, me.body === 'normal' ? undefined : me.body, { skin: me.skin, hair: me.hairCol, shirt: me.shirtCol || '#F7FBFB', shoes: me.shoes || null, hairStyle: HAIR_MAP[me.hair] === undefined ? 0 : HAIR_MAP[me.hair], gender: me.gender, coat: true, scrub: me.scrub, acc: me.acc, accOn: me.accOn || 0, cosm: me.cosm || null, tag: { pharm: true } }));
     g.position.set(0.5, 0, -1.9); labG.add(g); labPerson = g; g.userData.lab = 'pharm'; g.userData.g = g; g.userData.busy = 0; labItems.push(g);
   }
   function wpos(G) { let x = 0, y = 0, z = 0, o = G; while (o && o !== scene) { x = o.position.x + o.scale.x * x; y = o.position.y + o.scale.y * y; z = o.position.z + o.scale.z * z; o = o.parent; } return { x, y, z }; }
@@ -2357,6 +2921,53 @@ const World = (function () {
       }
     }
   }
+  /* the new lab patient (char_patient_open.glb, packed as cr_patient.glb): the Polygon body with an open chest window, a wound on the left thigh, a cartoon unwell face and the baked Discomfort clip. Returns {site: anchor group} for the pins, or null when the data is missing. */
+  let micPatSg = null, micPatFn = null;
+  function micPatientBuild() {
+    if (typeof CRPACK === 'undefined' || !CRPACK.patient || typeof syntyBuild !== 'function' || !CRPACK.anims) return null;
+    const K = 1.38, sg = syntyBuild({ gender: 'm', outfit: 'nh' }); sg.scale.multiplyScalar(K);
+    sg.traverse(o => { if (o.isMesh) o.visible = false; });
+    const rig = sg.userData.rig, MAT = { Organ_Lung: 'lower', Organ_Heart: 'heart', Organ_Artery: 'heart', Organ_Trachea: 'upper', Organ_Liver: 'intra', Organ_Stomach: 'gi', Organ_Colon: 'gi', Organ_Intestine: 'gi', Bone: 'bone', Patient_Muscle: 'bone', Face_Mouth: 'mouth', Face_Lid: 'cns', Face_EyeBag: 'cns', Face_Brow: 'cns', Face_Sweat: 'cns', Body_eye: 'cns' };
+    micOrg = {};
+    const tag = (m, site) => { m.userData.micSite = site; m.castShadow = false; (micOrg[site] = micOrg[site] || []).push(m); if (m.material && m.material.emissive) m.material = m.material.clone(); };
+    // the skin of the body mesh holds head and both hands: split it so a click on the head is the nervous system and a hand is skin
+    const splitSkin = (grp) => {
+      const sk = grp.children.find(c => c.name === 'Patient_Skin'); if (!sk) return;
+      const g0 = sk.geometry, P = g0.attributes.position, n = P.count, keep = [[], []];
+      for (let i = 0; i < n; i += 3) { const cy = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, cx = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3; keep[cy > 150 && Math.abs(cx) < 20 ? 0 : 1].push(i); }
+      const mk = (list) => { const geo = new T.BufferGeometry(); ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(nm => { const at = g0.attributes[nm]; if (!at) return; const s = at.itemSize, arr = new at.array.constructor(list.length * 3 * s); list.forEach((t, k) => { for (let v = 0; v < 3; v++) for (let c = 0; c < s; c++) arr[(k * 3 + v) * s + c] = at.array[(t + v) * s + c]; }); geo.setAttribute(nm, new T.BufferAttribute(arr, s)); }); return geo; };
+      grp.remove(sk); [0, 1].forEach(j => { if (!keep[j].length) return; const m = sg.userData.skinned(mk(keep[j]), sk.material); m.name = 'Patient_Skin'; grp.add(m); tag(m, j === 0 ? 'cns' : 'skin'); });
+    };
+    crList('patient').forEach(p => {
+      const grp = crBuild(T, 'patient', p[0], { g: sg }); if (!grp) return; rig.add(grp);
+      if (p[0] === 'Body' || p[0] === 'Torso') splitSkin(grp);
+      grp.children.slice().forEach(m => { if (!m.isMesh) return; m.visible = true; if (m.userData.micSite) return; if (MAT[m.name]) tag(m, MAT[m.name]); else if (m.name === 'Patient_Skin') tag(m, 'skin'); });
+    });
+    micManG.add(sg); micPatSg = sg; micPatFn = crWalk(T, 'Discomfort'); micPatFn(sg, 0);
+    // pins ride the bones they sit on (positions in cm, T-pose bind), so they follow the animation
+    const spots = { cns: ['Head', [0, 174, 2]], ear: ['Head', [-8.6, 165, -1]], mouth: ['Head', [0, 158.6, 14.5]], upper: ['Spine_03', [0, 138.5, 10]], lower: ['Spine_03', [-7, 123, 13]], heart: ['Spine_03', [2, 123, 13.5]], intra: ['Spine_03', [-4, 113, 13]], gi: ['Spine_01', [0, 99, 13.5]], uti: ['Hips', [0, 90, 11]], sti: ['Hips', [11, 86, 10]], skin: ['Elbow_R', [-62, 141, 2]], bone: ['UpperLeg_L', [10.5, 64, 7]] };
+    const out = {}; Object.keys(spots).forEach(id => { out[id] = sg.userData.anchor(spots[id][0], spots[id][1], 100 / K, [0, 0, 0]); });
+    return out;
+  }
+  let micEcg = null;
+  /* the heart monitor screen: a green ECG trace (P wave, QRS spike, T wave) sweeping across a black screen, about 72 beats a minute */
+  function micEcgY(ph) {
+    const g = (x, m, s, a) => a * Math.exp(-((x - m) * (x - m)) / (2 * s * s));
+    return g(ph, 0.16, 0.025, 0.12) + g(ph, 0.285, 0.009, -0.12) + g(ph, 0.31, 0.011, 1.0) + g(ph, 0.335, 0.01, -0.28) + g(ph, 0.55, 0.05, 0.22);
+  }
+  function micEcgDraw(dt) {
+    if (!micEcg) return; const e = micEcg, c = e.cv.getContext('2d'); if (!c) return; const W = e.cv.width, H = e.cv.height, sp = 150; e.t += dt;
+    if (!e.init) { c.fillStyle = '#04120C'; c.fillRect(0, 0, W, H); e.init = true; e.px = 0; e.py = H * 0.62; }
+    const nx = Math.min(W, e.px + dt * sp), steps = Math.max(1, Math.ceil(nx - e.px));
+    for (let i = 1; i <= steps; i++) {
+      const x0 = e.px + (nx - e.px) * (i - 1) / steps, x1 = e.px + (nx - e.px) * i / steps, ph = ((e.t - (nx - x1) / sp) * 1.2) % 1, y1 = H * 0.62 - micEcgY(ph < 0 ? ph + 1 : ph) * H * 0.48;
+      c.fillStyle = '#04120C'; c.fillRect(x1 + 1, 18, 22, H - 18);
+      c.strokeStyle = '#5CFF9A'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, e.py); c.lineTo(x1, y1); c.stroke(); e.py = y1;
+    }
+    e.px = nx; if (e.px >= W) { e.px = 0; c.fillStyle = '#04120C'; c.fillRect(0, 18, 14, H - 18); e.py = H * 0.62; }
+    c.fillStyle = '#04120C'; c.fillRect(0, 0, W, 18); c.fillStyle = '#5CFF9A'; c.font = '700 15px monospace'; c.fillText('ECG  II', 8, 14); c.fillStyle = '#FFD166'; c.fillText('HR 72', W - 70, 14);
+    e.tex.needsUpdate = true;
+  }
   function buildMic() {
     micG = new T.Group(); micG.visible = false; scene.add(micG); const g = micG;
     bx(g, 30, 0.7, 20, '#BFCACE', 0, -0.35, -1);
@@ -2367,6 +2978,36 @@ const World = (function () {
     for (let i = 0; i < 5; i++) { const tx = -3.6 + i * 1.8; cy(g, 0.14, 0.14, 0.6, 8, ['#8BE04A', '#B26BE0', '#E8C23A', '#38C9B0', '#F0804B'][i], tx, 1.64, -7.1, null, { transparent: true, opacity: 0.8 }); cy(g, 0.17, 0.17, 0.06, 8, '#6B7F85', tx, 1.97, -7.1); }
     const mc = bx(g, 0.5, 0.9, 0.5, '#2A3B4D', 4.1, 1.8, -7.1); cy(g, 0.12, 0.12, 0.5, 8, '#2A3B4D', 4.1, 2.4, -7.1).rotation.x = 0.4; cy(g, 0.3, 0.3, 0.06, 10, '#6B7F85', 4.1, 1.38, -7.1);
     const sg = new T.Mesh(new T.PlaneGeometry(5.6, 1.1), new T.MeshBasicMaterial({ map: micText('MICROBE LAB', 640, 126, '#F4F9F9', '#07514B') })); sg.position.set(0, 6.6, -8.15); g.add(sg);
+    // the kitten poster and the medical equipment that fills the room (the sign, the bench and the bed stay clear)
+    { const fr = bx(g, 3.5, 3.5, 0.08, '#FFFFFF', -7.9, 4.2, -8.17); const pm = new T.Mesh(new T.PlaneGeometry(3.2, 3.2), new T.MeshBasicMaterial({ color: 0xE8E8E8 })); pm.position.set(-7.9, 4.2, -8.1); g.add(pm);
+      try { if (typeof LABPOSTER !== 'undefined') new T.TextureLoader().load(LABPOSTER, tx => { pm.material.map = tx; pm.material.color.setHex(0xFFFFFF); pm.material.needsUpdate = true; }); } catch (e) { /* poster stays grey */ }
+      // heart monitor on a rolling stand in the back corner, with a live ECG trace
+      const MX = 7.0, MZ = -6.9; cy(g, 0.06, 0.06, 2.6, 6, '#8896A0', MX, 1.4, MZ); cy(g, 0.5, 0.5, 0.1, 6, '#5E6F78', MX, 0.12, MZ); [[-0.45, 0], [0.45, 0], [0, -0.45], [0, 0.45]].forEach(q => cy(g, 0.09, 0.09, 0.1, 6, '#2A3B4D', MX + q[0], 0.06, MZ + q[1]));
+      bx(g, 1.9, 1.3, 0.35, '#2F3E4A', MX, 3.15, MZ); bx(g, 1.2, 0.08, 0.5, '#8896A0', MX, 2.45, MZ);
+      micEcg = { cv: document.createElement('canvas'), x: 0, t: 0 }; micEcg.cv.width = 320; micEcg.cv.height = 160;
+      micEcg.tex = new T.CanvasTexture(micEcg.cv); const scr = new T.Mesh(new T.PlaneGeometry(1.7, 1.1), new T.MeshBasicMaterial({ map: micEcg.tex })); scr.position.set(MX, 3.15, MZ + 0.19); g.add(scr); micEcgDraw(0);
+      [[-0.6, '#E24B3B'], [-0.35, '#F2B233'], [-0.1, '#4BD07A']].forEach(q => bx(g, 0.14, 0.06, 0.05, q[1], MX + q[0] - 0.2, 2.55, MZ + 0.22));
+      // IV pole with a drip bag beside the head of the bed
+      cy(g, 0.05, 0.05, 4.6, 6, '#C3CED3', -5.7, 2.4, 1.5); cy(g, 0.45, 0.45, 0.08, 8, '#8896A0', -5.7, 0.1, 1.5); bx(g, 1.1, 0.07, 0.07, '#C3CED3', -5.7, 4.65, 1.5);
+      [-0.45, 0.45].forEach((o, i) => { bx(g, 0.34, 0.56, 0.12, i ? '#BFE6F2' : '#F6E9B0', -5.7 + o, 4.3, 1.5, null, { transparent: true, opacity: 0.85 }); bx(g, 0.05, 0.03, 0.05, '#C3CED3', -5.7 + o, 4.62, 1.5); });
+      cy(g, 0.015, 0.015, 1.7, 4, '#CFEFF5', -5.75, 3.3, 1.5);
+      // crash cart with a defibrillator on top, right side
+      bx(g, 2.0, 2.1, 1.3, '#C0392B', 9.4, 1.1, -5.6); [0.5, 1.0, 1.5].forEach(y => bx(g, 1.8, 0.06, 0.04, '#7B241C', 9.4, 0.3 + y * 0.9, -4.93)); [0.55, 1.1, 1.65].forEach(y => bx(g, 0.5, 0.06, 0.06, '#F4F9F9', 9.4, y, -4.9));
+      bx(g, 2.1, 0.1, 1.4, '#F4F9F9', 9.4, 2.2, -5.6); bx(g, 1.0, 0.55, 0.7, '#2F3E4A', 9.1, 2.55, -5.6); bx(g, 0.55, 0.3, 0.05, '#4BD07A', 9.1, 2.6, -5.24); bx(g, 0.3, 0.3, 0.3, '#F2B233', 9.8, 2.4, -5.5); cy(g, 0.1, 0.1, 0.4, 6, '#2A3B4D', 9.8, 2.7, -5.5);
+      [0.45, 0.95].forEach(d => cy(g, 0.14, 0.14, 0.04, 8, '#F4F9F9', 8.75 + d * 0.6, 2.58, -5.2));
+      // oxygen tanks on a rack, far right
+      [0, 0.55, 1.1].forEach((o, i) => { cy(g, 0.22, 0.22, 2.2, 10, '#2E9E5B', 13.3 + o * 0.0 + o * 0.0 + (i - 1) * 0.5, 1.2, -7.4); cy(g, 0.08, 0.08, 0.2, 6, '#C3CED3', 13.3 + (i - 1) * 0.5, 2.4, -7.4); });
+      bx(g, 1.7, 0.1, 0.5, '#5E6F78', 13.3, 0.5, -7.4); bx(g, 1.7, 0.1, 0.5, '#5E6F78', 13.3, 1.6, -7.4);
+      // glass medicine cabinet and a wall shelf with supplies, left
+      bx(g, 2.6, 3.2, 0.7, '#F4F9F9', -13, 3.9, -8.0); bx(g, 2.3, 2.9, 0.06, '#BFE6F2', -13, 3.9, -7.64, null, { transparent: true, opacity: 0.55 }); bx(g, 2.3, 0.06, 0.5, '#C9DDE3', -13, 3.4, -7.8); bx(g, 2.3, 0.06, 0.5, '#C9DDE3', -13, 4.4, -7.8);
+      [[-13.7, 3.65, '#E24B3B'], [-13.2, 3.62, '#4B9BE2'], [-12.7, 3.68, '#F2B233'], [-13.5, 4.65, '#4BD07A'], [-12.9, 4.62, '#B26BE0']].forEach(q => bx(g, 0.35, 0.4, 0.3, q[2], q[0], q[1], -7.8));
+      bx(g, 3.2, 0.1, 0.7, '#C9DDE3', -4.3, 5.0, -8.0); [[-5.5, '#E24B3B'], [-4.9, '#F4F9F9'], [-4.3, '#4B9BE2'], [-3.7, '#F4F9F9'], [-3.1, '#E24B3B']].forEach(q => bx(g, 0.45, 0.5, 0.4, q[1], q[0], 5.3, -8.0));
+      // sink with a faucet, an x-ray light box and a biohazard bin
+      bx(g, 2.2, 1.5, 1.1, '#E9F1F3', -11.2, 0.75, -7.5); bx(g, 1.9, 0.08, 0.8, '#9DBFC8', -11.2, 1.52, -7.45); cy(g, 0.05, 0.05, 0.6, 6, '#C3CED3', -11.2, 1.85, -7.9); bx(g, 0.05, 0.05, 0.4, '#C3CED3', -11.2, 2.1, -7.7);
+      bx(g, 3.0, 2.2, 0.15, '#2F3E4A', 11.3, 4.6, -8.1); bx(g, 2.7, 1.9, 0.04, '#DDF3FA', 11.3, 4.6, -8.0); bx(g, 0.5, 1.2, 0.03, '#9FB8C4', 11.3, 4.6, -7.97); bx(g, 1.1, 0.12, 0.03, '#9FB8C4', 11.3, 4.9, -7.97); bx(g, 1.0, 0.1, 0.03, '#9FB8C4', 11.3, 4.4, -7.97);
+      cy(g, 0.5, 0.45, 1.1, 10, '#D93A2F', -8.1, 0.6, -7.0); cy(g, 0.52, 0.52, 0.1, 10, '#A42A22', -8.1, 1.2, -7.0); bx(g, 0.5, 0.5, 0.04, '#F2B233', -8.1, 0.65, -6.52);
+      // clock on the wall
+      cy(g, 0.6, 0.6, 0.1, 14, '#F4F9F9', 0, 5.2, -8.12).rotation.x = PI / 2; bx(g, 0.05, 0.4, 0.04, '#10292C', 0, 5.3, -8.05); bx(g, 0.3, 0.05, 0.04, '#10292C', 0.1, 5.2, -8.05); }
     micBench = new T.Group(); micBench.visible = false; g.add(micBench); bx(micBench, 11, 0.5, 7.4, '#1E5C68', 0, 0.25, 0.0); bx(micBench, 11.2, 0.08, 7.6, '#D8CCAA', 0, 0.54, 0.0);
     { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 700; const c = cv.getContext('2d');
       if (c) { c.fillStyle = '#E9DFC2'; c.fillRect(0, 0, 1024, 700); let sd = 7; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -2383,47 +3024,51 @@ const World = (function () {
     bx(manBed, 0.16, 1.5, 2.4, frame, -3.0, 1.9, 0); bx(manBed, 0.16, 0.9, 2.4, frame, 3.0, 1.65, 0);
     [-1.2, 0.4, 1.4].forEach(x => bx(manBed, 0.08, 0.5, 0.08, dark, x, 2.1, -1.22)); bx(manBed, 3.2, 0.07, 0.07, dark, 0.1, 2.28, -1.22); bx(manBed, 3.2, 0.07, 0.07, dark, 0.1, 1.98, -1.22);
     bx(manBed, 1.2, 0.28, 1.5, '#FFFFFF', -2.3, 1.93, 0);
-    const lay = new T.Group(); lay.rotation.y = PI / 2; lay.position.set(2.15, 2.5, 0); rig.add(lay); micLay = lay;
+    const lay = new T.Group(); lay.rotation.y = PI / 2; lay.position.set(2.15, 2.1, 0); rig.add(lay); micLay = lay;
     micManG = new T.Group(); micManG.scale.set(2.0, 2.0, 2.0); micManG.rotation.x = -PI / 2; lay.add(micManG);
-    const man = person(5, false, false, false, undefined, { skin: '#F2C9A5', hair: '#6B4A2E', shirt: '#2BB5A5', hairStyle: 8, gender: 'm', scrub: '#3F5F8C', tag: { micMan: true }, openHead: true }); micManG.add(man); micManG.userData.micMan = true;
-    const P = man.userData.P, hd = P && P.head;
-    if (hd) hd.traverse(o => { if (o.userData && o.userData.micMan) o.userData.micSite = 'cns'; });
-    // the near leg is bone only: pants, thigh, calf and shoe are hidden and one connected skeleton (hip ball, femur, knee, tibia, foot) shows instead
-    const bleg = P && P.legs && P.legs.find(l => l.position.x < 0);
-    if (bleg) bleg.children.forEach(c => { c.visible = false; });
-    const bone = new T.Group(); bone.position.set(-0.15, 0.68, 0.0); micManG.add(bone);
-    micOrg = {};
-    const bmk = (geo, c, x, y, z, rz, sx, sy, sz) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: new T.Color(c), flatShading: true, roughness: 0.6, emissive: new T.Color(0x000000) })); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.scale.set(sx || 1, sy || 1, sz || 1); bone.add(m); (micOrg.bone = micOrg.bone || []).push(m); return m; };
-    const BC = '#F4F0E2', KC = '#E8E2CE';
-    bmk(new T.IcosahedronGeometry(0.065, 1), BC, -0.03, -0.015, 0);
-    bmk(new T.CylinderGeometry(0.028, 0.032, 0.1, 6), BC, -0.01, -0.05, 0, 0.5);
-    bmk(new T.IcosahedronGeometry(0.042, 0), KC, 0.045, -0.06, 0);
-    bmk(new T.CylinderGeometry(0.036, 0.044, 0.3, 8), BC, 0, -0.2, 0);
-    [-1, 1].forEach(s2 => bmk(new T.IcosahedronGeometry(0.05, 1), KC, s2 * 0.03, -0.37, 0));
-    bmk(new T.CylinderGeometry(0.03, 0.036, 0.27, 8), BC, 0, -0.5, 0);
-    bmk(new T.CylinderGeometry(0.014, 0.016, 0.25, 6), BC, 0.045, -0.5, 0);
-    bmk(new T.IcosahedronGeometry(0.04, 1), KC, 0, -0.65, 0);
-    bmk(new T.BoxGeometry(0.1, 0.035, 0.2), BC, 0, -0.68, 0.06);
-    bone.userData.micSite = 'bone'; bone.traverse(o => { o.userData.micSite = 'bone'; });
-    // open chest and belly: a cut window with the organs sitting in it (no genitalia); each organ is clickable for its site
-    const cav = new T.Group(); cav.position.z = 0.03; micManG.add(cav);
-    const cb = (w, h, d, c, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); cav.add(m); return m; };
-    // a cut down the middle of the torso: the skin folds open to each side like flaps, leaving a dark cavity from the neck to the hip
-    cb(0.5, 0.94, 0.03, '#5A1E22', 0, 1.03, 0.305); cb(0.03, 0.94, 0.05, '#B84A44', 0, 1.03, 0.312);
-    cb(0.5, 0.04, 0.05, '#B84A44', 0, 1.5, 0.31); cb(0.5, 0.04, 0.05, '#B84A44', 0, 0.56, 0.31);
-    [-1, 1].forEach(sd => {
-      const fh = new T.Group(); fh.position.set(sd * 0.26, 1.03, 0.31); fh.rotation.y = -sd * 1.0; cav.add(fh);
-      const fm = new T.Mesh(new T.BoxGeometry(0.2, 0.94, 0.03), mat('#2BB5A5')); fm.position.x = sd * 0.1; fh.add(fm);
-      const fe = new T.Mesh(new T.BoxGeometry(0.02, 0.94, 0.04), mat('#B84A44')); fe.position.set(sd * 0.005, 0, 0.004); fh.add(fe);
-    });
-    [1.36, 1.28, 1.2].forEach(y => cb(0.42, 0.022, 0.03, '#F1E8D4', 0, y, 0.325));
-    cb(0.03, 0.2, 0.03, '#F1E8D4', 0, 1.25, 0.325);
-    const place = (kind, id, x, y, z, sc, rz) => { const gg = new T.Group(); gg.position.set(x, y, z); gg.scale.set(sc, sc, sc * 1.1); gg.rotation.z = rz || 0; cav.add(gg); micOrganBuild(kind, gg, id, micOrg[id] = micOrg[id] || []); };
-    place('upper', 'upper', 0, 1.36, 0.36, 0.17); place('lungs', 'lower', 0, 1.17, 0.37, 0.25); place('heart', 'heart', 0.06, 1.06, 0.5, 0.25, -0.1);
-    place('gut', 'gi', 0.02, 0.8, 0.36, 0.2); place('liver', 'intra', -0.09, 0.92, 0.42, 0.19); place('urinary', 'uti', 0, 0.7, 0.46, 0.15);
+    let patPins = null;
+    try { patPins = micPatientBuild(); } catch (e) { patPins = null; micPatSg = null; micPatFn = null; }
+    if (!patPins) {
+      const man = person(5, false, false, false, undefined, { skin: '#F2C9A5', hair: '#6B4A2E', shirt: '#2BB5A5', hairStyle: 8, gender: 'm', scrub: '#3F5F8C', tag: { micMan: true }, openHead: true }); micManG.add(man); micManG.userData.micMan = true;
+      const P = man.userData.P, hd = P && P.head;
+      if (hd) hd.traverse(o => { if (o.userData && o.userData.micMan) o.userData.micSite = 'cns'; });
+      // the near leg is bone only: pants, thigh, calf and shoe are hidden and one connected skeleton (hip ball, femur, knee, tibia, foot) shows instead
+      const bleg = P && P.legs && P.legs.find(l => l.position.x < 0);
+      if (bleg) bleg.children.forEach(c => { c.visible = false; });
+      const bone = new T.Group(); bone.position.set(-0.15, 0.68, 0.0); micManG.add(bone);
+      micOrg = {};
+      const bmk = (geo, c, x, y, z, rz, sx, sy, sz) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: new T.Color(c), flatShading: true, roughness: 0.6, emissive: new T.Color(0x000000) })); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.scale.set(sx || 1, sy || 1, sz || 1); bone.add(m); (micOrg.bone = micOrg.bone || []).push(m); return m; };
+      const BC = '#F4F0E2', KC = '#E8E2CE';
+      bmk(new T.IcosahedronGeometry(0.065, 1), BC, -0.03, -0.015, 0);
+      bmk(new T.CylinderGeometry(0.028, 0.032, 0.1, 6), BC, -0.01, -0.05, 0, 0.5);
+      bmk(new T.IcosahedronGeometry(0.042, 0), KC, 0.045, -0.06, 0);
+      bmk(new T.CylinderGeometry(0.036, 0.044, 0.3, 8), BC, 0, -0.2, 0);
+      [-1, 1].forEach(s2 => bmk(new T.IcosahedronGeometry(0.05, 1), KC, s2 * 0.03, -0.37, 0));
+      bmk(new T.CylinderGeometry(0.03, 0.036, 0.27, 8), BC, 0, -0.5, 0);
+      bmk(new T.CylinderGeometry(0.014, 0.016, 0.25, 6), BC, 0.045, -0.5, 0);
+      bmk(new T.IcosahedronGeometry(0.04, 1), KC, 0, -0.65, 0);
+      bmk(new T.BoxGeometry(0.1, 0.035, 0.2), BC, 0, -0.68, 0.06);
+      bone.userData.micSite = 'bone'; bone.traverse(o => { o.userData.micSite = 'bone'; });
+      // open chest and belly: a cut window with the organs sitting in it (no genitalia); each organ is clickable for its site
+      const cav = new T.Group(); cav.position.z = 0.03; micManG.add(cav);
+      const cb = (w, h, d, c, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); cav.add(m); return m; };
+      // a cut down the middle of the torso: the skin folds open to each side like flaps, leaving a dark cavity from the neck to the hip
+      cb(0.5, 0.94, 0.03, '#5A1E22', 0, 1.03, 0.305); cb(0.03, 0.94, 0.05, '#B84A44', 0, 1.03, 0.312);
+      cb(0.5, 0.04, 0.05, '#B84A44', 0, 1.5, 0.31); cb(0.5, 0.04, 0.05, '#B84A44', 0, 0.56, 0.31);
+      [-1, 1].forEach(sd => {
+        const fh = new T.Group(); fh.position.set(sd * 0.26, 1.03, 0.31); fh.rotation.y = -sd * 1.0; cav.add(fh);
+        const fm = new T.Mesh(new T.BoxGeometry(0.2, 0.94, 0.03), mat('#2BB5A5')); fm.position.x = sd * 0.1; fh.add(fm);
+        const fe = new T.Mesh(new T.BoxGeometry(0.02, 0.94, 0.04), mat('#B84A44')); fe.position.set(sd * 0.005, 0, 0.004); fh.add(fe);
+      });
+      [1.36, 1.28, 1.2].forEach(y => cb(0.42, 0.022, 0.03, '#F1E8D4', 0, y, 0.325));
+      cb(0.03, 0.2, 0.03, '#F1E8D4', 0, 1.25, 0.325);
+      const place = (kind, id, x, y, z, sc, rz) => { const gg = new T.Group(); gg.position.set(x, y, z); gg.scale.set(sc, sc, sc * 1.1); gg.rotation.z = rz || 0; cav.add(gg); micOrganBuild(kind, gg, id, micOrg[id] = micOrg[id] || []); };
+      place('upper', 'upper', 0, 1.36, 0.36, 0.17); place('lungs', 'lower', 0, 1.17, 0.37, 0.25); place('heart', 'heart', 0.06, 1.06, 0.5, 0.25, -0.1);
+      place('gut', 'gi', 0.02, 0.8, 0.36, 0.2); place('liver', 'intra', -0.09, 0.92, 0.42, 0.19); place('urinary', 'uti', 0, 0.7, 0.46, 0.15);
+    }
     // site markers, always drawn on top, with a bigger invisible touch target
     Object.keys(MICPOS).forEach(id => {
-      const p = MICPOS[id], pg = new T.Group(); pg.position.set(p[0], p[1], p[2]); micManG.add(pg);
+      const p = MICPOS[id], pg = new T.Group(); if (patPins && patPins[id]) patPins[id].add(pg); else { pg.position.set(p[0], p[1], p[2]); micManG.add(pg); }
       const dot = new T.Mesh(new T.IcosahedronGeometry(0.026, 1), new T.MeshBasicMaterial({ color: 0xF1A20E, depthTest: false, transparent: true })); dot.renderOrder = 20; pg.add(dot);
       const ring = new T.Mesh(new T.TorusGeometry(0.05, 0.008, 5, 14), new T.MeshBasicMaterial({ color: 0xFFFFFF, depthTest: false, transparent: true })); ring.renderOrder = 21; ring.visible = false; pg.add(ring);
       const hit = new T.Mesh(new T.SphereGeometry(MICPOS_HIT[id] || 0.06, 6, 5), new T.MeshBasicMaterial({ visible: false })); pg.add(hit);
@@ -2447,7 +3092,7 @@ const World = (function () {
     if (on) {
       if (!micG) buildMic();
       micHid = []; scene.children.forEach(c => { if (c !== micG && c !== hemi && c !== sun && c.visible && !(c.userData && c.userData.fx)) { c.visible = false; micHid.push(c); } });
-      micG.visible = true; micOn = true; micSaved = { TX, TY, TZ, gth, gph, grad }; gth = 0; gph = 0.85; grad = baseRad * 0.62; micAim();
+      micG.visible = true; micOn = true; micSaved = { TX, TY, TZ, gth, gph, grad }; gth = 0; gph = 0.85; grad = baseRad * 0.5; micAim();
       if (!micLabEl) { micLabEl = document.createElement('div'); micLabEl.className = 'miclab'; micLabEl.style.display = 'none'; host.appendChild(micLabEl); }
     } else {
       micOn = false; micHid.forEach(c => { c.visible = true; }); micHid = []; if (micG) micG.visible = false;
@@ -2467,7 +3112,7 @@ const World = (function () {
   const MICZOOM_RAD = { cns: 4.2, ear: 3.6, mouth: 3.6, upper: 4.2, lower: 5.0, heart: 4.2, intra: 4.6, gi: 4.6, uti: 4.2, sti: 4.2, skin: 4.6, bone: 5.2 };
   api.micZoom = function (id) {
     micZoomId = id && micPinMap[id] ? id : null; micZoomR = 0; Object.keys(micPinMap).forEach(k => { const pg = micPinMap[k].g; pg.visible = !micZoomId || k === micZoomId; pg.scale.set(1, 1, 1); if (micZoomId && k === micZoomId) pg.scale.set(0.2, 0.2, 0.2); }); if (!micOn) return;
-    if (!micZoomId) { micAim(); gph = 0.85; gth = 0; grad = baseRad * 0.62; return; }
+    if (!micZoomId) { micAim(); gph = 0.85; gth = 0; grad = baseRad * 0.5; return; }
     try { micG.updateMatrixWorld(true); const v = new T.Vector3(); micPinMap[micZoomId].g.getWorldPosition(v); TX = v.x; TY = v.y - 0.3; TZ = v.z; gth = 0; gph = 0.7; grad = micZoomR = MICZOOM_RAD[micZoomId] || 4.5; } catch (e) { /* decor */ }
   };
   api.micMan = function (v) { micManWant = !!v; micItemsFix(); };
@@ -2597,9 +3242,26 @@ const World = (function () {
       add(new T.CylinderGeometry(0.1, 0.1, 0.5, 8), '#D93A2F', 0.0, 0.85, 0.0); add(new T.ConeGeometry(0.26, 0.34, 8), '#D93A2F', 0, 1.3, 0);
       [[-0.1, -0.2], [0.14, 0.0], [-0.04, 0.12]].forEach(q => add(new T.IcosahedronGeometry(0.05, 0), '#FFFFFF', q[0], q[1], 0.38));
     } else if (kind === 'kidney') {
-      add(new T.TorusGeometry(0.32, 0.2, 7, 12, PI * 1.45), '#B5473C', 0, 0, 0, 0, 0, 0.9);
-      add(new T.CylinderGeometry(0.05, 0.05, 0.3, 6), '#E58A7E', -0.08, -0.38, 0, 0, 0, 0.3);
-      add(new T.TorusGeometry(0.72, 0.07, 6, 20), '#D93A2F', 0, 0, 0.05); add(new T.BoxGeometry(1.4, 0.1, 0.07), '#D93A2F', 0, 0, 0.08, 0, 0, -0.78);
+      /* low-poly bean like the reference: faceted, orange to purple, a notch on the left and a pale ureter going down */
+      const geo = new T.IcosahedronGeometry(0.62, 2), pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i) * 0.78, y = pos.getY(i) * 1.12, z = pos.getZ(i) * 0.62;
+        if (x < 0) x *= 1 - 0.8 * Math.exp(-(y * y) / 0.05);
+        x += 0.05;
+        pos.setXYZ(i, x, y, z);
+      }
+      const ng = geo.index ? geo.toNonIndexed() : geo, p = ng.attributes.position, col = new Float32Array(p.count * 3);
+      const pal = ['#FFB36B', '#FF9A4D', '#FF7A59', '#F2606B', '#D9507E', '#B14C9A', '#8A55C4', '#FFA77A'];
+      for (let f = 0; f < p.count; f += 3) {
+        const cx = (p.getX(f) + p.getX(f + 1) + p.getX(f + 2)) / 3, cy = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3;
+        const t = Math.max(0, Math.min(0.999, (0.5 - cy / 1.5) * 0.75 + (cx > 0 ? 0.18 : 0) + (((f * 7919) % 13) / 13 - 0.5) * 0.32));
+        const c = new T.Color(pal[Math.floor(t * pal.length)]);
+        for (let k = 0; k < 3; k++) { col[(f + k) * 3] = c.r; col[(f + k) * 3 + 1] = c.g; col[(f + k) * 3 + 2] = c.b; }
+      }
+      ng.setAttribute('color', new T.BufferAttribute(col, 3)); ng.computeVertexNormals();
+      const kid = new T.Mesh(ng, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6 })); g.add(kid);
+      add(new T.CylinderGeometry(0.09, 0.07, 0.8, 6), '#FFD2B4', -0.12, -0.55, 0.12, 0, 0, 0.06);
+      add(new T.TorusGeometry(0.98, 0.04, 5, 24), '#D93A2F', 0, 0, -0.08); add(new T.BoxGeometry(1.9, 0.07, 0.05), '#D93A2F', 0, 0, -0.1, 0, 0, -0.78);
     }
     g.traverse(o => { o.castShadow = false; });
     return g;
@@ -2662,6 +3324,8 @@ const World = (function () {
   api.devCam = function (x, y, z, th, ph, rad) { TX = x; TY = y; TZ = z; gth = th; gph = ph; grad = rad; };
   function micTick(dt) {
     micTt += dt;
+    if (micEcg && micG && micG.visible) { micEcg.acc = (micEcg.acc || 0) + dt; if (micEcg.acc > 0.04) { micEcgDraw(micEcg.acc); micEcg.acc = 0; } }
+    if (micPatFn && micManG && micManG.visible) { try { micPatFn(micPatSg, micTt % 6); } catch (e) { micPatFn = null; } }
     scene.children.forEach(c => { if (c !== micG && c !== hemi && c !== sun && c.visible && !(c.userData && c.userData.fx)) { c.visible = false; if (micHid.indexOf(c) < 0) micHid.push(c); } });
     Object.keys(micPinMap).forEach(id => { const m = micPinMap[id], on = id === micSel, hv = id === micHoverId, s = (on ? 1.5 + Math.sin(micTt * 6) * 0.15 : hv ? 1.3 : 1) * (m.ster ? 1 : 1); m.g.scale.set(s, s, s); if (on) m.dot.material.color.setHex(0xE04F3A); if (m.flash > 0) { m.flash -= dt; m.dot.material.color.setHex(m.flashOk ? 0x2FD07F : 0xE23B2E); m.g.scale.set(s * 1.6, s * 1.6, s * 1.6); } });
     Object.keys(micPaperMap).forEach(id => { const p = micPaperMap[id]; if (p.t < 0.4) { p.t += dt; const k = Math.max(0.001, Math.min(1, p.t / 0.35)), e = 1 - Math.pow(1 - k, 3) * (1 + (1 - k) * 0.4); p.g.scale.set(e, e, e); } if (p.flash > 0) { p.flash -= dt; if (p.flash <= 0) api.micPaperSet(id, { flash: null }); } });
@@ -2796,7 +3460,7 @@ const World = (function () {
   /* ---- 1. walking in as a patient ---- */
   api.himArrive = function () {
     if (!api.ok || !custGroup || himAsc) return false;
-    const p = person(HIM_SEED, false, false, false, 'slim', himOpts());
+    const p = himFig();
     p.position.set(EX, 0, 9.6); custGroup.add(p);
     const c = { g: p, seed: HIM_SEED, wp: [new T.Vector3(EX, 0, 6.2)], mood: null, moodT: 0, phase: 0, hop: 0, face: 0, karen: false, sweaty: false, him: true, pusher: true, speed: 3.6, body: 'normal', r: 0.6, angry: false, puffT: 0, dripT: 0, jx: 0, jz: 0, faceJit: 0, wait: 0, emoteT: 999 };
     queue.splice(0, 0, c); assignSlots(); cur = c; setBubble('?', '');
@@ -2851,7 +3515,7 @@ const World = (function () {
   /* ---- 3. the angel in the clouds ---- */
   function spawnAngel() {
     if (!capG || himA || himH || himAsc) return false;
-    const root = new T.Group(), fig = person(HIM_SEED, false, false, false, 'slim', himOpts({ tag: { himA: true } }));
+    const root = new T.Group(), fig = himFig({ tag: { himA: true } });
     fig.rotation.y = PI / 2; fig.rotation.x = PI / 2; fig.position.set(-1.3, 0, 0); root.add(fig);
     const ap = angelParts(fig);
     const hit = new T.Mesh(new T.SphereGeometry(2.8, 6, 5), new T.MeshBasicMaterial({ visible: false })); hit.userData.himA = true; root.add(hit);
@@ -2880,7 +3544,7 @@ const World = (function () {
   /* ---- 4. the superhero smash ---- */
   function startDive(from) {
     if (!api.ok || !custGroup || himH) return false;
-    const g = person(HIM_SEED, false, false, false, 'slim', himOpts({ tag: { himH: true } }));
+    const g = himFig({ tag: { himH: true } });
     g.position.copy(from); custGroup.add(g);
     const to = new T.Vector3(2.5, 0, 2.3);
     g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
@@ -3365,20 +4029,27 @@ const World = (function () {
   }
   /* ---- seasonal events: Halloween (Oct 24-31) and Christmas (Dec 18-25) ---- */
   let hol = null, holN = 0, holG = null, holItems = [], holAnim = [], holFlakes = [];
-  const HOLBG = { halloween: ['#F6A352', '#3A1D0A'], christmas: ['#DCEBFA', '#1B2A44'] };
+  const HOLBG = { halloween: ['#F6A352', '#3A1D0A'], christmas: ['#DCEBFA', '#1B2A44'], valentines: ['#FAD3DE', '#3A1622'] };
   function holMk(fn) { const g = new T.Group(); holG.add(g); fn(g); return g; }
   function holBuild(kind) {
     if (holG) { scene.remove(holG); holG.traverse(n => { if (n.geometry && n.geometry.dispose) n.geometry.dispose(); }); }
     holG = null; holItems = []; holAnim = []; holFlakes = [];
     if (!kind) return;
     holG = new T.Group(); scene.add(holG);
+    // pack models first (props.js); each decoration falls back to the hand-built version when the pack data is missing
+    const PK = typeof propHas === 'function' && propHas('christmas_tree_01');
+    const hp = (g, id, h, x, y, z, ry, tint) => { const m = PK ? propBuild(T, id, { h, tint }) : null; if (!m) return null; m.position.set(x, y, z); if (ry) m.rotation.y = ry; g.add(m); return m; };
+    const GIFTC = ['#D8283A', '#2F8F4E', '#3E7BD1', '#F2C94C', '#8A63C9', '#2CCDBB'], GIFTR = ['#F4F4F4', '#F2C94C', '#F4F4F4', '#D8283A', '#F4F4F4', '#F4F4F4'];
+    const present = (g, x, y, z, h, ci, ry) => hp(g, 'present_01', h, x, y, z, ry, { '#aaa5a2': GIFTC[ci % 6], '#973426': GIFTR[ci % 6] });
+    // a string of glowing bulbs across the back wall, blinking in two groups
+    const bulbs = (y) => { if (!PK) return false; const ms = []; for (let i = 0; i < 8; i++) { const m = hp(holG, 'wall_lights_string_01', 0.4, -8.75 + i * 2.5, y, -7.22); if (m) m.traverse(o => { if (o.isMesh && o.material.type === 'MeshBasicMaterial') ms.push([o, i % 2]); }); } holAnim.push(() => { const on = Math.floor(time * 1.4) % 2; ms.forEach(m => { m[0].visible = m[1] === on || Math.sin(time * 0.7) > 0.6; }); }); return true; };
     const bunt = (cols, y) => holMk(g => { for (let i = 0; i < 22; i++) { const x = -11 + i, sag = Math.sin((i / 21) * PI) * -0.7; const c = cone(g, 0.28, 0.55, 3, cols[i % cols.length], x, y + sag, -6.85); c.rotation.x = PI; c.rotation.y = 0.3; } });
     if (kind === 'halloween') {
       bunt(['#F28A1E', '#1F1B2E', '#7B3FA0'], 6.4);
       const orange = '#F28A1E', stem = '#3E8E41', glowM = { emissive: new T.Color('#FFD23F'), emissiveIntensity: 0.9 };
       const pumpkin = (g, x, y, z, s) => { const p = ico(g, 0.5 * s, orange, x, y + 0.42 * s, z); p.scale.set(1.15, 0.9, 1.15); cy(g, 0.07 * s, 0.1 * s, 0.22 * s, 5, stem, x, y + 0.9 * s, z); };
-      holItems.push(holMk(g => { pumpkin(g, -9.0, 1.27, 0.5, 0.7); pumpkin(g, -8.4, 1.27, 0.7, 0.45); }));
-      holItems.push(holMk(g => { pumpkin(g, -9.3, 0, 3.0, 1.35); bx(g, 0.14, 0.14, 0.05, '#FFE066', -9.55, 0.62, 3.9, null, glowM); bx(g, 0.14, 0.14, 0.05, '#FFE066', -9.05, 0.62, 3.9, null, glowM); bx(g, 0.34, 0.1, 0.05, '#FFE066', -9.3, 0.38, 3.92, null, glowM); }));
+      holItems.push(holMk(g => { if (hp(g, 'pumpkin_lanturn_01', 0.5, -9.0, 1.26, 0.5, 0.4) && hp(g, 'pumpkin_lanturn_02', 0.34, -8.35, 1.26, 0.7, -0.3)) return; pumpkin(g, -9.0, 1.27, 0.5, 0.7); pumpkin(g, -8.4, 1.27, 0.7, 0.45); }));
+      holItems.push(holMk(g => { if (hp(g, 'pumpkin_mask', 1.15, -9.1, 0, 3.0, PI / 2)) { hp(g, 'gnome_zombie_01', 0.9, -8.3, 0, 3.9, 2.2); return; } pumpkin(g, -9.3, 0, 3.0, 1.35); bx(g, 0.14, 0.14, 0.05, '#FFE066', -9.55, 0.62, 3.9, null, glowM); bx(g, 0.14, 0.14, 0.05, '#FFE066', -9.05, 0.62, 3.9, null, glowM); bx(g, 0.34, 0.1, 0.05, '#FFE066', -9.3, 0.38, 3.92, null, glowM); }));
       const bub = [];
       holItems.push(holMk(g => { cy(g, 0.8, 0.6, 0.8, 9, '#1F1B2E', -7.3, 0.4, 6.0); cy(g, 0.84, 0.84, 0.08, 9, '#2B2438', -7.3, 0.82, 6.0); cy(g, 0.66, 0.66, 0.05, 9, '#6FD14C', -7.3, 0.8, 6.0, null, glowM); for (let i = 0; i < 4; i++) { const b = ico(g, 0.1, '#9BE86A', -7.3, 0.9, 6.0); bub.push({ m: b, t: i * 0.6 }); } [-1, 1].forEach(s => cy(g, 0.07, 0.07, 0.35, 5, '#1F1B2E', -7.3 + s * 0.5, 0.15, 6.4)); }));
       holAnim.push(dt => bub.forEach(b => { b.t += dt * 0.7; const k = b.t % 1; b.m.position.y = 0.85 + k * 0.7; b.m.position.x = -7.3 + Math.sin(b.t * 6) * 0.25; b.m.scale.setScalar ? b.m.scale.setScalar(1 - k * 0.7) : b.m.scale.set(1 - k * 0.7, 1 - k * 0.7, 1 - k * 0.7); }));
@@ -3386,25 +4057,38 @@ const World = (function () {
       holAnim.push(dt => { gh.position.set(4.8 + Math.sin(time * 0.6) * 1.4, 3.3 + Math.sin(time * 1.7) * 0.3, 5.5); gh.rotation.y = Math.sin(time * 0.8) * 0.5; });
       const bats = []; holItems.push(holMk(g => { for (let i = 0; i < 5; i++) { const b = new T.Group(); bx(b, 0.22, 0.14, 0.18, '#1F1B2E', 0, 0, 0); const l = bx(b, 0.5, 0.04, 0.26, '#2B2438', -0.32, 0.02, 0), r = bx(b, 0.5, 0.04, 0.26, '#2B2438', 0.32, 0.02, 0); g.add(b); bats.push({ g: b, l, r, ph: i * 1.3 }); } }));
       holAnim.push(dt => bats.forEach(b => { const a = time * 0.5 + b.ph; b.g.position.set(Math.cos(a) * 7, 7 + Math.sin(a * 2.3) * 0.6, 2 + Math.sin(a) * 2.5); b.g.rotation.y = -a + PI; const f = Math.sin(time * 14 + b.ph) * 0.6; b.l.rotation.z = f; b.r.rotation.z = -f; }));
-      const sp = []; holItems.push(holMk(g => { for (let i = 0; i < 6; i++) { const l = bx(g, 1.8, 0.03, 0.03, '#EEEEEE', 9, 6.2, -7.05); l.rotation.z = i * PI / 6; } [0.5, 0.9, 1.3].forEach(r => { const t = new T.Mesh(new T.TorusGeometry(r, 0.012, 3, 12), new T.MeshBasicMaterial({ color: 0xEEEEEE })); t.position.set(9, 6.2, -7.05); g.add(t); }); const s = new T.Group(); ico(s, 0.2, '#1b1b24', 0, 0, 0); [-1, 1].forEach(q => [0.15, 0.3].forEach(o => { const lg = bx(s, 0.3, 0.025, 0.025, '#1b1b24', q * 0.28, o - 0.2, 0); lg.rotation.z = q * 0.5; })); g.add(s); sp.push(s); bx(g, 0.02, 2.4, 0.02, '#EEEEEE', 8.4, 7.4, -6.9); }));
+      const sp = []; holItems.push(holMk(g => { hp(g, 'mask', 0.5, 3.3, 4.2, -7.15, PI); hp(g, 'demonic_mask', 0.5, 4.5, 4.2, -7.15, PI); hp(g, 'led_mask', 0.5, 5.7, 4.2, -7.15, PI); for (let i = 0; i < 6; i++) { const l = bx(g, 1.8, 0.03, 0.03, '#EEEEEE', 9, 6.2, -7.05); l.rotation.z = i * PI / 6; } [0.5, 0.9, 1.3].forEach(r => { const t = new T.Mesh(new T.TorusGeometry(r, 0.012, 3, 12), new T.MeshBasicMaterial({ color: 0xEEEEEE })); t.position.set(9, 6.2, -7.05); g.add(t); }); const s = new T.Group(); ico(s, 0.2, '#1b1b24', 0, 0, 0); [-1, 1].forEach(q => [0.15, 0.3].forEach(o => { const lg = bx(s, 0.3, 0.025, 0.025, '#1b1b24', q * 0.28, o - 0.2, 0); lg.rotation.z = q * 0.5; })); g.add(s); sp.push(s); bx(g, 0.02, 2.4, 0.02, '#EEEEEE', 8.4, 7.4, -6.9); }));
       holAnim.push(dt => sp.forEach(s => { s.position.set(8.4, 6.2 + Math.sin(time * 1.2) * 0.5, -6.85); }));
       holItems.push(holMk(g => { cone(g, 0.36, 0.8, 8, '#1F1B2E', -1.6, 1.27 + 0.42, 0.55).rotation.z = 0.08; cy(g, 0.58, 0.58, 0.05, 10, '#1F1B2E', -1.6, 1.3, 0.55); cy(g, 0.37, 0.4, 0.09, 8, '#7B3FA0', -1.6, 1.4, 0.55); }));
       holItems.push(holMk(g => { const b = new T.Mesh(new T.SphereGeometry(0.4, 8, 5, 0, PI * 2, PI / 2, PI / 2), new T.MeshStandardMaterial({ color: 0xF28A1E, flatShading: true, side: 2 })); b.position.set(2.9, 1.7, 0.55); g.add(b); ['#E04F3A', '#FFD23F', '#2CCDBB', '#8A63C9', '#FFFFFF', '#E04F3A'].forEach((c, i) => ico(g, 0.075, c, 2.9 + Math.cos(i * 1.05) * 0.2, 1.6 + (i % 2) * 0.05, 0.55 + Math.sin(i * 1.05) * 0.2)); }));
+    } else if (kind === 'valentines') {
+      bunt(['#E0465E', '#F7A1B5', '#FFFFFF'], 6.4);
+      const heart = (g, x, y, z, s, c) => { const m = new T.Group(); m.position.set(x, y, z); [-1, 1].forEach(sd => ico(m, 0.22 * s, c, sd * 0.15 * s, 0.1 * s, 0)); const cn = cone(m, 0.3 * s, 0.42 * s, 4, c, 0, -0.18 * s, 0); cn.rotation.x = PI; g.add(m); return m; };
+      // floating heart balloons bob gently
+      const bob = (m, ph) => { if (m) { const y0 = m.position.y; holAnim.push(() => { m.position.y = y0 + Math.sin(time * 1.1 + ph) * 0.08; m.rotation.y = Math.sin(time * 0.6 + ph) * 0.25; }); } };
+      holItems.push(holMk(g => { if (hp(g, 'pot_02', 0.36, -9.0, 1.26, 0.5) && hp(g, 'rose_bunch_01', 0.55, -9.0, 1.5, 0.5, 0.4)) { hp(g, 'rose_01', 0.5, -8.4, 1.26, 0.72, 1.4); return; } heart(g, -9.0, 1.6, 0.5, 0.7, '#D8283A'); }));
+      holItems.push(holMk(g => { const b = hp(g, 'balloon_group_01', 2.3, 8.9, 0, 5.7, -0.6); if (b) { bob(b, 0); return; } bob(heart(g, 8.9, 2.2, 5.7, 1.2, '#E0465E'), 0); }));
+      holItems.push(holMk(g => { if (hp(g, 'teddy_01', 0.55, 2.4, 1.26, 0.55, -0.3)) return; heart(g, 2.4, 1.6, 0.55, 0.6, '#F7A1B5'); }));
+      holItems.push(holMk(g => { if (hp(g, 'chocolatebox_01', 0.09, -1.6, 1.26, 0.55, 0.3)) { [[-1.15, 0.7, 0.4], [-1.0, 0.5, 2.1], [-2.05, 0.65, 1.2]].forEach(c => hp(g, 'chocolate_01', 0.035, c[0], 1.26, c[1], c[2])); return; } heart(g, -1.6, 1.5, 0.55, 0.5, '#7A3B2A'); }));
+      holItems.push(holMk(g => { if (hp(g, 'letter_01', 0.025, 0.2, 1.26, 0.6, 0.2)) { hp(g, 'letter_01', 0.025, 0.45, 1.285, 0.55, -0.4); hp(g, 'letter_01', 0.025, 0.3, 1.31, 0.65, 0.9); return; } bx(g, 0.4, 0.02, 0.26, '#F4E6D0', 0.3, 1.27, 0.6); }));
+      holItems.push(holMk(g => { if (hp(g, 'giftbox_01', 0.42, -8.3, 0, 3.7, 0.3)) { hp(g, 'giftbox_01', 0.3, -8.3, 0.42, 3.7, 1.1); hp(g, 'giftbox_01', 0.32, -7.6, 0, 4.2, -0.4); return; } heart(g, -8.3, 0.6, 3.7, 1, '#D8283A'); }));
+      holItems.push(holMk(g => { if (hp(g, 'pot_03', 0.75, -7.0, 0, 6.1) && hp(g, 'rose_bunch_01', 1.1, -7.0, 0.62, 6.1, 1.0)) { hp(g, 'rose_bunch_01', 1.0, -7.1, 0.62, 6.0, 2.6); return; } heart(g, -7.0, 1.0, 6.1, 1.2, '#D8283A'); }));
+      holItems.push(holMk(g => { for (let i = 0; i < 7; i++) { const x = -7.5 + i * 2.4, z = -6.6 + (i % 2) * 0.6, b = hp(g, 'balloon_01', 1.6, x, 4.4, z, i) || heart(g, x, 5.8, z, 0.8, i % 2 ? '#F7A1B5' : '#E0465E'); bob(b, i * 0.9); } }));
     } else {
-      bunt(['#D8283A', '#2F8F4E', '#FFFFFF'], 6.4);
+      if (!bulbs(6.25)) bunt(['#D8283A', '#2F8F4E', '#FFFFFF'], 6.4);
       const giftC = ['#D8283A', '#2F8F4E', '#3E7BD1', '#F2C94C', '#8A63C9', '#2CCDBB'];
       const gift = (g, x, y, z, s, ci, ry) => { const b = bx(g, 0.6 * s, 0.5 * s, 0.6 * s, giftC[ci % 6], x, y + 0.25 * s, z); b.rotation.y = ry || 0; const rb = '#FFFFFF'; const r1 = bx(g, 0.64 * s, 0.52 * s, 0.1 * s, rb, x, y + 0.25 * s, z); r1.rotation.y = ry || 0; const r2 = bx(g, 0.1 * s, 0.52 * s, 0.64 * s, rb, x, y + 0.25 * s, z); r2.rotation.y = ry || 0; ico(g, 0.1 * s, rb, x, y + 0.56 * s, z); };
-      const tree = holMk(g => { const gx = -8.8, gz = 2.0; cy(g, 0.22, 0.28, 0.5, 6, '#6B4423', gx, 0.25, gz); [[1.15, 1.3, 0.5], [0.9, 1.15, 1.25], [0.62, 1.0, 2.0], [0.36, 0.8, 2.7]].forEach((t, i) => cone(g, t[0], t[1], 8, i % 2 ? '#2F8F4E' : '#237A3F', gx, t[2] + t[1] / 2, gz)); const star = ico(g, 0.25, '#FFD23F', gx, 3.62, gz, null); star.material = star.material.clone(); star.material.emissive = new T.Color('#FFD23F'); star.material.emissiveIntensity = 0.9; star.scale.set(1, 1, 0.5);
+      const tree = holMk(g => { const gx = -8.8, gz = 2.0; if (hp(g, 'christmas_tree_01', 3.6, gx, 0, gz, 0.6)) return; cy(g, 0.22, 0.28, 0.5, 6, '#6B4423', gx, 0.25, gz); [[1.15, 1.3, 0.5], [0.9, 1.15, 1.25], [0.62, 1.0, 2.0], [0.36, 0.8, 2.7]].forEach((t, i) => cone(g, t[0], t[1], 8, i % 2 ? '#2F8F4E' : '#237A3F', gx, t[2] + t[1] / 2, gz)); const star = ico(g, 0.25, '#FFD23F', gx, 3.62, gz, null); star.material = star.material.clone(); star.material.emissive = new T.Color('#FFD23F'); star.material.emissiveIntensity = 0.9; star.scale.set(1, 1, 0.5);
         const lights = []; ['#D8283A', '#F2C94C', '#3E7BD1', '#FFFFFF', '#2CCDBB', '#D8283A', '#F2C94C', '#3E7BD1'].forEach((c, i) => { const a = i * 2.4, h = 0.9 + i * 0.3, r = Math.max(0.2, 1.05 - h * 0.3); const l = ico(g, 0.08, c, gx + Math.cos(a) * r, h, gz + Math.sin(a) * r); l.material = l.material.clone(); l.material.emissive = new T.Color(c); l.material.emissiveIntensity = 0.8; lights.push(l); });
         holAnim.push(dt => lights.forEach((l, i) => { l.material.emissiveIntensity = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(time * 3 + i * 1.3)); })); });
       holItems.push(tree);
-      holItems.push(holMk(g => { gift(g, -8.0, 0, 3.4, 1, 0, 0.3); gift(g, -8.55, 0, 3.8, 0.7, 2, -0.2); }));
-      holItems.push(holMk(g => { gift(g, -1.6, 1.27, 0.55, 0.7, 3, 0.2); }));
-      holItems.push(holMk(g => { gift(g, -9.3, 0, 3.8, 0.9, 1, 0.1); gift(g, -9.3, 0.45, 3.8, 0.55, 4, 0.5); gift(g, -7.7, 0, 2.5, 0.65, 5, -0.4); }));
-      holItems.push(holMk(g => { const wr = new T.Mesh(new T.TorusGeometry(0.7, 0.18, 6, 14), new T.MeshStandardMaterial({ color: 0x2F8F4E, flatShading: true })); wr.position.set(6.5, 4.4, -7.0); g.add(wr); cone(g, 0.18, 0.4, 3, '#D8283A', 6.3, 3.75, -6.85).rotation.z = 0.7; cone(g, 0.18, 0.4, 3, '#D8283A', 6.7, 3.75, -6.85).rotation.z = -0.7; ico(g, 0.1, '#D8283A', 6.5, 3.78, -6.8); }));
-      holItems.push(holMk(g => { [0, 1, 2].forEach(i => { const x = 2.7 + i * 0.22; cy(g, 0.04, 0.04, 0.55, 5, i % 2 ? '#FFFFFF' : '#D8283A', x, 1.55, 0.6); cy(g, 0.04, 0.04, 0.18, 5, i % 2 ? '#FFFFFF' : '#D8283A', x - 0.07, 1.86, 0.6).rotation.z = 1.2; }); }));
-      holItems.push(holMk(g => { const sx = 7.4, sz = 2.8; ico(g, 0.62, '#FFFFFF', sx, 0.55, sz); ico(g, 0.45, '#FFFFFF', sx, 1.3, sz); ico(g, 0.32, '#FFFFFF', sx, 1.8, sz); cone(g, 0.06, 0.3, 5, '#F28A1E', sx, 1.82, sz + 0.34).rotation.x = PI / 2; bx(g, 0.05, 0.05, 0.03, '#1b1b24', sx - 0.1, 1.9, sz + 0.3); bx(g, 0.05, 0.05, 0.03, '#1b1b24', sx + 0.1, 1.9, sz + 0.3); cy(g, 0.3, 0.3, 0.05, 8, '#1b1b24', sx, 2.1, sz); cy(g, 0.2, 0.2, 0.35, 8, '#1b1b24', sx, 2.3, sz); }));
-      holItems.push(holMk(g => { gift(g, -7.4, 0, 4.2, 1.2, 3, 0.4); gift(g, -7.4, 0.6, 4.2, 0.7, 0, 0); gift(g, -6.7, 0, 3.6, 0.8, 2, -0.3); gift(g, -6.6, 0, 4.4, 0.6, 1, 0.7); }));
+      holItems.push(holMk(g => { if (present(g, -8.0, 0, 3.4, 0.62, 0, 0.3)) { present(g, -8.6, 0, 3.85, 0.45, 2, -0.2); return; } gift(g, -8.0, 0, 3.4, 1, 0, 0.3); gift(g, -8.55, 0, 3.8, 0.7, 2, -0.2); }));
+      holItems.push(holMk(g => { if (present(g, -1.6, 1.26, 0.55, 0.42, 3, 0.2)) return; gift(g, -1.6, 1.27, 0.55, 0.7, 3, 0.2); }));
+      holItems.push(holMk(g => { if (present(g, -9.25, 0, 3.8, 0.55, 1, 0.1)) { present(g, -9.25, 0.62, 3.8, 0.34, 4, 0.5); present(g, -7.7, 0, 2.6, 0.42, 5, -0.4); return; } gift(g, -9.3, 0, 3.8, 0.9, 1, 0.1); gift(g, -9.3, 0.45, 3.8, 0.55, 4, 0.5); gift(g, -7.7, 0, 2.5, 0.65, 5, -0.4); }));
+      holItems.push(holMk(g => { if (hp(g, 'wreath_01', 1.3, 6.5, 3.75, -7.22)) { hp(g, 'neon_text_merry_01', 0.75, 3.6, 5.95, -7.24); hp(g, 'neon_text_christmas_01', 0.75, 6.4, 5.95, -7.24); return; } const wr = new T.Mesh(new T.TorusGeometry(0.7, 0.18, 6, 14), new T.MeshStandardMaterial({ color: 0x2F8F4E, flatShading: true })); wr.position.set(6.5, 4.4, -7.0); g.add(wr); cone(g, 0.18, 0.4, 3, '#D8283A', 6.3, 3.75, -6.85).rotation.z = 0.7; cone(g, 0.18, 0.4, 3, '#D8283A', 6.7, 3.75, -6.85).rotation.z = -0.7; ico(g, 0.1, '#D8283A', 6.5, 3.78, -6.8); }));
+      holItems.push(holMk(g => { if (hp(g, 'candy_cane_01', 0.6, 2.7, 1.26, 0.6, 0.3)) { hp(g, 'candy_cane_01', 0.5, 2.95, 1.26, 0.55, -0.5); hp(g, 'candy_cane_01', 0.55, 3.2, 1.26, 0.65, 2.6); return; } [0, 1, 2].forEach(i => { const x = 2.7 + i * 0.22; cy(g, 0.04, 0.04, 0.55, 5, i % 2 ? '#FFFFFF' : '#D8283A', x, 1.55, 0.6); cy(g, 0.04, 0.04, 0.18, 5, i % 2 ? '#FFFFFF' : '#D8283A', x - 0.07, 1.86, 0.6).rotation.z = 1.2; }); }));
+      holItems.push(holMk(g => { if (hp(g, 'snowman_01', 1.9, 6.9, 0, 3.7, -0.7)) return; const sx = 7.4, sz = 2.8; ico(g, 0.62, '#FFFFFF', sx, 0.55, sz); ico(g, 0.45, '#FFFFFF', sx, 1.3, sz); ico(g, 0.32, '#FFFFFF', sx, 1.8, sz); cone(g, 0.06, 0.3, 5, '#F28A1E', sx, 1.82, sz + 0.34).rotation.x = PI / 2; bx(g, 0.05, 0.05, 0.03, '#1b1b24', sx - 0.1, 1.9, sz + 0.3); bx(g, 0.05, 0.05, 0.03, '#1b1b24', sx + 0.1, 1.9, sz + 0.3); cy(g, 0.3, 0.3, 0.05, 8, '#1b1b24', sx, 2.1, sz); cy(g, 0.2, 0.2, 0.35, 8, '#1b1b24', sx, 2.3, sz); }));
+      holItems.push(holMk(g => { if (present(g, -7.4, 0, 4.2, 0.75, 3, 0.4)) { present(g, -7.4, 0.8, 4.2, 0.45, 0, 0); present(g, -6.7, 0, 3.6, 0.5, 2, -0.3); present(g, -6.6, 0, 4.45, 0.38, 1, 0.7); hp(g, 'gnome_santa_01', 0.95, -6.0, 0, 4.1, 0.4); hp(g, 'reindeer_01', 1.9, -8.95, 0, 0.0 + 4.9, 1.2); return; } gift(g, -7.4, 0, 4.2, 1.2, 3, 0.4); gift(g, -7.4, 0.6, 4.2, 0.7, 0, 0); gift(g, -6.7, 0, 3.6, 0.8, 2, -0.3); gift(g, -6.6, 0, 4.4, 0.6, 1, 0.7); }));
       for (let i = 0; i < 90; i++) { const f = new T.Mesh(new T.OctahedronGeometry(0.07, 0), new T.MeshBasicMaterial({ color: 0xFFFFFF })); f.position.set(-12 + Math.random() * 24, Math.random() * 11, -8 + Math.random() * 20); holG.add(f); holFlakes.push({ m: f, v: 0.6 + Math.random() * 1.1, s: Math.random() * 6 }); }
     }
     holShow();
@@ -3430,10 +4114,70 @@ const World = (function () {
     brainG.position.y = 3.5 + Math.sin(time * 1.4) * 0.18; brainG.rotation.y += dt * 0.6; brainG.rotation.z = Math.sin(time * 0.9) * 0.06;
     if (brainTag) place(brainTag, brainG.position.x, brainG.position.y + 1.1, brainG.position.z);
   }
+
+  /* ---- v171 look: height and corner ambient occlusion (shader), blob shadows, grade overlay ---- */
+  // Darkens the bottom of walls and furniture, wall corners and the floor under the counter and benches. Done in the shader from the world position, so it works for
+  // every hand-built and pack mesh without touching geometry. Up-facing surfaces (floors, table tops) skip the height term; the floor under furniture gets its own boxes.
+  const AO_BOXES = [[-2.725, 0, 6.95, 1.0, 0.5], [9.1, 2.2, 0.5, 1.4, 0.42], [7.15, 6.3, 1.45, 0.45, 0.4], [-1.5, -6.5, 3.2, 0.65, 0.45]];
+  function aoShader(sh, soft) {
+    const fl = x => (x % 1 === 0 ? x.toFixed(1) : String(x));
+    const boxes = AO_BOXES.map(b => '    if (h < 0.12 && n.y > 0.5) ao *= 1.0 - ' + fl(b[4]) + ' * (1.0 - smoothstep(0.0, 0.9, rxBox(p.xz, vec4(' + [b[0], b[1], b[2], b[3]].map(fl).join(', ') + '))));').join('\n');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAoP;\nvarying vec3 vAoN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vAoP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vAoN = normalize(mat3(modelMatrix) * objectNormal);');
+    const fn = 'varying vec3 vAoP;\nvarying vec3 vAoN;\n' +
+      'float rxBox(vec2 p, vec4 b) { vec2 d = abs(p - b.xy) - b.zw; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }\n' +
+      'float rxAO(vec3 p, vec3 n0) {\n  vec3 n = normalize(n0);\n  bool inShop = p.x > -10.15 && p.x < 10.15 && p.z > -7.6 && p.z < 6.7 && p.y > -0.02;\n' +
+      '  float g = inShop ? 0.06 : -0.5;\n  float h = max(p.y - g, 0.0);\n  float side = 1.0 - clamp(n.y, 0.0, 1.0);\n  float ao = 1.0;\n' +
+      (soft ? '  ao *= 1.0 - 0.16 * side * (1.0 - smoothstep(0.0, 0.5, h));\n' : '  ao *= 1.0 - 0.34 * side * (1.0 - smoothstep(0.0, 0.85, h));\n  if (!inShop) ao *= 1.0 - 0.10 * side * (1.0 - smoothstep(0.0, 5.0, h));\n') +
+      (soft ? '' : '  if (inShop) {\n    float eb = length(vec2(max(p.z + 7.3, 0.0), h));\n    float el = length(vec2(max(p.x + 9.6, 0.0), h));\n    float ev = length(vec2(max(p.z + 7.3, 0.0), max(p.x + 9.6, 0.0)));\n' +
+        '    ao *= 1.0 - 0.26 * (1.0 - smoothstep(0.0, 1.3, eb));\n    ao *= 1.0 - 0.26 * (1.0 - smoothstep(0.0, 1.3, el));\n    ao *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 1.1, ev));\n' + boxes + '\n  }\n') +
+      '  return ao;\n}\n';
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + fn)
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= rxAO(vAoP, vAoN);\n#include <tonemapping_fragment>');
+  }
+  function aoInstall() {
+    [T.MeshLambertMaterial, T.MeshStandardMaterial].forEach(C => {
+      C.prototype.onBeforeCompile = function (sh) { if (this.userData && this.userData.noAO) return; aoShader(sh, !!this.skinning); };
+      C.prototype.customProgramCacheKey = function () { return (this.userData && this.userData.noAO ? 'n' : this.skinning ? 'aoS' : 'aoH'); };
+    });
+  }
+  // soft round shadow under every person, pet, car and floor or counter decoration, so nothing looks pasted on
+  let blobG = null, blobTex = null, blobMat = null, blobGeo = null, blobStamp = 0; const blobs = new Map();
+  function blobInit() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(18,24,30,0.95)'); gr.addColorStop(0.45, 'rgba(18,24,30,0.55)'); gr.addColorStop(1, 'rgba(18,24,30,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    blobTex = new T.CanvasTexture(cv); blobGeo = new T.PlaneGeometry(1, 1); blobGeo.rotateX(-PI / 2);
+    blobMat = new T.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    blobMat.userData.noAO = true; blobG = new T.Group(); scene.add(blobG);
+  }
+  const visChain = (o) => { for (; o; o = o.parent) if (o.visible === false) return false; return true; };
+  function blobFor(o, rx, rz, ox, oz) {
+    let b = blobs.get(o); if (!b) { const m = new T.Mesh(blobGeo, blobMat); m.castShadow = false; m.receiveShadow = false; m.renderOrder = 1; blobG.add(m); b = { m, rx, rz, ox: ox || 0, oz: oz || 0 }; blobs.set(o, b); }
+    b.stamp = blobStamp; return b;
+  }
+  function blobTick() {
+    if (!blobG) blobInit(); blobStamp++;
+    const put = (o, y, yaw) => { const b = blobs.get(o), v = visChain(o) && o.parent !== null; b.m.visible = v; if (!v) return; const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0); b.m.position.set(o.position.x + b.ox * c + b.oz * s, y, o.position.z - b.ox * s + b.oz * c); b.m.rotation.y = yaw || 0; b.m.scale.set(b.rx * 2, 1, b.rz * 2); };
+    const person = (o) => { if (!o.userData || !o.userData.P) return; const r = o.userData.blobR || (o.userData.pharm ? 0.5 : 0.48); blobFor(o, r, r); put(o, floorH(o.position.x, o.position.z) + 0.014, 0); };
+    [custGroup, staffGroup, pharmG].forEach(G => { if (G) G.children.forEach(person); });
+    peds.forEach(p => { if (p.g) { blobFor(p.g, 0.48, 0.48); put(p.g, floorH(p.g.position.x, p.g.position.z) + 0.014, 0); } });
+    cars.forEach(c => { if (c.g) { blobFor(c.g, 1.15, 2.4); put(c.g, BD_Y + 0.016, c.g.rotation.y); } });
+    if (petG) petG.children.forEach(o => { const p = pets.find(q => q.g === o); blobFor(o, 0.44, 0.44); put(o, (p && p.counter ? 1.27 : floorH(o.position.x, o.position.z)) + 0.014, 0); });
+    if (decorG) decorG.children.forEach(o => {
+      const id = o.userData && o.userData.decorId; if (!id || DECOR_MODE[id] === 'wall') return;
+      if (!blobs.has(o)) { let rx = 0.5, rz = 0.5, ox = 0, oz = 0, flat = false; try { const bb = new T.Box3().setFromObject(o), w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y; if (isFinite(w) && isFinite(d) && w > 0 && d > 0) { rx = Math.min(2.4, Math.max(0.22, w * 0.62)); rz = Math.min(2.4, Math.max(0.22, d * 0.62)); ox = (bb.max.x + bb.min.x) / 2 - o.position.x; oz = (bb.max.z + bb.min.z) / 2 - o.position.z; flat = isFinite(h) && h < 0.08; } } catch (_) { /* default size */ } o.userData.blobFlat = flat; blobFor(o, rx, rz, ox, oz); }
+      else blobFor(o, 0, 0);
+      const b = blobs.get(o); if (o.userData.blobFlat) { b.m.visible = false; return; }
+      put(o, (DECOR_MODE[id] === 'counter' ? o.position.y : floorH(o.position.x, o.position.z)) + 0.014, 0);
+    });
+    blobs.forEach((b, o) => { if (b.stamp !== blobStamp) { blobG.remove(b.m); blobs.delete(o); } });
+  }
+
   api.init = function (opts) {
     B = opts; host = opts.host;
     if (typeof THREE === 'undefined') return false;
     T = THREE;
+    try { aoInstall(); } catch (e) { /* cosmetic only */ }
     try {
       renderer = new T.WebGLRenderer({ antialias: true });
       if (!renderer.getContext()) return false;
@@ -3443,8 +4187,9 @@ const World = (function () {
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
       canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D view of your pharmacy. Drag to look around, pinch to zoom, or use W A S D or the arrow keys. Tap glowing spots to upgrade.'); canvas.setAttribute('role', 'img');
       host.insertBefore(canvas, host.firstChild);
+      try { ['', ' warm', ' cool'].reverse().forEach(c => { const d = document.createElement('div'); d.className = 'grade' + c; d.setAttribute('aria-hidden', 'true'); canvas.after(d); }); } catch (e) { /* cosmetic only */ }
       tagsEl = host.querySelector('.tags'); bubEl = host.querySelector('.bub3d'); lineEl = host.querySelector('.line3d');
-      scene = new T.Scene(); camera = new T.PerspectiveCamera(40, 2, 0.5, 120); raycaster = new T.Raycaster(); tmp = new T.Vector3();
+      scene = new T.Scene(); camera = new T.PerspectiveCamera(40, 2, 0.5, 560); raycaster = new T.Raycaster(); tmp = new T.Vector3();
       hemi = new T.HemisphereLight(0xffffff, 0x88aaaa, 0.5); scene.add(hemi);
       sun = new T.DirectionalLight(0xffffff, 0.72); sun.position.set(10, 9.5, 6); sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5; const sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 14; sc.bottom = -14; sc.near = 1; sc.far = 50; scene.add(sun);

@@ -1,0 +1,9 @@
+<body style="margin:0;background:#cfe3e6"><script src="THREEFILE"></script><script src="SYFILE"></script><script>
+const T=THREE,W=1600,H=700,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.appendChild(r.domElement);r.setClearColor('#cfe3e6');
+const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#99a',.8));const d=new T.DirectionalLight('#fff',.7);d.position.set(2,4,5);s.add(d);
+const poses=[{},{aL:-0.6,aR:0.6,lL:0.5,lR:-0.5},{aL:-1.6,aR:-2.6},{aL:-2.9,aR:-2.9,lL:-0.8,lR:0.2,kL:0.8}];
+const L=[];poses.forEach((p,i)=>{const m=syntyBuild({gender:i%2?'f':'m'});m.position.x=-2.1+i*1.4;m.userData.drive(p);s.add(m);L.push(m)});
+const c=new T.PerspectiveCamera(30,W/H,.1,50);
+window.stats=()=>{let tri=0,sk=0,dc=0,v=0;L[0].traverse(o=>{if(o.isSkinnedMesh){sk++;const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3;v+=g.attributes.position.count}if(o.isMesh)dc++});return {tri,skinned:sk,meshes:dc,verts:v,bones:L[0].userData.bones.length}};
+window.shot=(y,z,fov,yaw,cx)=>{cx=cx||0;c.fov=fov||30;c.updateProjectionMatrix();c.position.set(cx,y,z);c.lookAt(cx,y,0);L.forEach((m,i)=>m.rotation.y=yaw||0);r.render(s,c)};
+</script>

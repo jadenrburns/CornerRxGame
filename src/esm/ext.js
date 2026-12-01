@@ -6,7 +6,7 @@ import { BANK } from './bank.js';
 import { fmtS, genLab, labEval } from './lab.js';
 import { GEAR, GEAR_BY, RAR, SLOT_NAME } from './gear.js';
 import { $, ACCS, AW_CATS, BYKEY, CATNAME, CHIP, MEDAL, PET_DEFS, PW, RANKS, S, TIER, TOPQ, WK, brandList, brandPick, catMastery, cur, endInterrupt, esc, focusOn, fp, fpExit, franchiseMult, hash, isTop, labOn, lastKey, learning, masteryByCat, meSpec, money, newCard, openView, pend, phone, pick, pwAdd, qExpand, rankIdx, renderPanel, renderStats, resumeTimers, retry, rush, rushBadge, save, scheduleNext, set_cur, set_view, shopName, shopOwn, shopPx, showUnlock, shuffle, tierName, toast, todayStr, uniBuff, updatePhoneBtn, view, weekProg, weeksMastered, wk2Open, wkOfN, wkTypeOff, worldAwards } from './core.js';
-let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, srOn, SHIFT_LEN, shiftLog, shiftRes, shiftDue, shPct, DG, dayStr, dayStreak, dailyPay, RC_DELAY, RC_MAX, RC_LINES, RG_LINES, REG_NAMES, spOut, forceSp, spReady, regQ, courseColor, masteryList, dayWord, FC_CATS, FC_GOALS, FC_NAME, FCDECK, fcs, fcState, FC_PET, fcPetProgress, shareURL, shareBlob, EV_NAME, forceEvt, LAWQS, LASA, DELIV_STORE, DELIV, EV_FLAVOR, EV_LABEL, visitSaved, forceHim, himPending, BLESS_MS, BLESS_MULT, blessOn, blessMult, HIM_LINES, himQs, himAllMastered, himOk, blessEl, blessTimer, LAB_FLAVOR, LAB_NAMES, labKinds, LABCALC, CAPS, CAPC, capSvg, capsLeft, capsuleOk, COSM_SLOTS, gearById, gearHave, gearOn, gearSrcText, buffText2, capsulePool, PNAME, PSHAPE, vialBtnSvg, pillOk, BUFF_MS, buffUntil, buffSlips, buffTimer, buffEl, buffOn, buffPay, vdlg, vOpenAt, vSel, vBack, HOLS, DECO_EVERY, holProg, holCount, holCur, SYN_CATS, SYN_SITES, SD, SM, SYN_DRUGS, SYN, GB, GB_LEN, GB_REST, GB_ECL, GB_THR, gbEpsp;
+let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, srOn, SHIFT_LEN, shiftLog, shiftRes, shiftDue, shPct, DG, dayStr, dayStreak, dailyPay, RC_DELAY, RC_MAX, RC_LINES, RG_LINES, REG_NAMES, spOut, forceSp, spReady, regQ, courseColor, masteryList, dayWord, FC_CATS, FC_GOALS, FC_NAME, FCDECK, fcs, fcState, FC_PET, fcPetProgress, shareURL, shareBlob, EV_NAME, forceEvt, LAWQS, LASA, DELIV_STORE, DELIV, EV_FLAVOR, EV_LABEL, visitSaved, forceHim, himPending, BLESS_MS, BLESS_MULT, blessOn, blessMult, HIM_LINES, himQs, himAllMastered, himOk, blessEl, blessTimer, LAB_FLAVOR, LAB_NAMES, labKinds, LABCALC, CAPS, CAPC, capSvg, capsLeft, capsuleOk, COSM_SLOTS, gearById, gearHave, gearOn, gearSrcText, buffText2, capsulePool, PNAME, PSHAPE, vialBtnSvg, pillOk, BUFF_MS, buffUntil, buffSlips, buffTimer, buffEl, buffOn, buffPay, vdlg, vOpenAt, vSel, vBack, HOLS, DECO_EVERY, devHol, holProg, holCount, holCur, SYN_CATS, SYN_SITES, SD, SM, SYN_DRUGS, SYN, GB, GB_LEN, GB_REST, GB_ECL, GB_THR, gbEpsp;
 
   function musLabel() {
     const on = S.music !== false, l = $('#muslab'), b = $('#musbtn'), has = ((S.store || {}).deco || []).indexOf('radio') >= 0;
@@ -489,7 +489,7 @@ let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, s
     if (focusOn() || learning()) return null;
     if (S.evCd > 0) { S.evCd--; return null; }
     if (S.served < 10) return null;
-    if (Math.random() < 0.15) { S.evCd = 8; save(); return pick(['inspector', 'driver']); }
+    if (Math.random() < 0.15) { S.evCd = 8; save(); return 'driver'; } /* the health inspector was removed (v170); dev button and forceEvt still work */
     return null;
   }
 
@@ -815,9 +815,11 @@ let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, s
       if (view === 'create') renderPanel();
     }
   }
-
+ // dev: cycle the holiday without changing the date (the test page cannot take ?holiday=)
+  function devHolNext() { const ks = [null].concat(Object.keys(HOLS)); devHol = ks[(ks.indexOf(devHol) + 1) % ks.length]; holSync(); return devHol; }
+ // shows all 8 decorations without touching the save
   function holNow() {
-    let q = null; try { q = new URLSearchParams(location.search).get('holiday'); } catch (e) { /* no params */ }
+    let q = devHol; try { q = q || new URLSearchParams(location.search).get('holiday'); } catch (e) { /* no params */ }
     if (q) return HOLS[q] ? q : null;
     const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
     for (const k in HOLS) { const h = HOLS[k]; if (m === h.start[0] && day >= h.start[1] && day <= h.end[1]) return k; }
@@ -827,7 +829,7 @@ let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, s
   function holSync() {
     const k = holNow(); if (k === holCur || !World.ok || !World.setHoliday) return;
     holCur = k; World.setHoliday(k, holCount());
-    if (k && !S['holSeen' + k + new Date().getFullYear()]) { S['holSeen' + k + new Date().getFullYear()] = 1; save(); setTimeout(() => toast(HOLS[k].emoji + ' ' + HOLS[k].intro), 1500); }
+    if (k && k !== devHol && !S['holSeen' + k + new Date().getFullYear()]) { S['holSeen' + k + new Date().getFullYear()] = 1; save(); setTimeout(() => toast(HOLS[k].emoji + ' ' + HOLS[k].intro), 1500); }
   }
 
   function holCorrect() {
@@ -1413,11 +1415,17 @@ export function init() {  /* ===================================================
     christmas: { name: 'Christmas', emoji: '\uD83C\uDF84', start: [12, 18], end: [12, 25], deco: ['Christmas tree', 'Gifts under the tree', 'Counter gift', 'Present pile', 'Wreath', 'Candy canes', 'Snowman', 'Giant gift stack'], intro: 'Christmas week! Snow is falling. Answer questions to put more gifts under the tree.' }
   };
 
+  Object.assign(HOLS, {
+    valentines: { name: "Valentine's", emoji: '\uD83D\uDC9D', start: [2, 8], end: [2, 14], deco: ['Roses on the counter', 'Heart balloons', 'Teddy bear', 'Box of chocolates', 'Love letters', 'Heart gift boxes', 'Rose planter', 'Balloons on the back wall'], intro: "Valentine's week! Hearts are in the air. Answer questions to put more decorations up." }
+  });
+
   DECO_EVERY = 4;
+
+  devHol = null;
 
   holProg = (k) => { S.hol = S.hol && typeof S.hol === 'object' ? S.hol : {}; return S.hol[k] || 0; };
 
-  holCount = () => { const k = holNow(); return k ? Math.min(8, 1 + Math.floor(holProg(k) / DECO_EVERY)) : 0; };
+  holCount = () => { const k = holNow(); return k ? (k === devHol ? 8 : Math.min(8, 1 + Math.floor(holProg(k) / DECO_EVERY))) : 0; };
 
   holCur = undefined;
 
@@ -1526,4 +1534,4 @@ export function set_forceSp(v) { forceSp = v; return v; }
 export function set_forceHim(v) { forceHim = v; return v; }
 export function set_himPending(v) { himPending = v; return v; }
 export function set_forceEvt(v) { forceEvt = v; return v; }
-export { BLESS_MULT, COSM_SLOTS, EV_FLAVOR, EV_LABEL, EV_NAME, LABCALC, MUS, SFX, SYN, accOnList, askedToday, blessOn, blessStart, buffKeep, buffOn, buffPay, buffText2, calibNote, capsHTML, capsuleOk, capsuleOpen, checkRegulars, cosmSpec, dailyBadge, dailyHTML, dailyTick, dueCount, endVisit, evAfter, evQuestion, eventRoll, fcCheck, fcHTML, fcNext, fcPetRow, fcRate, fcs, fmtDays, forceEvt, forceHim, forceSp, gabaStart, gearBuff, gearById, gearHave, gearMigrate, gearOn, gearSrcText, himAllMastered, himAngelOk, himFarewell, himLand, himOk, himPending, himPick, holCorrect, holCount, holNow, holSync, inspContinue, inspVerdict, labCard, labTick, labToolsHTML, makeShare, masteryList, musLabel, nextDueText, onCapsule, onHimBless, onHimSpawn, onPill, onSynSite, openShift, openVial, pillOk, recallAdd, recallDone, regularDone, reviewDue, seasonHTML, sfxLabel, shareHTML, shareSend, shiftDue, shiftHTML, shiftNext, shiftNote, shiftSnap, spApply, spBanner, spOut, spResolve, specialRoll, srDue, srOn, srSeed, srUpdate, streakFx, streakGift, synAnswerAct, synAnswerSite, synDir, synDirSubmit, synEnter, synExit, synHTML, synNewQ, synSet, synSubmit, syncLab, tabletTake, toggleLab, vialSync, visitArrive, visitClick, whyNot };
+export { BLESS_MULT, COSM_SLOTS, EV_FLAVOR, EV_LABEL, EV_NAME, LABCALC, MUS, SFX, SYN, accOnList, askedToday, blessOn, blessStart, buffKeep, buffOn, buffPay, buffText2, calibNote, capsHTML, capsuleOk, capsuleOpen, checkRegulars, cosmSpec, dailyBadge, dailyHTML, dailyTick, devHolNext, dueCount, endVisit, evAfter, evQuestion, eventRoll, fcCheck, fcHTML, fcNext, fcPetRow, fcRate, fcs, fmtDays, forceEvt, forceHim, forceSp, gabaStart, gearBuff, gearById, gearHave, gearMigrate, gearOn, gearSrcText, himAllMastered, himAngelOk, himFarewell, himLand, himOk, himPending, himPick, holCorrect, holCount, holNow, holSync, inspContinue, inspVerdict, labCard, labTick, labToolsHTML, makeShare, masteryList, musLabel, nextDueText, onCapsule, onHimBless, onHimSpawn, onPill, onSynSite, openShift, openVial, pillOk, recallAdd, recallDone, regularDone, reviewDue, seasonHTML, sfxLabel, shareHTML, shareSend, shiftDue, shiftHTML, shiftNext, shiftNote, shiftSnap, spApply, spBanner, spOut, spResolve, specialRoll, srDue, srOn, srSeed, srUpdate, streakFx, streakGift, synAnswerAct, synAnswerSite, synDir, synDirSubmit, synEnter, synExit, synHTML, synNewQ, synSet, synSubmit, syncLab, tabletTake, toggleLab, vialSync, visitArrive, visitClick, whyNot };
