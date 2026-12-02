@@ -211,7 +211,7 @@ let GAME_VERSION, b64u, unb64u, chk, pipe, armedLoad, tickAt;
 
   function siteTap(id) { if (!cur || !cur.q || !cur.q.meta || cur.done || view !== 'q') return; cur.site = id; renderPanel(); }
 export function init() {
-  GAME_VERSION = 173;
+  GAME_VERSION = 174;
 
   b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 

@@ -702,9 +702,9 @@ body.fx .stat b { margin: 0; font-size: 16px; line-height: 1; }
 body.fx .stat b small { display: none; }
 body.fx .stat.rep .repbar { display: none; }
 body.fx .stat.rep { padding: 2px 4px; background: transparent; border-color: transparent; box-shadow: none; overflow: visible; }
-body.fx .stat.rep .heart { position: relative; width: 50px; height: 46px; display: block; margin: -4px 0; }
+body.fx .stat.rep .heart { position: relative; width: 60px; height: 55px; display: block; margin: -4px 0; }
 body.fx .stat.rep .heart svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
-body.fx .stat.rep .heart b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #000; font-size: 15px; margin: 0; text-shadow: none; line-height: 1; }
+body.fx .stat.rep .heart b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #000; font-size: 18px; margin: 0; text-shadow: none; line-height: 1; }
 @media (max-width: 640px) {
   body.fx .stat { flex: 0 1 auto; padding: 4px 10px 4px 7px; }
   body.fx .stats { flex: 1; justify-content: flex-start; }
@@ -6485,7 +6485,10 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
       const uvs = pr.attributes.TEXCOORD_0 !== void 0 ? exp(f.acc(pr.attributes.TEXCOORD_0), 2, 1) : null;
       if (uvs) geo.setAttribute("uv", new T2.BufferAttribute(uvs, 2));
       const jm = f.json.materials[pr.material], mat = crMat(T2, jm, p.skinned, morph, key);
-      if (opts.colors && opts.colors[jm.name]) mat.color.set(opts.colors[jm.name]);
+      {
+        const cn = opts.colors && (opts.colors[jm.name] || opts.colors[String(jm.name).replace(/\.\d+$/, "")]);
+        if (cn) mat.color.set(cn);
+      }
       let m;
       if (p.skinned) m = opts.g.userData.skinned(geo, mat);
       else {
@@ -21750,7 +21753,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 173;
+    GAME_VERSION = 174;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));

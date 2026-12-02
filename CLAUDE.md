@@ -410,3 +410,7 @@ When the police start dragging the fainted patient (`copStep`, phase `drag`), `c
 - New `Celebrate` clip (3.2 s) plays for Polygon-look patients and Andy on a right answer (`SY_FX.celebrate`).
 - Delivery driver no longer visits (`eventRoll` returns null; dev button removed).
 - Reputation is a heart (white, fills red, black centered number). Lab panel: Back button top right of the card (no red X, no sticky banner), landscape phones move the menu button left, `touch-action: none` on draggable chips. Daily goals pay scales with `incomeLevel()`.
+
+## v174 changes
+- `crglb.js` recolors a piece by material name with any trailing `.001` stripped (the newer hair files name the material `hair_flat.001`; before this every Blender hair stayed default brown, including Karen's blonde bob).
+- Reputation heart is 60x55 with an 18px black number.

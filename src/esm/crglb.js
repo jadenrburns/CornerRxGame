@@ -46,7 +46,7 @@ function crBuild(T, key, id, opts) {
     if (p.skinned) { const J = exp(f.acc(pr.attributes.JOINTS_0), 4, 1, Uint16Array); for (let i = 0; i < J.length; i++) J[i] = jmap[J[i]]; geo.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(exp(f.acc(pr.attributes.WEIGHTS_0), 4, 1), 4)); }
     if (morph) { geo.morphTargetsRelative = true; geo.morphAttributes.position = pr.targets.map(t => new T.BufferAttribute(exp(f.acc(t.POSITION), 3, S), 3)); }
     const uvs = pr.attributes.TEXCOORD_0 !== undefined ? exp(f.acc(pr.attributes.TEXCOORD_0), 2, 1) : null; if (uvs) geo.setAttribute('uv', new T.BufferAttribute(uvs, 2));
-    const jm = f.json.materials[pr.material], mat = crMat(T, jm, p.skinned, morph, key); if (opts.colors && opts.colors[jm.name]) mat.color.set(opts.colors[jm.name]);
+    const jm = f.json.materials[pr.material], mat = crMat(T, jm, p.skinned, morph, key); { const cn = opts.colors && (opts.colors[jm.name] || opts.colors[String(jm.name).replace(/\.\d+$/, '')]); if (cn) mat.color.set(cn); }
     let m; if (p.skinned) m = opts.g.userData.skinned(geo, mat); else { m = new T.Mesh(geo, mat); m.castShadow = true; } m.name = jm.name; grp.add(m);
   });
   return grp;
