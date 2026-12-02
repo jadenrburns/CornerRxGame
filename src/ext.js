@@ -398,7 +398,9 @@
     save(); return S.daily;
   }
   const dayStreak = () => { const s = S.daily; if (!s || !s.last) return 0; return s.last === todayStr() || s.last === dayStr(-1) ? s.streak : 0; };
-  const dailyPay = () => Math.round(100 * franchiseMult() * (1 + Math.min(5, dayStreak()) * 0.1));
+  /* income level = what an average right answer pays now (base x shelf, franchise, buffs); a daily goal pays 6 of those, so it grows with progression */
+  const incomeLevel = () => 16 * (1 + 0.25 * S.up.shelf) * franchiseMult() * buffPay();
+  const dailyPay = () => Math.max(100, Math.round(6 * incomeLevel() * (1 + Math.min(5, dayStreak()) * 0.1)));
   function dailyTick(ev) {
     const st = dailyState(); let fresh = 0;
     st.g.forEach(g => {
@@ -642,7 +644,7 @@
     if (focusOn() || learning()) return null;
     if (S.evCd > 0) { S.evCd--; return null; }
     if (S.served < 10) return null;
-    if (Math.random() < 0.15) { S.evCd = 8; save(); return 'driver'; } /* the health inspector was removed (v170); dev button and forceEvt still work */
+    /* the health inspector (v170) and the delivery driver (v174) no longer visit; dev buttons and forceEvt still work */
     return null;
   }
   function evQ(o) { o.k = hash('EV|' + o.q); o.c = 'SIG'; BYKEY[o.k] = o; return o; }

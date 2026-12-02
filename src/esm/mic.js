@@ -439,7 +439,7 @@ export function init() {  /* ---- Microbe lab (the trash can). Spliced into game
   /* the 3D lab room: entered whenever the Microbe lab view is open, left when it closes */
 micLab3 = () => !!(World.ok && World.setMic);
 
-  micTop = (back) => `<div class="mictop">${back ? '<button type="button" class="btn mback" data-act="mic-menu" aria-label="Back to the lab menu">\u2039 Back</button>' : '<span></span>'}<button type="button" class="xbtn" data-act="back" aria-label="Back to counter" title="Back to counter">\u2715</button></div>`;
+  micTop = (back) => `<div class="mictop"><button type="button" class="btn mback" data-act="${back ? 'mic-menu' : 'back'}" aria-label="${back ? 'Back to the lab menu' : 'Back to the pharmacy'}">\u2039 Back</button></div>`;
 
   MICICON = {
     clock: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,2 19,5 22,12 19,19 12,22 5,19 2,12 5,5" fill="#fff" stroke="#C0392B" stroke-width="2"/><path d="M12 6v6l4 2" stroke="#18202A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',

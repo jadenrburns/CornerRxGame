@@ -6,7 +6,7 @@ import { BANK } from './bank.js';
 import { fmtS, genLab, labEval } from './lab.js';
 import { GEAR, GEAR_BY, RAR, SLOT_NAME } from './gear.js';
 import { $, ACCS, AW_CATS, BYKEY, CATNAME, CHIP, MEDAL, PET_DEFS, PW, RANKS, S, TIER, TOPQ, WK, brandList, brandPick, catMastery, cur, endInterrupt, esc, focusOn, fp, fpExit, franchiseMult, hash, isTop, labOn, lastKey, learning, masteryByCat, meSpec, money, newCard, openView, pend, phone, pick, pwAdd, qExpand, rankIdx, renderPanel, renderStats, resumeTimers, retry, rush, rushBadge, save, scheduleNext, set_cur, set_view, shopName, shopOwn, shopPx, showUnlock, shuffle, tierName, toast, todayStr, uniBuff, updatePhoneBtn, view, weekProg, weeksMastered, wk2Open, wkOfN, wkTypeOff, worldAwards } from './core.js';
-let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, srOn, SHIFT_LEN, shiftLog, shiftRes, shiftDue, shPct, DG, dayStr, dayStreak, dailyPay, RC_DELAY, RC_MAX, RC_LINES, RG_LINES, REG_NAMES, spOut, forceSp, spReady, regQ, courseColor, masteryList, dayWord, FC_CATS, FC_GOALS, FC_NAME, FCDECK, fcs, fcState, FC_PET, fcPetProgress, shareURL, shareBlob, EV_NAME, forceEvt, LAWQS, LASA, DELIV_STORE, DELIV, EV_FLAVOR, EV_LABEL, visitSaved, forceHim, himPending, BLESS_MS, BLESS_MULT, blessOn, blessMult, HIM_LINES, himQs, himAllMastered, himOk, blessEl, blessTimer, LAB_FLAVOR, LAB_NAMES, labKinds, LABCALC, CAPS, CAPC, capSvg, capsLeft, capsuleOk, COSM_SLOTS, gearById, gearHave, gearOn, gearSrcText, buffText2, capsulePool, PNAME, PSHAPE, vialBtnSvg, pillOk, BUFF_MS, buffUntil, buffSlips, buffTimer, buffEl, buffOn, buffPay, vdlg, vOpenAt, vSel, vBack, HOLS, DECO_EVERY, devHol, holProg, holCount, holCur, SYN_CATS, SYN_SITES, SD, SM, SYN_DRUGS, SYN, GB, GB_LEN, GB_REST, GB_ECL, GB_THR, gbEpsp;
+let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, srOn, SHIFT_LEN, shiftLog, shiftRes, shiftDue, shPct, DG, dayStr, dayStreak, incomeLevel, dailyPay, RC_DELAY, RC_MAX, RC_LINES, RG_LINES, REG_NAMES, spOut, forceSp, spReady, regQ, courseColor, masteryList, dayWord, FC_CATS, FC_GOALS, FC_NAME, FCDECK, fcs, fcState, FC_PET, fcPetProgress, shareURL, shareBlob, EV_NAME, forceEvt, LAWQS, LASA, DELIV_STORE, DELIV, EV_FLAVOR, EV_LABEL, visitSaved, forceHim, himPending, BLESS_MS, BLESS_MULT, blessOn, blessMult, HIM_LINES, himQs, himAllMastered, himOk, blessEl, blessTimer, LAB_FLAVOR, LAB_NAMES, labKinds, LABCALC, CAPS, CAPC, capSvg, capsLeft, capsuleOk, COSM_SLOTS, gearById, gearHave, gearOn, gearSrcText, buffText2, capsulePool, PNAME, PSHAPE, vialBtnSvg, pillOk, BUFF_MS, buffUntil, buffSlips, buffTimer, buffEl, buffOn, buffPay, vdlg, vOpenAt, vSel, vBack, HOLS, DECO_EVERY, devHol, holProg, holCount, holCur, SYN_CATS, SYN_SITES, SD, SM, SYN_DRUGS, SYN, GB, GB_LEN, GB_REST, GB_ECL, GB_THR, gbEpsp;
 
   function musLabel() {
     const on = S.music !== false, l = $('#muslab'), b = $('#musbtn'), has = ((S.store || {}).deco || []).indexOf('radio') >= 0;
@@ -489,7 +489,7 @@ let SFX, MUS_TAPES, MUS, SFX_ST, DRUGIDX, IV, CONF_NAMES, fmtDays, askedToday, s
     if (focusOn() || learning()) return null;
     if (S.evCd > 0) { S.evCd--; return null; }
     if (S.served < 10) return null;
-    if (Math.random() < 0.15) { S.evCd = 8; save(); return 'driver'; } /* the health inspector was removed (v170); dev button and forceEvt still work */
+    /* the health inspector (v170) and the delivery driver (v174) no longer visit; dev buttons and forceEvt still work */
     return null;
   }
 
@@ -1193,7 +1193,10 @@ export function init() {  /* ===================================================
 
   dayStreak = () => { const s = S.daily; if (!s || !s.last) return 0; return s.last === todayStr() || s.last === dayStr(-1) ? s.streak : 0; };
 
-  dailyPay = () => Math.round(100 * franchiseMult() * (1 + Math.min(5, dayStreak()) * 0.1));
+  /* income level = what an average right answer pays now (base x shelf, franchise, buffs); a daily goal pays 6 of those, so it grows with progression */
+  incomeLevel = () => 16 * (1 + 0.25 * S.up.shelf) * franchiseMult() * buffPay();
+
+  dailyPay = () => Math.max(100, Math.round(6 * incomeLevel() * (1 + Math.min(5, dayStreak()) * 0.1)));
 
 
   /* ---- recall patients and regulars ----

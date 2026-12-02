@@ -171,7 +171,7 @@ const micLab3 = () => !!(World.ok && World.setMic);
     if (row >= 0 && R.lock[row] < 0) { R.cur = row; renderPanel(); const inp = document.querySelector('.mfillone input'); if (inp) inp.focus(); }
   }
   function micDishClick(id) { if (micR && micR.sort && micR.kind === 'dish' && !micR.done && micR.sel !== null && micR.sel !== undefined) micDrop(micR.sel, id); }
-  const micTop = (back) => `<div class="mictop">${back ? '<button type="button" class="btn mback" data-act="mic-menu" aria-label="Back to the lab menu">\u2039 Back</button>' : '<span></span>'}<button type="button" class="xbtn" data-act="back" aria-label="Back to counter" title="Back to counter">\u2715</button></div>`;
+  const micTop = (back) => `<div class="mictop"><button type="button" class="btn mback" data-act="${back ? 'mic-menu' : 'back'}" aria-label="${back ? 'Back to the lab menu' : 'Back to the pharmacy'}">\u2039 Back</button></div>`;
   const MICICON = {
     clock: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,2 19,5 22,12 19,19 12,22 5,19 2,12 5,5" fill="#fff" stroke="#C0392B" stroke-width="2"/><path d="M12 6v6l4 2" stroke="#18202A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
     bulb: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><polygon points="12,2 18,5 19,11 15,15 9,15 5,11 6,5" fill="#FFE27A" stroke="#C99A12" stroke-width="2"/><rect x="9" y="16" width="6" height="4" fill="#8A96A0"/></svg>',

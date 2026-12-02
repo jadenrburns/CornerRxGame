@@ -671,15 +671,20 @@ const World = (function () {
       if (!pd.wp.length) { pedNext(pd); if (Math.random() < 0.15) pd.pause = 1 + Math.random() * 3; }
       const t = pd.wp[0], dx = t[0] - g.position.x, dz = t[1] - g.position.z, d = Math.hypot(dx, dz);
       if (d < 0.2) { pd.wp.shift(); return; }
-      if (pd.road && cars.some(c => Math.hypot(c.g.position.x - g.position.x, c.g.position.z - g.position.z) < 7)) return; // wait at the curb for passing cars
+      if (pd.go > 0) pd.go -= dt;
+      else if (pd.road && cars.some(c => c.v > 0.4 && Math.hypot(c.g.position.x - g.position.x, c.g.position.z - g.position.z) < 7)) { pd.wt = (pd.wt || 0) + dt; if (pd.wt > 2.5) { pd.go = 6; pd.wt = 0; } return; } // wait at the curb for moving cars, but never longer than 2.5 s
+      else pd.wt = 0;
       const s = Math.min(d, pd.sp * dt); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = lerpAngle(g.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 6));
     });
     // cars
     cars.forEach(c => {
       const g = c.g; let want = c.vmax;
       const fx = Math.sin(c.h), fz = Math.cos(c.h);
-      cars.forEach(o => { if (o === c) return; const dx = o.g.position.x - g.position.x, dz = o.g.position.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 10 && side < 1.6) want = Math.min(want, Math.max(0, (ahead - 6.5) * 1.5)); });
-      peds.concat(queue, leaving).forEach(o => { const q = o.g.position, dx = q.x - g.position.x, dz = q.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 7 && side < 1.8) want = 0; });
+      if (c.free > 0) c.free -= dt;
+      cars.forEach(o => { if (o === c || c.free > 0) return; const dx = o.g.position.x - g.position.x, dz = o.g.position.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 10 && side < 1.6) want = Math.min(want, Math.max(0, (ahead - 6.5) * 1.5)); });
+      if (!(c.free > 0)) peds.concat(queue, leaving).forEach(o => { const q = o.g.position, dx = q.x - g.position.x, dz = q.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 7 && side < 1.8) want = 0; });
+      if (c.v < 0.15 && want < 0.5) { c.stk = (c.stk || 0) + dt; if (c.stk > 3) { c.free = 3; c.stk = 0; } } else c.stk = 0;
+      if (c.free > 0) want = Math.max(want, c.vmax * 0.5);
       c.v += Math.max(-8 * dt, Math.min(3 * dt, want - c.v)); const step = c.v * dt;
       if (c.turn) { const u = c.turn; u.t = Math.min(1, u.t + step / u.len); const e = u.t * u.t * (3 - 2 * u.t);
         g.position.x = u.x0 + (u.x1 - u.x0) * e; g.position.z = u.z0 + (u.z1 - u.z0) * e; g.rotation.y = lerpAngle(u.h0, u.h1, e);
@@ -1147,6 +1152,7 @@ const World = (function () {
   api.react = function (ok, pay) {
     if (!api.ok || !cur) return;
     cur.mood = ok ? 'happy' : 'sad'; cur.moodT = 0;
+    if (ok) { const cu = cur.g.userData; if (cu.sy && !cu.sitReq && !cu.wc) cu.shot = { name: 'Celebrate', t: 0 }; }
     if (cur.karen) { if (ok) cur.angry = false; else { shake = 0.9; const u = cur.g.userData; if (u.sy && !u.sitReq) u.shot = { name: 'Scoff', t: 0 }; } }
     setBubble(ok ? '✓' : '✕', ok ? 'ok' : 'bad');
     if (pharm && (!pharm.fx || pharm.fx.type === 'bump')) startFx(pharm, ok ? (pharm.g.userData.sy ? 'aha' : Math.random() < 0.5 ? 'smile' : 'wave') : 'sad');
@@ -1222,8 +1228,8 @@ const World = (function () {
   const FX_DUR = { energy: 1.3, wave: 1.6, hop: 0.9, sneeze: 1.1, cough: 1.0, smile: 0.8, sad: 1.4, angry: 1.2, tired: 1.6 };
   const FX_SAY = { aha: ['💡', '💡', '!'], energy: ['⚡ I feel so sharp!', '🧠 It all makes sense!', '🚀 So much energy!', '✨ I can see the whole formulary!', '💡 I get it now!', '🤩 Wow, I am on fire!'], wave: ['👋'], sneeze: ['🤧 Achoo!'], cough: ['😷 *cough*'], smile: ['😊'], sad: ['😢'], angry: ['😠'], tired: ['😴'], hop: ['Boing!', 'Wheee!', 'Hop!'] };
   // baked reaction clips (cr_anims.glb) for the Polygon people; sneeze has no clip and stays code
-  const SY_FX = { aha: 'Aha', energy: 'Energy', wave: 'Wave', hop: 'Hop', smile: 'Smile', sad: 'Sad', angry: 'Angry', tired: 'Tired', cough: 'Cough' };
-  const SY_FXD = { Aha: 2.6, Energy: 2.2, Wave: 3.0, Hop: 1.6, Smile: 2.6, Sad: 3.4, Angry: 2.6, Tired: 3.6, Cough: 2.4 };
+  const SY_FX = { aha: 'Aha', energy: 'Energy', wave: 'Wave', hop: 'Hop', smile: 'Smile', sad: 'Sad', angry: 'Angry', tired: 'Tired', cough: 'Cough', celebrate: 'Celebrate' };
+  const SY_FXD = { Aha: 2.6, Energy: 2.2, Wave: 3.0, Hop: 1.6, Smile: 2.6, Sad: 3.4, Angry: 2.6, Tired: 3.6, Cough: 2.4, Celebrate: 3.2 };
   function startFx(o, type) {
     if (o.fx && o.fx.type !== 'bump') return false;
     const cl = o.g.userData.sy && !o.g.userData.P.noClip ? SY_FX[type] : null, dur = cl ? SY_FXD[cl] : FX_DUR[type]; o.fx = { type, t: 0, dur, clip: !!cl }; o.lastFx = type; if (cl && !o.g.userData.sitReq && !o.g.userData.shot) o.g.userData.shot = { name: cl, t: 0, fxHold: true };
@@ -1233,6 +1239,7 @@ const World = (function () {
   }
   const CHAT = ["My text says it's ready!", 'My doctor already sent it!', 'God bless', 'Is it ready yet?', 'It should be under Smith.', 'Do you take my insurance?', 'I only need a refill!', 'Can I just pick it up?'];
   const CHAT_MAD = ["I've been here forever!", 'This is taking too long!', "My text says it's ready!", 'My doctor already sent it!', 'Hello? Anyone?'];
+  let lastEmote = -99;
   function idleEmote(c) {
     const w = c.wait, r = Math.random();
     if (Math.random() < 0.4 && says.length < 3) { const L = w > 60 ? CHAT_MAD : CHAT; say(c, L[Math.floor(Math.random() * L.length)]); return; }
@@ -1387,7 +1394,7 @@ const World = (function () {
   }
   function syPatient(seed, karen, sweaty, body, o) {
     o = o || {}; const rnd = (i) => { const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
-    const fem = karen ? true : o.gender ? o.gender === 'f' : rnd(1) < 0.5; // a Karen is always the blonde-bob lady
+    const fem = o.gender ? o.gender === 'f' : rnd(1) < 0.5; // a Karen can be anyone, but always wears the blonde bob
     let skin = karen ? '#E8745F' : sweaty ? '#D4DAAE' : SKIN[seed % 6], hairCol = karen ? '#E8C766' : sweaty ? '#2E2420' : HAIR[(seed >> 3) % 6], shirt = karen ? '#D9467A' : sweaty ? '#8A97A8' : SHIRT[(seed >> 5) % 6];
     if (o.elder) { hairCol = '#E6E6EE'; shirt = fem ? '#B79CD6' : '#7C9CB8'; }
     if (o.skin) skin = o.skin; if (o.hair) hairCol = o.hair; if (o.shirt) shirt = o.shirt;
@@ -1483,7 +1490,7 @@ const World = (function () {
     if (!u.mv && u.spd > 0.3) u.mv = true; else if (u.mv && u.spd < 0.1) u.mv = false;
     const moving = !!u.mv;
     if (bones && !P.noClip) {
-      if (!syClips) { syClips = {}; ['Walk', 'Idle', 'Wave', 'Sit_Down', 'Sit_Idle', 'Stand_Up', 'Bump_Front', 'Bump_L', 'Bump_R', 'Angry', 'Cough', 'Energy', 'Hop', 'Sad', 'Smile', 'Tired', 'Think', 'Aha', 'Impatient_Tap', 'Scoff', 'Neck_Scratch', 'Dramatic_Faint'].forEach(n => { syClips[n] = crWalk(T, n); }); }
+      if (!syClips) { syClips = {}; ['Walk', 'Idle', 'Wave', 'Sit_Down', 'Sit_Idle', 'Stand_Up', 'Bump_Front', 'Bump_L', 'Bump_R', 'Angry', 'Cough', 'Energy', 'Hop', 'Sad', 'Smile', 'Tired', 'Think', 'Aha', 'Impatient_Tap', 'Scoff', 'Neck_Scratch', 'Dramatic_Faint', 'Celebrate'].forEach(n => { syClips[n] = crWalk(T, n); }); }
       // play a clip; when the clip changes, blend from the last pose over 0.2 s so there is no pop
       const play = (n, t) => {
         if (u.cn !== n) { u.bd = n === 'Aha' || n === 'Scoff' ? 0.25 : (SY_LOOPIDLE[n] || SY_LOOPIDLE[u.cn]) ? 0.45 : 0.2; u.snap = bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })); u.cn = n; u.fk = u.cn0 === undefined ? 1 : 0; u.cn0 = 1; }
@@ -2443,11 +2450,12 @@ const World = (function () {
       c.wait += dt; idleTick(c, i, w, dt);
       if (!w && !c.idl) { const gp = c.g.position, face = Math.atan2(-1.5 - gp.x, 0.4 - gp.z) + c.faceJit + Math.sin(time * 0.5 + c.phase) * 0.12; c.g.rotation.y = lerpAngle(c.g.rotation.y, face, Math.min(1, dt * 6)); }
       c.emoteT -= dt;
-      if (c.emoteT <= 0) { c.emoteT = 2.5 + Math.random() * 4; if (!c.karen && !c.sweaty && !c.fx && !c.mood && says.length < 4) idleEmote(c); }
+      if (c.emoteT <= 0) { c.emoteT = 5 + Math.random() * 6; if (!c.karen && !c.sweaty && !c.fx && !c.mood && says.length < 2 && time - lastEmote >= 5) { lastEmote = time; idleEmote(c); } }
       c.g.position.y = c.g.userData.sy ? 0 : c.sit ? -0.3 : w ? Math.abs(Math.sin(c.phase * 9)) * 0.06 : 0;
       if (c.mood) {
         c.moodT += dt; const P = c.g.userData.P;
-        if (c.mood === 'happy') { c.g.position.y = Math.abs(Math.sin(c.moodT * 7)) * 0.4 * Math.max(0, 1 - c.moodT / 1.6); P.arms[0].rotation.x = P.arms[1].rotation.x = -2.6 + Math.sin(c.moodT * 14) * 0.3; P.shirtM.emissive.setHex(0x1a1200); }
+        if (c.mood === 'happy' && c.g.userData.sy && !c.g.userData.wc) { P.shirtM.emissive.setHex(0x1a1200); }
+        else if (c.mood === 'happy') { c.g.position.y = Math.abs(Math.sin(c.moodT * 7)) * 0.4 * Math.max(0, 1 - c.moodT / 1.6); P.arms[0].rotation.x = P.arms[1].rotation.x = -2.6 + Math.sin(c.moodT * 14) * 0.3; P.shirtM.emissive.setHex(0x1a1200); }
         else { c.g.position.x += Math.sin(c.moodT * 22) * 0.004 * Math.max(0, 1 - c.moodT / 0.6); P.shirtM.emissive.setHex(c.moodT < 0.9 ? 0x5a1208 : 0x000000); }
       }
     });

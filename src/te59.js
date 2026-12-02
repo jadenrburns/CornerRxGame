@@ -27,6 +27,7 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(100);
   let r = await p.evaluate(() => ({ view: window.__rxDbg().view, solo: !!document.querySelector('.micbody.solo'), man: !!document.querySelector('.micman'), pins: document.querySelectorAll('.mpin').length, lab: window.__rxDbg().micDbg().inLab, ok: World.ok }));
   console.log('menu', JSON.stringify(r)); if (r.view !== 'mic' || (r.ok ? (!r.solo || !r.lab) : (!r.man || r.pins < 12))) fail.push('menu ' + JSON.stringify(r));
+  const goHome = async () => { for (let i = 0; i < 4; i++) { const has = await p.evaluate(() => { const b = document.querySelector('.mback[data-act="mic-menu"]'); if (b) { b.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; } return false; }); if (!has) break; await p.waitForTimeout(60); } await p.evaluate(() => { const b = document.querySelector('.mback[data-act="back"]'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); };
   const clickSel = (sel, txt) => p.evaluate(([s, t]) => { const els = [...document.querySelectorAll(s)]; const el = t ? els.find(e => e.textContent.indexOf(t) >= 0) : els[0]; if (!el) return false; el.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; }, [sel, txt]);
   // drag mode with tap, tap on the CNS site, one wrong dish first
   await p.evaluate(() => { window.__rxDbg().micDbg().sel('cns'); });
@@ -75,7 +76,7 @@ const { chromium } = require('playwright');
   const c1 = await p.evaluate(() => window.__rxDbg().S.cash); await clickSel('[data-act="mic-reveal"]'); await p.waitForTimeout(80);
   const c2 = await p.evaluate(() => window.__rxDbg().S.cash); if (c2 !== c1) fail.push('give up paid');
   // back to counter, bin hook
-  await clickSel('[data-act="back"]'); await p.waitForTimeout(80);
+  await goHome(); await p.waitForTimeout(80);
   const v = await p.evaluate(() => window.__rxDbg().view); if (v !== 'q') fail.push('back view ' + v);
   // old save without S.mic loads
   await p.evaluate(() => { const d = window.__rxDbg(); delete d.S.mic; });
@@ -107,7 +108,7 @@ const { chromium } = require('playwright');
     } console.log('parts ok', ids.length); }
   await clickSel('[data-act="mic-menu"]');
   // every group starts in both modes
-  await clickSel('[data-act="back"]'); await clickSel('#menu [data-act="mic"]');
+  await goHome(); await clickSel('#menu [data-act="mic"]');
   const ids = await p.evaluate(() => MICSETS.reduce((a, s) => a.concat(s.groups.map(g => [s.id, g.id, g.items.length])), []));
   for (const mode of ['drag', 'fill']) {
     await clickSel('[data-act="mic-menu"]'); await clickSel('[data-act="mic-mode"][data-v="' + mode + '"]');

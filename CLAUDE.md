@@ -403,3 +403,10 @@ The health inspector no longer visits: `eventRoll` (ext.js) only rolls the whole
 
 ## Chalk outline (v171, branch esm-migration, local, not pushed)
 When the police start dragging the fainted patient (`copStep`, phase `drag`), `chalkOutline(x, z, rot)` in `world.js` lays the user's chalk outline drawing (`src/chalkimg.js`: `CHALKIMG` white-line PNG data URI, `CHALKAR` aspect; plane at y 0.08, 2.3 m tall, head toward the door) where the body lay. `chalkStep(dt)` fades it in over 0.8 s, holds it until 30 s, fades out over 4 s, then disposes it.
+
+## v173 changes
+- Karen is a random body and gender but always wears the blonde bob (`hairF_bob`, `#E8C766`). Idle patient bubbles and emotes are throttled globally to one per 5 s (`lastEmote`, `idleEmote` in `world.js`).
+- Town traffic: pedestrians wait only for moving cars and never longer than 2.5 s (`pd.go`); a car stopped for 3 s ignores other cars and people for 3 s (`c.free`).
+- New `Celebrate` clip (3.2 s) plays for Polygon-look patients and Andy on a right answer (`SY_FX.celebrate`).
+- Delivery driver no longer visits (`eventRoll` returns null; dev button removed).
+- Reputation is a heart (white, fills red, black centered number). Lab panel: Back button top right of the card (no red X, no sticky banner), landscape phones move the menu button left, `touch-action: none` on draggable chips. Daily goals pay scales with `incomeLevel()`.
