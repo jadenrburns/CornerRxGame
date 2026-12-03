@@ -365,6 +365,8 @@
     return '$' + (n / 1e15).toFixed(2) + 'Qa';
   }
   const franchiseMult = () => 1 + 0.25 * S.franchises + 0.5 * (S.retired || 0);
+  /* event pay: units of 10 (one easy question) scaled by Stocked Shelves, franchises, retirements and pay buffs, so events stay worth the stop as the shop grows */
+  const evtPay = (u) => Math.max(1, Math.round(u * 10 * (1 + 0.25 * S.up.shelf) * franchiseMult() * buffPay()));
   const shopOwn = id => !!id && ((S.store || {}).own || []).indexOf(id) >= 0;
   const uniOf = () => SHOP_UNI.find(u => u[0] === (S.store || {}).uni);
   const uniBuff = () => { const u = uniOf(); return u && S.up.tech >= 1 ? u[5] : {}; };
@@ -424,7 +426,7 @@
   function eligible(q) {
     const st = S.set;
     if (st.mode === 'review') return !(q.from && q.from > todayStr()) && srDue(S.mastery[q.k]);
-    if (q.c === 'TP1') { if (!p1On(q.wk)) return false; } else if (q.c === 'TP3') { if (!p3On(q.wk)) return false; } else if (q.c === 'TOP') { if (!p2On(q.wk)) return false; } else if (q.from && q.from > todayStr()) return false;
+    if (q.c === 'TP1') { if (!p1On(q.wk)) return false; } else if (q.c === 'TP3') { if (!p3On(q.wk)) return false; } else if (q.c === 'TOP') { if (!p2On(q.wk)) return false; if (finalOn() && !FINAL_IDS.has(q.ref)) return false; } else if (q.from && q.from > todayStr()) return false;
     if (isTop(q) && wkTypeOff(q)) return false;
     if (!st.topics[q.c] || st.diffs.indexOf(q.d) < 0) return false;
     if (st.mode === 'missed') return S.missed.indexOf(q.k) >= 0;
@@ -451,11 +453,17 @@
   const wkSel = (k) => { const o = {}; WKCFG[k].L.forEach(w => { if (wkOn(k, w.n)) o[w.n] = true; }); return o; };
   const wkOpenSel = (k) => { const o = {}, t = todayStr(); WKCFG[k].L.forEach(w => { if (w.from <= t) o[w.n] = true; }); return o; };
   const wkOnlyNow = (k) => { const c = WKCFG[k].cur(), ks = Object.keys(wkSel(k)); return !!c && ks.length === 1 && +ks[0] === c; };
+  const FINAL_IDS = new Set([7,82,115,164,205,229,239,296,38,40,41,55,63,100,165,181,9,60,71,78,101,183,214,284,95,167,175,184,15,51,76,128,107,199,11,14,17,18,21,32,44,52,72,90,99,185,25,37,50,93,157,201,243,253,258,271,127,146,195,203,254]), finalOn = () => !!S.set.p2final;
   const p1On = (n) => wkOn('p1', n), p3On = (n) => wkOn('p3', n), p2On = (n) => wkOn('p2', n);
   /* a week counts as unlocked once it has started or the player picked it */
   const wk2Open = (w) => w.from <= todayStr() || p2On(w.n);
   function wkPick(k, v, a) {
     const st = S.set, c = WKCFG[k];
+    if (k === 'p2' && a !== 'final') st.p2final = false;
+    if (a === 'final') {
+      if (st.p2final) { st.p2final = false; return true; }
+      const o = {}; DRUGS.forEach(d => { if (FINAL_IDS.has(d.id) && WK[d.w]) o[d.w] = true; }); st.p2sel = o; st.topics[c.topic] = true; st.p2final = true; st[c.only] = false; st.p2selAt = todayStr(); return true;
+    }
     if (a === 'toggle') { const o = wkSel(k); if (o[v]) delete o[v]; else { o[v] = true; st.topics[c.topic] = true; } st[k + 'sel'] = o; }
     else if (a === 'all') { const o = {}; c.L.forEach(w => { o[w.n] = true; }); st[k + 'sel'] = o; st.topics[c.topic] = true; }
     else if (a === 'none') st[k + 'sel'] = {};
@@ -485,7 +493,7 @@
     else body = `<ol class="p3sched">${c.L.map(row).join('')}</ol>`;
     const hidden = c.L.filter(w => !shown(w)).length;
     const more = up.length > 3 ? `<button type="button" class="link upmore" data-act="wkup" data-v="${k}">${st[k + 'up'] ? 'Hide' : 'Show'} upcoming weeks${hidden ? ' (' + hidden + ' more)' : ''}</button>` : '';
-    return `<div class="grp"><div class="grphd"><button type="button" class="fold" data-act="wkfold" data-v="${k}" aria-expanded="${!st[k + 'fold']}"><i>${st[k + 'fold'] ? '▸' : '▾'}</i> ${title}</button><span class="grpr"><button type="button" class="chip sm" data-act="wkpick" data-v="${k}:only" aria-pressed="${wkOnlyNow(k)}">This week only</button>${c.auto ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:sofar">So far</button> &middot; ` : ''}${k === 'p2' ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:first15" title="Weeks 1 to 15, the final exam drugs">Weeks 1-15</button> &middot; ` : ''}<button type="button" class="link" data-act="wkpick" data-v="${k}:all">All</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:none">None</button></span></div>${st[k + 'fold'] ? `<p class="note wkfoldnote">${n} of ${c.L.length} weeks on. Tap ${title} to show the schedule.</p>` : ''}<div class="wkbody"${st[k + 'fold'] ? ' hidden' : ''}>${body + more}<p class="note">${k === 'p3' ? weekNote3() : weekNote()}</p></div><div class="chips" aria-label="Weekly question types">${WK_TYPES.map(x => `<button type="button" class="chip" data-act="wktype" data-v="${x[0]}" aria-pressed="${!(st.wkTypes && st.wkTypes[x[0]] === false)}">${x[1]}</button>`).join('')}</div></div>`;
+    return `<div class="grp"><div class="grphd"><button type="button" class="fold" data-act="wkfold" data-v="${k}" aria-expanded="${!st[k + 'fold']}"><i>${st[k + 'fold'] ? '▸' : '▾'}</i> ${title}</button><span class="grpr"><button type="button" class="chip sm" data-act="wkpick" data-v="${k}:only" aria-pressed="${wkOnlyNow(k)}">This week only</button>${c.auto ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:sofar">So far</button> &middot; ` : ''}${k === 'p2' ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:first15" title="Weeks 1 to 15, the final exam drugs">Weeks 1-15</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:final" aria-pressed="${finalOn()}" title="Only the ${FINAL_IDS.size} drugs on the PHAR 443 final exam list">${finalOn() ? '&#10003; ' : ''}Final drugs</button> &middot; ` : ''}<button type="button" class="link" data-act="wkpick" data-v="${k}:all">All</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:none">None</button></span></div>${st[k + 'fold'] ? `<p class="note wkfoldnote">${n} of ${c.L.length} weeks on. Tap ${title} to show the schedule.</p>` : ''}<div class="wkbody"${st[k + 'fold'] ? ' hidden' : ''}>${body + more}<p class="note">${k === 'p3' ? weekNote3() : weekNote()}</p></div><div class="chips" aria-label="Weekly question types">${WK_TYPES.map(x => `<button type="button" class="chip" data-act="wktype" data-v="${x[0]}" aria-pressed="${!(st.wkTypes && st.wkTypes[x[0]] === false)}">${x[1]}</button>`).join('')}</div></div>`;
   }
   const wkTypeOff = (q) => !!(S.set.wkTypes && S.set.wkTypes[q.wt] === false);
   const focusOn = () => !!S.set.focus;
@@ -1100,6 +1108,7 @@
       <div class="grp"><b>Difficulty</b><div class="chips">${diffs}</div></div>
       <div class="grp"><b>Focus and timer</b><div class="chips"><button type="button" class="chip" data-act="focus" aria-pressed="${!!st.focus}">Focus mode ${st.focus ? 'on' : 'off'}</button><button type="button" class="chip" data-act="timer" aria-pressed="${st.timer}">Timer bonus ${st.timer ? 'on' : 'off'}</button></div><p class="note">Focus mode: Hides the 3D pharmacy and turns off the timer, patient events, phone calls, Karen and Jim, so it is only questions.</p><p class="note">Timer bonus: Turn it off to study without time pressure. Karen still has a limit.</p></div>
       <div class="grp"><b>Picture polish</b><div class="chips"><button type="button" class="chip" data-act="grade" aria-pressed="${st.grade !== false}">Color grade and soft shadows ${st.grade !== false ? 'on' : 'off'}</button></div><p class="note">A little extra color, a soft vignette and darker corners in the 3D pharmacy. Turn it off if it looks too strong on your screen.</p></div>
+      <div class="grp"><b>Counter events</b><div class="chips"><button type="button" class="chip" data-act="evtalways" aria-pressed="${!!st.evtAlways}">Always keep restock and bottle check ready ${st.evtAlways ? 'on' : 'off'}</button></div><p class="note">When on, the restock box (needs Brand / generic) and the bottle check (needs Indications) stay on the counter ready to tap, as long as the Weekly drugs topic and that question type are on. They draw from your selected weekly drugs. Restock pays less if you do it again before about 10 more patients.</p></div>
       <div class="grp"><b>Confidence ratings</b><div class="chips"><button type="button" class="chip" data-act="conf" aria-pressed="${st.conf !== false}">Ask how sure I am ${st.conf !== false ? 'on' : 'off'}</button></div><p class="note">After you pick an answer, rate Guess, Pretty sure or Certain before the result shows. Works in Smart mix and Individual review only. Spaced review (SM-2) uses it: certain and right pushes a question far out, a guess comes back soon, certain but wrong returns first.</p></div>
       <div class="grp"><b>Compounding pharmacy</b><div class="chips"><button type="button" class="chip" data-act="labk" data-v="comp" aria-pressed="${(S.labK || {}).comp !== false}">Compounding math</button><button type="button" class="chip" data-act="labk" data-v="pk" aria-pressed="${(S.labK || {}).pk !== false}">Kinetics</button></div><p class="note">Used when you tap Switch to compounding in the menu. The level chips above apply there too. ${S.labN ? 'Solved at the bench: ' + S.labOK + ' of ' + S.labN + '.' : ''}</p></div>
       </div>${nbFoot()}`;
@@ -1494,7 +1503,7 @@
     if (fp.kind === 'bottle') {
       const b = fp.q;
       el.innerHTML = '<div class="fph"><span>Bottle check &middot; your view</span></div><p class="fpbig">' + esc(b.name) + '\'s prescription is for ' + esc(b.a.i) + '.</p><p>' +
-        (fp.done ? (fp.picked === b.ok ? '<b>Right bottle.</b> ' : '<b>Wrong bottle!</b> This is going to be a problem... ') + esc(b.a.d) + ' is for ' + esc(b.a.i) + '. ' + esc(b.b.d) + ' is for ' + esc(b.b.i) + '.' : 'Click the correct bottle on the counter.') + '</p>';
+        (fp.done ? (fp.picked === b.ok ? '<b>Right bottle.</b> +' + money(b.pay || 0) + '. ' : '<b>Wrong bottle!</b> This is going to be a problem... ') + esc(b.a.d) + ' is for ' + esc(b.a.i) + '. ' + esc(b.b.d) + ' is for ' + esc(b.b.i) + '.' : 'Click the correct bottle on the counter.') + '</p>';
     } else if (fp.kind === 'shelve') {
       const st = fp.s, g = st.pairs[st.targets[Math.min(st.step, 4)]][0];
       const head = '<div class="fph"><span>Put away &middot; ' + Math.min(st.step + (fp.done ? 0 : 1), 5) + ' of 5 ' + pips(st.step, 5) + '</span><span>Slip-ups allowed: 1 ' + pips(0, 2, st.miss) + '</span></div>';
@@ -1508,8 +1517,23 @@
     }
   }
   /* indication bottles */
+  const wkTopicOn = () => !!S.set.topics.TOP, wkTypeOn = (t) => !(S.set.wkTypes && S.set.wkTypes[t] === false);
+  const evtReady = (k) => k === 'shelve' ? wkTopicOn() && wkTypeOn('bg') : k === 'bottle' ? wkTopicOn() && wkTypeOn('ind') : false;
+  /* bottle check drawn from the weekly drug list (indication of one drug against a clearly different one); null when too few drugs are on */
+  function weeklyBottle() {
+    if (!evtReady('bottle')) return null;
+    const wd = (t) => String(t).toLowerCase().match(/[a-z]{5,}/g) || [];
+    const ok = DRUGS.filter(d => WK[d.w] && p2On(d.w) && (!finalOn() || FINAL_IDS.has(d.id)) && d.i && d.i.length && d.i[0].length <= 70 && d.g.length <= 26 && !/[;\/]/.test(d.g));
+    if (ok.length < 8) return null;
+    const mk = (d) => ({ d: d.g, i: d.i[0].replace(/\.$/, '').toLowerCase().replace(/^./, c => c), g: d.c, w: wd(d.i.join(' ')) });
+    const a = mk(pick(ok));
+    const pool = ok.map(mk).filter(x => x.g !== a.g && x.i !== a.i && !x.w.some(w => a.w.indexOf(w) >= 0));
+    if (!pool.length) return null;
+    return [a, pick(pool)];
+  }
   function startBottles() {
-    const a = pick(IND), pool = IND.filter(x => x.g !== a.g && a.ex.indexOf(x.g) < 0 && x.ex.indexOf(a.g) < 0), b = pick(pool);
+    const wb = weeklyBottle();
+    const a = wb ? wb[0] : pick(IND), pool = IND.filter(x => x.g !== a.g && a.ex.indexOf(x.g) < 0 && x.ex.indexOf(a.g) < 0), b = wb ? wb[1] : pick(pool);
     const opts = Math.random() < 0.5 ? [a, b] : [b, a];
     fp.q = { a: a, b: b, opts: opts, ok: opts.indexOf(a), name: pick(NAMES) }; fp.picked = -1;
     fpEnter('bottle', true); World.fpIndication(opts[0].d, opts[1].d); renderFp();
@@ -1517,7 +1541,7 @@
   function bottleAnswer(i) {
     if (fp.kind !== 'bottle' || fp.done || !fp.q.opts[i]) return;
     const ok = i === fp.q.ok; fp.done = true; fp.picked = i;
-    if (ok) S.bottleOK = (S.bottleOK || 0) + 1; else { S.bottleBad = (S.bottleBad || 0) + 1; World.fpMark('b' + i); }
+    if (ok) { S.bottleOK = (S.bottleOK || 0) + 1; const pay = evtPay(5); S.cash += pay; S.earned += pay; S.rep = Math.min(100, S.rep + 1); fp.q.pay = pay; renderStats(); } else { S.bottleBad = (S.bottleBad || 0) + 1; World.fpMark('b' + i); }
     World.fpSelect('b' + i); save(); renderFp();
     setTimeout(() => { fpExit(); if (!ok) setTimeout(() => { if (World.ragdoll()) toast('Wrong bottle! A patient in the waiting area collapsed.'); }, 500); }, ok ? 2200 : 2000);
   }
@@ -1532,7 +1556,7 @@
   /* restock draws from the weekly drug list: this week first, then earlier unlocked weeks */
   function shelfPairs() {
     const t = todayStr(), cw = curWeek(), seen = {};
-    const ok = DRUGS.filter(d => WK[d.w] && p2On(d.w) && brandPick(d) && brandPick(d).toLowerCase() !== d.g.toLowerCase() && d.g.length <= 26 && !/[;\/]/.test(d.g));
+    const ok = DRUGS.filter(d => WK[d.w] && p2On(d.w) && (!finalOn() || FINAL_IDS.has(d.id)) && brandPick(d) && brandPick(d).toLowerCase() !== d.g.toLowerCase() && d.g.length <= 26 && !/[;\/]/.test(d.g));
     const uniq = (l) => l.filter(d => { const k = brandPick(d).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
     const now = shuffle(ok.filter(d => d.w === cw)), old = shuffle(ok.filter(d => d.w !== cw));
     const pick = uniq(now.concat(old)).slice(0, 6);
@@ -1556,7 +1580,7 @@
     if (view !== 'q') { if (!auto) toast('Finish what you are doing first, then restock.'); return; }
     if (focusOn()) { if (!auto) toast('Turn off focus mode to restock the shelves.'); return; }
     const pairs = shelfPairs(), targets = shuffle([0, 1, 2, 3, 4, 5]).slice(0, 5);
-    fp.s = { pairs: pairs, targets: targets, step: 0, miss: 0, auto: auto, filled: {} };
+    fp.s = { pairs: pairs, targets: targets, step: 0, miss: 0, auto: auto, filled: {}, at0: S.lastShelve || 0, always: !!S.set.evtAlways };
     fpEnter('shelve', auto); World.fpShelve(pairs.map(p => p[1])); World.fpHold(pairs[targets[0]][0]); renderFp();
   }
   function shelveClick(id) {
@@ -1566,8 +1590,8 @@
       st.filled[n] = 1; World.fpFill(n, st.pairs[n][0]); st.step++;
       if (st.step >= 5) {
         fp.done = true; S.lastShelve = S.served; S.shelveOK = (S.shelveOK || 0) + 1;
-        const pay = Math.round(150 * franchiseMult()); S.cash += pay; S.earned += pay; S.rep = Math.min(100, S.rep + 2); save(); renderStats();
-        renderFp(); setTimeout(() => { fpExit(); toast('Shelves stocked! +' + money(pay) + ', reputation +2'); }, 1400);
+        const since = S.served - (st.at0 || 0), f = st.always ? Math.max(0.25, Math.min(1, since / 10)) : 1, pay = Math.round(evtPay(15) * f); S.cash += pay; S.earned += pay; S.rep = Math.min(100, S.rep + 2); save(); renderStats();
+        renderFp(); setTimeout(() => { fpExit(); toast('Shelves stocked! +' + money(pay) + ', reputation +2' + (f < 1 ? ' (shelves were already fairly full)' : '')); }, 1400);
       } else { World.fpHold(st.pairs[st.targets[st.step]][0]); renderFp(); }
     } else {
       st.miss++; World.fpMark('held');
@@ -1633,7 +1657,7 @@
     pa.picked = i;
     if (!st.absurd) {
       const ok = st.opts[i].ok; pa.res.push(ok); recordMastery(st.q, ok);
-      if (ok) { const pay = Math.round(40 * franchiseMult()); S.cash += pay; S.earned += pay; renderStats(); }
+      if (ok) { const pay = evtPay(6); S.cash += pay; S.earned += pay; renderStats(); }
       renderMastery(); renderReview();
     } else { pa.denial = pick(PA_DENY); S.priorN = (S.priorN || 0) + 1; save(); }
     renderFp();
@@ -1696,12 +1720,14 @@
     if (fp.on) return;
     if (view !== 'q') { toast('Finish what you are doing first, then tap it again.'); return; }
     if (focusOn() || learning() || labOn()) return;
-    if (kind !== 'shelve' && !(World.ok && World.evtOn && World.evtOn(kind))) { toast(kind === 'bottle' ? 'No bottle to check right now. It bounces when one is ready.' : 'No prior auth waiting right now. It bounces when one arrives.'); return; }
+    if (kind !== 'shelve' && !(S.set.evtAlways && evtReady(kind)) && !(World.ok && World.evtOn && World.evtOn(kind))) { toast(kind === 'bottle' ? 'No bottle to check right now. It bounces when one is ready.' : 'No prior auth waiting right now. It bounces when one arrives.'); return; }
     clearEvt(kind);
     if (kind === 'shelve') startShelve(false); else if (kind === 'bottle') { fp.cool = 0; startBottles(); } else if (kind === 'prior') startPrior();
   }
   function evtExpire() {
-    ['bottle', 'prior'].forEach(k => { if (evtAt[k] && Date.now() - evtAt[k] > 150000) clearEvt(k); });
+    ['bottle', 'prior'].forEach(k => { if (evtAt[k] && Date.now() - evtAt[k] > 150000 && !(k === 'bottle' && S.set.evtAlways && evtReady(k))) clearEvt(k); });
+    /* counter events option: restock box and bottle stay ready (bouncing) while their weekly question type is on */
+    if (World.ok && World.evtShow && !fp.on) ['shelve', 'bottle'].forEach(k => { const want = !!S.set.evtAlways && evtReady(k); if (want !== World.evtOn(k) && (want || evtAt[k] === undefined)) World.evtShow(k, want); });
   }
 
   /* ---- drug reference (Top 300 weekly list) ---- */
@@ -1782,7 +1808,7 @@
     const q = c.q, ok = c.opts[i].ok; c.done = true; c.picked = i; c.ok = ok;
     const chips = []; let head;
     if (ok) {
-      const pay = Math.round(36 * [1, 1.6, 2.4][q.d - 1] * franchiseMult());
+      const pay = Math.round(evtPay(4.5) * [1, 1.6, 2.4][q.d - 1]);
       S.cash += pay; S.earned += pay; S.rep = Math.min(100, S.rep + 4); S.phoneOK++;
       chips.push('<span class="big">+' + money(pay) + '</span>', '<span>reputation +4</span>', '<span>call handled</span>');
       head = 'Call handled. They thank you and hang up.';
@@ -2087,7 +2113,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 175;
+  const GAME_VERSION = 177;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -2252,6 +2278,7 @@
       case 'mode-go': st.mode = v; save(); newCard(); return;
       case 'timer': st.timer = !st.timer; break;
       case 'grade': st.grade = st.grade === false; document.body.classList.toggle('nograde', st.grade === false); break;
+      case 'evtalways': st.evtAlways = !st.evtAlways; break;
       case 'conf': st.conf = st.conf === false; if (cur) cur.pend = undefined; break;
       case 'focus': st.focus = !st.focus; applyFocus(); toast(st.focus ? 'Focus mode on. No timer, events or 3D world.' : 'Focus mode off. The pharmacy is back.'); break;
       case 'tab-set': flipTab = true; openView('set'); return;
@@ -2263,7 +2290,7 @@
       case 'week-only': { const k = WKCFG[v] ? v : 'p2', cat = WKCFG[k].topic; if (weekOnly(k)) { unsetOnly(); wkPick(k, '', 'only'); toast('The other topics and weeks are back on.'); } else { if (!WKCFG[k].cur()) { toast('No week has started yet.'); return; } setOnly([cat]); if (!wkOnlyNow(k)) wkPick(k, '', 'only'); toast('Only this week’s drugs are on.'); } break; }
       case 'year': st.year = YEARS.indexOf(v) >= 0 ? v : 'P2'; findQ = ''; break;
       case 'year-only': { if (yearOnly(v)) { unsetOnly(); toast('The other years are back on.'); } else { if (!COURSES.some(c => c.year === v && courseCats(c).length)) { toast(v + ' has no courses filed yet.'); return; } setOnly(yearCats(v)); toast('Only ' + v + ' topics are on.'); } break; }
-      case 'wkpick': { const [k, x] = v.split(':'); const a = x === 'all' || x === 'none' || x === 'only' || x === 'sofar' || x === 'first15' ? x : 'toggle'; if (wkPick(k, a === 'toggle' ? x : '', a) === false) return; break; }
+      case 'wkpick': { const [k, x] = v.split(':'); const a = x === 'all' || x === 'none' || x === 'only' || x === 'sofar' || x === 'first15' || x === 'final' ? x : 'toggle'; if (wkPick(k, a === 'toggle' ? x : '', a) === false) return; break; }
       case 'wkcourse': { const i = v.indexOf(':'); wkPick(v.slice(0, i), v.slice(i + 1), 'course'); break; }
       case 'wkfold': st[v + 'fold'] = !st[v + 'fold']; break;
       case 'wkup': st[v + 'up'] = !st[v + 'up']; break;

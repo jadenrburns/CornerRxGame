@@ -3417,7 +3417,7 @@ const World = (function () {
   const hcam = { sup: 0, k: 0, want: 0, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0 };
   // zoom the camera in on Andy, in front of him (on the side the normal camera looks from)
   function himCam(p, on) {
-    hcam.want = on && hcam.sup <= 0 ? 1 : 0; if (!on) return;
+    hcam.want = on ? 1 : 0; if (!on) return;
     hcam.tx = p.x; hcam.ty = p.y + 1.7; hcam.tz = p.z; hcam.ex = p.x + Math.sin(th) * 6.4; hcam.ey = p.y + 2.8; hcam.ez = p.z + Math.cos(th) * 6.4;
   }
   let himH = null, himA = null, himAsc = null, himT = 600;
@@ -3479,7 +3479,7 @@ const World = (function () {
     a.t += dt; const t = a.t, c = a.c, g = c.g, P = g.userData.P, p = g.position;
     const settle = easeIO(clamp(t / 0.8, 0, 1)), look = easeIO(clamp((t - 1.2) / 1.2, 0, 1)), rise = Math.max(0, t - 2.6), spread = easeIO(clamp((t - 2.2) / 1.4, 0, 1));
     // turn to the camera, relax, then look up
-    g.rotation.y = lerpAngle(g.rotation.y, th + (rise > 0 ? rise * 0.5 : 0), Math.min(1, dt * 5)); himCam(p, t < 11 && p.y < 12);
+    g.rotation.y = lerpAngle(g.rotation.y, th + (rise > 0 ? rise * 0.5 : 0), Math.min(1, dt * 5)); himCam({ x: p.x, y: Math.min(p.y, 4), z: p.z }, t < 11);
     for (let i = 0; i < 2; i++) {
       P.legs[i].rotation.x = lerp(P.legs[i].rotation.x, 0, Math.min(1, dt * 8)); P.knees[i].rotation.x = lerp(P.knees[i].rotation.x, rise > 0 ? 0.3 + Math.sin(t * 2 + i) * 0.1 : 0, Math.min(1, dt * 8));
       P.arms[i].rotation.x = lerp(P.arms[i].rotation.x, 0, Math.min(1, dt * 8)); P.arms[i].rotation.z = (i ? 1 : -1) * (0.08 * settle + 1.0 * spread);
@@ -3592,6 +3592,8 @@ const World = (function () {
   function heroTick(dt) {
     const h = himH; if (!h) return;
     h.t += dt; const g = h.g, P = g.userData.P, p = g.position, t = h.t;
+    // camera stays locked on Andy for the whole visit: on the landing spot during the dive, on him while he is here, on his takeoff spot while he leaves (never follows the flight)
+    if (h.state === 'dive' && h.to) himCam(h.to, true); else if (h.state === 'off' && h.fp) himCam(h.fp, true); else if (h.state === 'shrug' || h.state === 'crouch') himCam(p, true);
     const U = g.userData, hero = !!h.hero; if (!heroTmp.a) { heroTmp.a = new T.Vector3(); heroTmp.b = new T.Vector3(); }
     if (hero && h.state === 'dive') {
       const Tf = 0.85, k = Math.min(1, t / Tf), e = k * k, bl = easeIO(clamp((k - 0.5) / 0.5, 0, 1));
@@ -3604,7 +3606,7 @@ const World = (function () {
       // Hero_Land: touches down at 0.47 s (impact), holds the crouch, then Hero_Rise stands him up and Hero_Pose loops
       const ct = U.hc ? U.hc.t : 0;
       if (!h.hit && ct >= 0.47) { h.hit = true; himImpact(h); }
-      if (ct > 0.6) { g.rotation.y = lerpAngle(g.rotation.y, ct > 1.2 ? th : Math.atan2(PZ.x - p.x, PZ.z - p.z), Math.min(1, dt * 2.5)); himCam(p, true); }
+      himCam(p, true); if (ct > 0.6) g.rotation.y = lerpAngle(g.rotation.y, ct > 1.2 ? th : Math.atan2(PZ.x - p.x, PZ.z - p.z), Math.min(1, dt * 2.5));
       if (ct >= 1.73) { h.state = 'rise'; U.hc = { name: 'Hero_Rise', t: 0 }; }
     } else if (hero && h.state === 'rise') {
       const ct = U.hc ? U.hc.t : 0;
@@ -3619,7 +3621,7 @@ const World = (function () {
       h.spark -= dt; if (h.spark <= 0) { h.spark = 0.04; burst(new T.Vector3(p.x, p.y + 1, p.z), 1, 0xFFFFFF, 0.4); }
       if (k >= 1) { h.state = 'land'; h.t = 0; g.rotation.x = 0; himImpact(h); }
     } else if (h.state === 'land') {
-      g.rotation.y = lerpAngle(g.rotation.y, t > 0.9 ? th : Math.atan2(PZ.x - p.x, PZ.z - p.z), Math.min(1, dt * 3)); if (t > 0.9) himCam(p, true);
+      g.rotation.y = lerpAngle(g.rotation.y, t > 0.9 ? th : Math.atan2(PZ.x - p.x, PZ.z - p.z), Math.min(1, dt * 3)); himCam(p, true);
       himStand(h, t < 1.1 ? 0 : easeIO(clamp((t - 1.1) / 0.6, 0, 1)));
       if (t > 1.8) {
         h.state = 'ask'; h.t = 0; say(h, 'Quick question!');
@@ -3643,7 +3645,6 @@ const World = (function () {
       P.arms[0].rotation.x = P.arms[1].rotation.x = -0.5 * k; P.arms[0].rotation.z = -0.9 * k; P.arms[1].rotation.z = 0.9 * k; P.head.rotation.y = Math.sin(t * 4) * 0.3 * k;
       if (t > 1.8) { P.head.rotation.y = 0; h.state = 'wait2'; h.t = 0; }
     } else if (h.state === 'crouch') {
-      himCam(p, false);
       if (hero) {
         // Hero_Rise backwards at 3.5x is a quick crouch; he turns toward his flight line while he gets low
         if (!U.hc || U.hc.name !== 'Hero_Rise' || !U.hc.rev) { U.hc = { name: 'Hero_Rise', t: 0, rev: 3.5 }; h.yaw1 = Math.atan2(15, -9); }
@@ -3683,9 +3684,7 @@ const World = (function () {
     else if (!himH && !himAsc && B.himOk && B.himOk() && !labOn && !synOn && !micOn && !paused && !fpT) { himT -= dt; if (himT <= 0) { himT = 600; spawnAngel(); } }
     if (himH) heroTick(dt);
     if (!himH && !himAsc) hcam.want = 0;
-    // someone else is talking: pull the camera back out until they are done
-    const mine = himH ? himH.g : himAsc ? himAsc.c.g : null;
-    if (mine && says.some(m => m.o.g !== mine)) hcam.sup = 1.0; else if (hcam.sup > 0) hcam.sup -= dt;
+    hcam.sup = 0; // other people talking no longer pulls the camera out (that made it zoom in and out)
     hcam.k += (hcam.want - hcam.k) * Math.min(1, dt * 2.5); if (hcam.want === 0 && hcam.k < 0.002) hcam.k = 0;
   }
 
