@@ -1949,10 +1949,13 @@ export function init() {
       const cs = String(d.c || '').toLowerCase() + ' ' + String(d.g || '').toLowerCase();
       return CLS_BAN.some(r => r[0].test(cs) && r[1].some(k => w[k]));
     };
+    // drugs in the same hormone family share receptor-level mechanisms (a progestin and progesterone both bind progesterone receptors), so one's mechanism is never a wrong option for the other
+    const MOA_FAM = [/estrogen|estradiol|progest|contracept|norethin|gestrel|gestimate|gestrel|drospir|etonogestrel|desogestrel/i];
+    const moaFam = (d, x) => MOA_FAM.some(re => re.test(d.g + ' ' + d.c + ' ' + d.m) && re.test(x.g + ' ' + x.c + ' ' + x.m));
     const conflict = (type, d, x, text) => {
       if (type === 'ind') return relatedUse(d, text) || ovl(sig(text), sig(d.i.join(' '))).length > 0 || abOvl(text, d.i.join(' ')).length > 0 || ovl(sig(text), sig(d.c + ' ' + d.g)).length > 0;
       if (type === 'class') return classClash(d, x) || abOvl(x.c, d.c).length > 0 || nz(d.c).indexOf(nz(x.c)) >= 0 || nz(x.c).indexOf(nz(d.c)) >= 0 || (nz(x.c).length > 3 && (nz(d.m).indexOf(nz(x.c)) >= 0 || nz(d.i.join(' ')).indexOf(nz(x.c)) >= 0));
-      if (type === 'moa') return nz(d.c) === nz(x.c) || ovl(sig(x.m), sig(d.m)).length >= 3 || (sig(d.c).length > 0 && sig(d.c).join() === sig(x.c).join());
+      if (type === 'moa') return moaFam(d, x) || nz(d.c) === nz(x.c) || ovl(sig(x.m), sig(d.m)).length >= 3 || (sig(d.c).length > 0 && sig(d.c).join() === sig(x.c).join());
       if (type === 'gen') { const A = nz(d.g).split(' ').filter(w => w.length > 4), W = nz(x.g).split(' ').filter(w => w.length > 4); return ovl(A, W).length > 0; }
       if (type === 'brand') return nz(d.b).split(' ').indexOf(nz(text)) >= 0 || nz(d.b).indexOf(nz(text)) >= 0;
       return false;
@@ -2006,6 +2009,8 @@ export function init() {
     const flipOf = (p) => { for (const f of FLIPS) if (f[0].test(p)) return f[1]; return ''; };
     // generic effects (sedation, low BP, GI upset, boxed warnings...) can be true of many drugs, so they are never used as wrong options
     const GENPT = /sedat|drows|dizz|orthostat|hypotens|hypertens|nausea|vomit|diarr|headache|constipat|\bgi\b|gastro|fatigue|weight|tachy|brady|side effect|adverse|most common|lowest effective|abrupt|full course|with food|empty stomach|\bsun|alcohol|pregnan|dry mouth|rash|bleed|hypoglyc|hyperglyc|blood sugar|blood pressure|heart rate|suicid|boxed|mortality|renal|kidney|liver|hepat|angioedema|cough|edema|sexual|mood|confus|tremor|insomnia|anxiety|palpitat|\bpain|allerg|skin|eye|vision|infection|fever|dose|dosing|monitor|toxicity|dependence|withdraw|brand|apply|clean|area|layer|amount|improv|days|wash|hands|store|keep|refrigerat|as needed|daily|weekly|twice|once|before|after|minutes|hours|meal|breakfast|first line|second line|alternative|preferred|not for|avoid use|same time|every day|everyday|adherence|absorption|dietary|diet|interaction|onset|effect|water|glass|crush|chew|swallow|hypersensitiv|hydrat|report any|\.\.\./i;
+    // a wrong option that names the same medical term as a real point (for example hyperkalemia) reads as a duplicate, so it is never used
+    const longW = (t) => String(t).toLowerCase().match(/[a-z]{8,}/g) || [], longShare = (a, b) => { const B = longW(b); return longW(a).some(w => B.indexOf(w) >= 0); };
     const cnSim = (a, b) => { const A = sig(a), B = sig(b); if (!A.length || !B.length) return nz(a) === nz(b); const i = ovl(A, B).length; return i >= 2 || i / Math.min(A.length, B.length) >= 0.5; };
     ALLD.forEach(d => {
       const p3 = !!d.p3, p1 = !!d.p1, CAT = p1 ? 'TP1' : p3 ? 'TP3' : 'TOP', wk = wkOfN(d.w), r = rngOf('top' + d.id), label = p1 ? 'P1 · ' + wk.d + ' · ' + wk.topic : p3 ? 'P3 · ' + wk.d + ' · ' + wk.topic : 'Week ' + wk.n + (wk.t === 'PHAR 444' ? ' (spring)' : '') + ' · ' + wk.d;
@@ -2013,7 +2018,7 @@ export function init() {
         if (!w) return;
         TOPQ.push({ wt: (type === 'brand' || type === 'gen') ? 'bg' : type, c: CAT, d: diff, q: q, a: a, w: w, e: ref(d), t: label, from: wk.from, wk: d.w, ref: d.id, rows: rowsOf(d), k: hash(CAT + '|' + d.id + '|' + type) });
       };
-      const uniqB = brandList(d.b).slice().reverse().find(b0 => !ALLD.some(x => baseId(x) !== baseId(d) && brandList(x.b).some(y => nz(y) === nz(b0))));
+      const uniqB = brandList(d.b).find(b0 => !ALLD.some(x => baseId(x) !== baseId(d) && brandList(x.b).some(y => nz(y) === nz(b0))));
       const brand = uniqB || '';
       if (brand && nz(brand) !== nz(d.g)) {
         mk('brand', 1, 'Which is a brand name for ' + d.g + '?', brand, wrongs(d, x => brandPick(x), r, (t) => nz(d.b).indexOf(nz(t)) >= 0, 'brand'));
@@ -2042,7 +2047,7 @@ export function init() {
           if (ovl(sig(x.i.join(' ')), sig(d.i.join(' '))).length || classClash(d, x)) return;
           shuf(x.cl || [], r).forEach(p => {
             if (bad.length >= nW) return; const t = p.length > 110 ? '' : p;
-            if ((cpt[nz(p)] || 0) > 3 || t.length < 12 || GENPT.test(t) || nz(t).indexOf(own) >= 0 || pts.some(o => cnSim(t, o))) return;
+            if ((cpt[nz(p)] || 0) > 3 || t.length < 12 || GENPT.test(t) || nz(t).indexOf(own) >= 0 || pts.some(o => cnSim(t, o) || longShare(t, o))) return;
             addW(t);
           });
         });

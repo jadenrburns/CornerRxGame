@@ -532,6 +532,7 @@ const World = (function () {
   // phone never puts a tower in front of the counter. Fog in the background color fades the far edge (bdTheme, bdFog).
   // Nothing here casts shadows or is clickable; without the pack data only the ground is drawn.
   const BD_WALK0 = 9.6, BD_WALK1 = 13.2, BD_SIDE = 13.7; // ramp from the porch edge down to the front sidewalk, and the sidewalk's middle line
+  const BD_X = -2; // the whole town sits 2 m left of the shop's lot grid, so the pharmacy stands against the right sidewalk and the counseling room (left) stays on the lawn
   const BD_Y = -0.5, BD_P = 38, BD_N = 2, BD_EXT = BD_P * BD_N + BD_P / 2, BD_PARK = [[0, -1]];
   let bdG = null, bdGround = null, bdTown = null, bdBld = [], bdTexMode = '';
   const bdIsPark = (i, j) => BD_PARK.some(p => p[0] === i && p[1] === j);
@@ -583,11 +584,11 @@ const World = (function () {
       geo.attributes.color.needsUpdate = true; m.geometry = geo; });
   }
   function buildBackdrop() {
-    bdG = new T.Group(); bdG.userData.backdrop = true; scene.add(bdG);
+    bdG = new T.Group(); bdG.userData.backdrop = true; bdG.position.x = BD_X; scene.add(bdG);
     bdGround = new T.Mesh(new T.CircleGeometry(360, 48), new T.MeshLambertMaterial({ color: 0x9DBF86 })); bdGround.rotation.x = -PI / 2; bdGround.position.y = BD_Y - 0.03; bdGround.receiveShadow = true; bdG.add(bdGround);
     const E = BD_EXT + 6; bdTown = new T.Mesh(new T.PlaneGeometry(E * 2, E * 2), new T.MeshLambertMaterial({ map: bdTex('day') })); bdTown.rotation.x = -PI / 2; bdTown.position.y = BD_Y - 0.01; bdTown.receiveShadow = true; bdG.add(bdTown); bdTexMode = 'day';
     { const L = BD_WALK1 - BD_WALK0, rp = new T.Mesh(new T.BoxGeometry(3.2, 0.3, Math.hypot(L, 0.5)), new T.MeshLambertMaterial({ color: 0xC9C2B4 })); // a gentle ramp from the porch down to the sidewalk
-      rp.position.set(EX, -0.25 - 0.15, (BD_WALK0 + BD_WALK1) / 2); rp.rotation.x = Math.atan2(0.5, L); rp.receiveShadow = true; bdG.add(rp); }
+      rp.position.set(EX - BD_X, -0.25 - 0.15, (BD_WALK0 + BD_WALK1) / 2); rp.rotation.x = Math.atan2(0.5, L); rp.receiveShadow = true; bdG.add(rp); }
     if (typeof propHas !== 'function' || !propHas('bgbld_01')) return;
     let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const mats = {}, tintM = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ vertexColors: true, color: new T.Color(c), side: T.DoubleSide }));
@@ -682,7 +683,7 @@ const World = (function () {
       const fx = Math.sin(c.h), fz = Math.cos(c.h);
       if (c.free > 0) c.free -= dt;
       cars.forEach(o => { if (o === c || c.free > 0) return; const dx = o.g.position.x - g.position.x, dz = o.g.position.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 10 && side < 1.6) want = Math.min(want, Math.max(0, (ahead - 6.5) * 1.5)); });
-      if (!(c.free > 0)) peds.concat(queue, leaving).forEach(o => { const q = o.g.position, dx = q.x - g.position.x, dz = q.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 7 && side < 1.8) want = 0; });
+      if (!(c.free > 0)) peds.concat(queue, leaving).forEach(o => { const q = o.g.position, qx = q.x - (o.g.parent === bdG ? 0 : BD_X), dx = qx - g.position.x, dz = q.z - g.position.z, ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); if (ahead > 0 && ahead < 7 && side < 1.8) want = 0; });
       if (c.v < 0.15 && want < 0.5) { c.stk = (c.stk || 0) + dt; if (c.stk > 3) { c.free = 3; c.stk = 0; } } else c.stk = 0;
       if (c.free > 0) want = Math.max(want, c.vmax * 0.5);
       c.v += Math.max(-8 * dt, Math.min(3 * dt, want - c.v)); const step = c.v * dt;
@@ -708,8 +709,8 @@ const World = (function () {
   // hide the buildings that stand between the camera and the shop (only matters when zoomed out or tilted low)
   function bdOcclude() {
     if (!bdBld.length || !camera) return; const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y, dx = TX - cx, dz = TZ - cz, L2 = dx * dx + dz * dz || 1;
-    bdBld.forEach(b => { const t = clamp(((b.x - cx) * dx + (b.z - cz) * dz) / L2, 0, 1), px = cx + dx * t, pz = cz + dz * t, d = Math.hypot(b.x - px, b.z - pz), ly = cy + (TY - cy) * t;
-      b.m.visible = !(t > 0 && t < 1 && d < b.r + 2 && ly < b.h + 1); });
+    bdBld.forEach(b0 => { const b = { m: b0.m, x: b0.x + (b0.m.parent === bdG ? BD_X : 0), z: b0.z, r: b0.r, h: b0.h }; if (Math.hypot(b.x - cx, b.z - cz) < b.r + 4 && cy < b.h + 2) { b0.m.visible = false; return; } const t = clamp(((b.x - cx) * dx + (b.z - cz) * dz) / L2, 0, 1), px = cx + dx * t, pz = cz + dz * t, d = Math.hypot(b.x - px, b.z - pz), ly = cy + (TY - cy) * t;
+      b0.m.visible = !(t > 0 && t < 1 && d < b.r + 2 && ly < b.h + 1); });
   }
   function buildStatic() {
     const g = new T.Group(); scene.add(g);
@@ -760,8 +761,8 @@ const World = (function () {
     bx(g, 2.7, 0.12, 0.7, '#8A5A3B', 7.15, 0.36, 6.25); bx(g, 2.55, 0.1, 0.58, '#0E9A8E', 7.15, 0.43, 6.25); bx(g, 2.7, 0.8, 0.12, '#8A5A3B', 7.15, 0.83, 6.62);
     [6.0, 8.3].forEach(x => bx(g, 0.1, 0.3, 0.6, '#6D4630', x, 0.15, 6.25));
     // scenery: pack trees and bushes outside, pack clouds in the sky (hand-built cones and balls without the pack data)
-    const TREES = [[-11, -10.3, 'tree_pine_01', 7.5], [11.2, -10.4, 'tree_01', 6.2], [-8.4, 10.3, 'tree_02', 5.4], [-11.2, -6.2, 'tree_pine_02', 6.8], [-11.3, -3.2, 'bush_01', 1.3], [11.3, 0.8, 'shrub_01', 1.1], [7.8, 11.4, 'bush_01', 1.0], [-3.5, 11.2, 'bush_01', 1.1]]; // all on the lot's lawn (inside the sidewalk at 12.4, clear of the walls and the front walk)
-    if (propG([['tree_01', 1]])) TREES.forEach((t, i) => { const m = propG([[t[2], t[3]]]); m.position.set(t[0], BD_Y, t[1]); m.rotation.y = i * 1.3; g.add(m); if (t[3] > 2) bdBld.push({ m, x: t[0], z: t[1], r: 2.2, h: t[3] + BD_Y }); }); // tall ones hide when they stand between the camera and the shop
+    const TREES = [[-11, -10.3, 'tree_pine_01', 7.5], [11.2, -10.4, 'tree_01', 6.2], [-8.4, 10.3, 'tree_02', 5.4], [-11.2, -6.2, 'tree_pine_02', 6.8], [-11.3, -3.2, 'bush_01', 1.3], [7.8, 11.4, 'bush_01', 1.0], [-3.5, 11.2, 'bush_01', 1.1]]; // all on the lot's lawn (inside the sidewalk at 12.4, clear of the walls and the front walk)
+    if (propG([['tree_01', 1]])) TREES.forEach((t, i) => { t[0] += BD_X; const m = propG([[t[2], t[3]]]); m.position.set(t[0], BD_Y, t[1]); m.rotation.y = i * 1.3; g.add(m); if (t[3] > 2) bdBld.push({ m, x: t[0], z: t[1], r: 2.2, h: t[3] + BD_Y }); }); // tall ones hide when they stand between the camera and the shop
     else [[-12.5, -2, 1.1], [13, -4, 1.4], [-12, 7, 0.9], [13.5, 6, 1]].forEach(p => {
       cy(g, 0.25 * p[2], 0.3 * p[2], 1.2 * p[2], 5, '#6C4C3A', p[0], 0.6 * p[2], p[1]);
       add(g, new T.ConeGeometry(1.2 * p[2], 2.4 * p[2], 5), '#3E9E6A', p[0], 2.2 * p[2], p[1]);
@@ -1082,7 +1083,7 @@ const World = (function () {
     if (!api.ok) return { seed: Math.floor(Math.random() * 100000), karen: false, sweaty: false };
     if (!queue.length) { for (let i = 0; i < 3; i++) queue.push(spawnCustomer(true, i)); }
     else {
-      const c = queue.shift(); c.wp = EXIT.map(e => new T.Vector3(e[0], 0, e[1])).concat(streetExit()); c.leaveFrom = c.g.position.clone();
+      const c = queue.shift(); if (c.him) c.ghost = true; c.wp = c.him ? [new T.Vector3(EX, 0, 6.2)].concat(streetExit()) : EXIT.map(e => new T.Vector3(e[0], 0, e[1])).concat(streetExit()); c.leaveFrom = c.g.position.clone();
       if (c.gone) custGroup.remove(c.g); else { if (c.mood === 'happy') c.hop = 0.6; leaving.push(c); }
       if (!queue.length) queue.push(spawnCustomer(false, 0));
       assignSlots();
@@ -1219,8 +1220,8 @@ const World = (function () {
     let said = false;
     [a, b].forEach(o => {
       if (o.bumpCd > 0 || o.noFx) return;
-      o.bumpCd = 1.6; o.dodge = 1.8; o.stall = Math.max(o.stall || 0, 0.45);
-      if (!o.fx) { const u = o.g.userData; if (u.sy) { const other = o === a ? b : a, dx = other.g.position.x - o.g.position.x, dz = other.g.position.z - o.g.position.z, fx = Math.sin(o.g.rotation.y), fz = Math.cos(o.g.rotation.y), dl = Math.hypot(dx, dz) || 1, fr = (dx * fx + dz * fz) / dl, sd = (dx * fz - dz * fx) / dl; if (!u.shot && !u.sitReq) { u.shot = { name: fr > 0.45 ? 'Bump_Front' : sd > 0 ? 'Bump_L' : 'Bump_R', t: 0 }; o.stall = Math.max(o.stall || 0, 0.9); } } else o.fx = { type: 'bump', t: 0, dur: 0.5 }; }
+      o.bumpCd = 2.4; o.dodge = 3.2; o.stall = Math.max(o.stall || 0, 0.2);
+      if (!o.fx) { const u = o.g.userData; if (u.sy) { const other = o === a ? b : a, dx = other.g.position.x - o.g.position.x, dz = other.g.position.z - o.g.position.z, fx = Math.sin(o.g.rotation.y), fz = Math.cos(o.g.rotation.y), dl = Math.hypot(dx, dz) || 1, fr = (dx * fx + dz * fz) / dl, sd = (dx * fz - dz * fx) / dl; if (!u.shot && !u.sitReq) { u.shot = { name: fr > 0.45 ? 'Bump_Front' : sd > 0 ? 'Bump_L' : 'Bump_R', t: 0 }; o.stall = Math.max(o.stall || 0, 0.45); } } else o.fx = { type: 'bump', t: 0, dur: 0.5 }; }
       if (!said && says.length < 2 && time - lastBumpSay > 7 && Math.random() < 0.1) { said = true; lastBumpSay = time; say(o, BUMP_SAY[Math.floor(Math.random() * BUMP_SAY.length)]); }
     });
   }
@@ -1490,7 +1491,7 @@ const World = (function () {
     if (!u.mv && u.spd > 0.3) u.mv = true; else if (u.mv && u.spd < 0.1) u.mv = false;
     const moving = !!u.mv;
     if (bones && !P.noClip) {
-      if (!syClips) { syClips = {}; ['Walk', 'Idle', 'Wave', 'Sit_Down', 'Sit_Idle', 'Stand_Up', 'Bump_Front', 'Bump_L', 'Bump_R', 'Angry', 'Cough', 'Energy', 'Hop', 'Sad', 'Smile', 'Tired', 'Think', 'Aha', 'Impatient_Tap', 'Scoff', 'Neck_Scratch', 'Dramatic_Faint', 'Celebrate'].forEach(n => { syClips[n] = crWalk(T, n); }); }
+      if (!syClips) { syClips = {}; ['Walk', 'Idle', 'Wave', 'Sit_Down', 'Sit_Idle', 'Stand_Up', 'Bump_Front', 'Bump_L', 'Bump_R', 'Angry', 'Cough', 'Energy', 'Hop', 'Sad', 'Smile', 'Tired', 'Think', 'Aha', 'Impatient_Tap', 'Scoff', 'Neck_Scratch', 'Dramatic_Faint', 'Celebrate'].forEach(n => { syClips[n] = crWalk(T, n); }); ['Hero_Fly', 'Hero_Land', 'Hero_Rise', 'Hero_Pose'].forEach(n => { try { syClips[n] = crWalk(T, n); } catch (e) { } }); }
       // play a clip; when the clip changes, blend from the last pose over 0.2 s so there is no pop
       const play = (n, t) => {
         if (u.cn !== n) { u.bd = n === 'Aha' || n === 'Scoff' ? 0.25 : (SY_LOOPIDLE[n] || SY_LOOPIDLE[u.cn]) ? 0.45 : 0.2; u.snap = bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() })); u.cn = n; u.fk = u.cn0 === undefined ? 1 : 0; u.cn0 = 1; }
@@ -1499,6 +1500,8 @@ const World = (function () {
       };
       const once = (n, t) => { const c = syClips[n]; play(n, Math.min(t, c.dur * 0.9999)); return t >= c.dur; };
       if (u.wc) { u.shot = null; u.ss = (u.ss || 0) + dt; play('Sit_Idle', u.ss); const d = u.spd * dt; if (d > 0) u.wheels.forEach(wh => { wh[0].rotation.x += d / wh[1]; }); return; } // wheelchair: always seated, no reaction clips that stand up
+      // Andy's superhero moves (heroTick): u.hc = { name, t, loop, rev } plays a Hero_ clip; rev plays it backwards that many times faster
+      if (u.hc && syClips[u.hc.name]) { const h = u.hc, c = syClips[h.name]; h.t += dt; play(h.name, h.rev ? Math.max(0, c.dur - h.t * h.rev) : h.loop ? h.t : Math.min(h.t, c.dur * 0.9999)); return; }
       // seat: Sit_Down, Sit_Idle and Stand_Up (the seat top is 0.40 m behind the root, see seatWp)
       u.sst = u.sst || 'stand';
       if (u.sitReq && u.sst === 'stand' && !u.shot) { u.sst = 'down'; u.ss = 0; }
@@ -3550,6 +3553,16 @@ const World = (function () {
   }
 
   /* ---- 4. the superhero smash ---- */
+  // where Andy's pelvis sits (relative to his group at the origin) at time t of a Hero_ clip; the bones are put back afterwards
+  const heroOffC = {}, heroTmp = {};
+  function heroOff(g, name, t) {
+    const key = name + t; if (heroOffC[key]) return heroOffC[key].clone();
+    const sy = g.userData.sy, bones = sy.userData.bones, hi = SYNTY.names.indexOf('Hips'), sp = g.position.clone(), sr = [g.rotation.x, g.rotation.y, g.rotation.z], sc = [g.scale.x, g.scale.y, g.scale.z], py = sy.position.y, snap = bones.map(b => ({ q: b.quaternion.clone(), p: b.position.clone() }));
+    g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); sy.position.y = 0; syClips[name](sy, t); g.updateMatrixWorld(true);
+    const v = new T.Vector3(); bones[hi].getWorldPosition(v); g.worldToLocal(v);
+    bones.forEach((b, i) => { b.quaternion.copy(snap[i].q); b.position.copy(snap[i].p); }); if (sy.userData.syncAnchors) sy.userData.syncAnchors();
+    g.position.copy(sp); g.rotation.set(sr[0], sr[1], sr[2]); g.scale.set(sc[0], sc[1], sc[2]); sy.position.y = py; g.updateMatrixWorld(true); heroOffC[key] = v.clone(); return v;
+  }
   function startDive(from) {
     if (!api.ok || !custGroup || himH) return false;
     const g = himFig({ tag: { himH: true } });
@@ -3557,6 +3570,16 @@ const World = (function () {
     const to = new T.Vector3(2.5, 0, 2.3);
     g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
     himH = { g: g, r: 0.75, wp: [], pusher: true, noFx: true, state: 'dive', t: 0, from: from.clone(), to: to, leave: false, spark: 0 };
+    if (g.userData.lanky && syClips && syClips.Hero_Land) try {
+      // superhero dive: Hero_Fly head first along the line, then Hero_Land (starts in the same pose) lands him exactly on `to`
+      const h = himH, a0 = heroOff(g, 'Hero_Land', 0), f0 = heroOff(g, 'Hero_Fly', 0), head = Math.atan2(to.x - from.x, to.z - from.z);
+      h.hero = true; h.hf = f0; // the clip travels from a0 to the origin; turn that line onto the heading
+      h.yaw0 = head - Math.atan2(-a0.x, -a0.z);
+      h.pe = to.clone().add(a0.clone().applyAxisAngle(new T.Vector3(0, 1, 0), h.yaw0));
+      h.yawF = Math.atan2(h.pe.x - from.x, h.pe.z - from.z);
+      const hz = Math.hypot(h.pe.x - from.x, h.pe.z - from.z) + 0.001; h.phi = Math.atan2(from.y - h.pe.y, hz);
+      g.rotation.set(0, h.yawF, 0); g.userData.hc = { name: 'Hero_Fly', t: 0, loop: true };
+    } catch (e) { himH.hero = false; g.userData.hc = null; g.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); }
     return true;
   }
   function himImpact(h) {
@@ -3587,7 +3610,25 @@ const World = (function () {
   function heroTick(dt) {
     const h = himH; if (!h) return;
     h.t += dt; const g = h.g, P = g.userData.P, p = g.position, t = h.t;
-    if (h.state === 'dive') {
+    const U = g.userData, hero = !!h.hero; if (!heroTmp.a) { heroTmp.a = new T.Vector3(); heroTmp.b = new T.Vector3(); }
+    if (hero && h.state === 'dive') {
+      const Tf = 0.85, k = Math.min(1, t / Tf), e = k * k, bl = easeIO(clamp((k - 0.5) / 0.5, 0, 1));
+      g.rotation.set((h.phi - 0.31) * (1 - bl), lerpAngle(h.yawF, h.yaw0, bl), 0);
+      heroTmp.a.set(lerp(h.from.x, h.pe.x, e), lerp(h.from.y, h.pe.y, e), lerp(h.from.z, h.pe.z, e));
+      p.copy(heroTmp.a).sub(heroTmp.b.copy(h.hf).applyEuler(g.rotation));
+      h.spark -= dt; if (h.spark <= 0) { h.spark = 0.04; burst(new T.Vector3(heroTmp.a.x, heroTmp.a.y, heroTmp.a.z), 1, 0xFFFFFF, 0.4); }
+      if (k >= 1) { h.state = 'land'; h.t = 0; g.rotation.set(0, h.yaw0, 0); p.copy(h.to); U.hc = { name: 'Hero_Land', t: 0 }; }
+    } else if (hero && h.state === 'land') {
+      // Hero_Land: touches down at 0.47 s (impact), holds the crouch, then Hero_Rise stands him up and Hero_Pose loops
+      const ct = U.hc ? U.hc.t : 0;
+      if (!h.hit && ct >= 0.47) { h.hit = true; himImpact(h); }
+      if (ct > 0.6) { g.rotation.y = lerpAngle(g.rotation.y, ct > 1.2 ? th : Math.atan2(PZ.x - p.x, PZ.z - p.z), Math.min(1, dt * 2.5)); himCam(p, true); }
+      if (ct >= 1.73) { h.state = 'rise'; U.hc = { name: 'Hero_Rise', t: 0 }; }
+    } else if (hero && h.state === 'rise') {
+      const ct = U.hc ? U.hc.t : 0;
+      g.rotation.y = lerpAngle(g.rotation.y, th, Math.min(1, dt * 3)); himCam(p, true);
+      if (ct >= 1.35) { h.state = 'ask'; h.t = 0; say(h, 'Quick question!'); if (B.onHimLand && B.onHimLand() === false) h.leave = true; }
+    } else if (h.state === 'dive') {
       const D = 1.0, k = Math.min(1, t / D), e = k * k, to = h.to;
       p.set(lerp(h.from.x, to.x, k), lerp(h.from.y, 0, e), lerp(h.from.z, to.z, k));
       const dy = h.from.y * (2 * k) / 1, hv = Math.hypot(to.x - h.from.x, to.z - h.from.z) + 0.001;
@@ -3604,7 +3645,8 @@ const World = (function () {
       }
     } else if (h.state === 'ask' || h.state === 'wait2') {
       g.rotation.y = lerpAngle(g.rotation.y, th, Math.min(1, dt * 4)); himCam(p, true);
-      himStand(h, 1); p.y = Math.abs(Math.sin(t * 3)) * 0.04; P.arms[1].rotation.x = -0.3 + Math.sin(t * 2) * 0.1;
+      if (hero) { p.y = 0; if (!U.hc || (U.hc.name === 'Hero_Rise' && U.hc.t >= 2.0667)) U.hc = { name: 'Hero_Pose', t: 0, loop: true }; }
+      else { himStand(h, 1); p.y = Math.abs(Math.sin(t * 3)) * 0.04; P.arms[1].rotation.x = -0.3 + Math.sin(t * 2) * 0.1; }
       if (h.state === 'ask' && h.leave) { h.state = 'wait2'; }
       if (h.state === 'wait2' && h.leave) startTakeoff(h);
     } else if (h.state === 'bless') {
@@ -3620,11 +3662,18 @@ const World = (function () {
       if (t > 1.8) { P.head.rotation.y = 0; h.state = 'wait2'; h.t = 0; }
     } else if (h.state === 'crouch') {
       himCam(p, false);
-      himStand(h, 1 - easeIO(clamp(t / 0.45, 0, 1)) * 0.75);
-      if (t > 0.5) { h.state = 'off'; h.t = 0; h.fp = p.clone(); h.fq = new T.Vector3(p.x + 15, 17, p.z - 9); burst(new T.Vector3(p.x, 0.3, p.z), 10, 0xFFFFFF, 1.2); shake = 0.4; P.up.rotation.x = 0; p.y = 0; }
+      if (hero) {
+        // Hero_Rise backwards at 3.5x is a quick crouch; he turns toward his flight line while he gets low
+        if (!U.hc || U.hc.name !== 'Hero_Rise' || !U.hc.rev) { U.hc = { name: 'Hero_Rise', t: 0, rev: 3.5 }; h.yaw1 = Math.atan2(15, -9); }
+        if (t > 0.12) g.rotation.y = lerpAngle(g.rotation.y, h.yaw1, Math.min(1, dt * 7));
+      } else himStand(h, 1 - easeIO(clamp(t / 0.45, 0, 1)) * 0.75);
+      if (t > (hero ? 0.6 : 0.5)) { h.state = 'off'; h.t = 0; h.fp = p.clone(); h.fq = new T.Vector3(p.x + 15, 17, p.z - 9); burst(new T.Vector3(p.x, 0.3, p.z), 10, 0xFFFFFF, 1.2); shake = 0.4; P.up.rotation.x = 0; p.y = 0; if (hero) { U.hc = { name: 'Hero_Fly', t: 0, loop: true }; h.f0 = heroOff(g, 'Hero_Fly', 0); h.fp.y += 0.55; h.fq.y += 0.55; h.phiU = Math.atan2(h.fq.y - h.fp.y, Math.hypot(h.fq.x - h.fp.x, h.fq.z - h.fp.z)); h.yawU = Math.atan2(h.fq.x - h.fp.x, h.fq.z - h.fp.z); } }
     } else if (h.state === 'off') {
       const k = Math.min(1, t / 1.9), e = k * k;
-      himFly(h, e); h.spark -= dt; if (h.spark <= 0) { h.spark = 0.04; burst(new T.Vector3(p.x, p.y + 1, p.z), 1, HIM_GOLD, 0.4); }
+      if (hero) {
+        g.rotation.set(-(h.phiU + 0.31) * easeIO(clamp(t / 0.35, 0, 1)), h.yawU, 0);
+        heroTmp.a.set(lerp(h.fp.x, h.fq.x, e), lerp(h.fp.y, h.fq.y, e), lerp(h.fp.z, h.fq.z, e)); p.copy(heroTmp.a).sub(heroTmp.b.copy(h.f0).applyEuler(g.rotation));
+      } else himFly(h, e); h.spark -= dt; if (h.spark <= 0) { h.spark = 0.04; burst(new T.Vector3(p.x, p.y + 1, p.z), 1, HIM_GOLD, 0.4); }
       if (k >= 1) { custGroup.remove(g); himH = null; himCam(p, false); if (B.onHimGone) B.onHimGone(); }
     }
   }
@@ -3633,8 +3682,8 @@ const World = (function () {
   api.himReact = function (ok) {
     const h = himH; if (!h || h.state !== 'ask') return;
     h.t = 0;
-    if (!ok) { h.state = 'shrug'; say(h, 'Hmm...'); return; }
-    h.state = 'bless';
+    if (!ok) { h.state = 'shrug'; if (h.hero) h.g.userData.hc = null; say(h, 'Hmm...'); return; }
+    h.state = 'bless'; if (h.hero) h.g.userData.hc = null;
     const p = h.g.position;
     h.beam = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 34, 20, 1, true), glowM(HIM_GOLD, 0)); h.beam.position.set(p.x, 17, p.z); scene.add(h.beam);
     h.ring = new T.Mesh(new T.RingGeometry(0.6, 3.2, 28), glowM(HIM_GOLD, 0)); h.ring.rotation.x = -PI / 2; h.ring.position.set(p.x, 0.1, p.z); scene.add(h.ring);
@@ -4165,7 +4214,7 @@ const World = (function () {
   }
   function blobTick() {
     if (!blobG) blobInit(); blobStamp++;
-    const put = (o, y, yaw) => { const b = blobs.get(o), v = visChain(o) && o.parent !== null; b.m.visible = v; if (!v) return; const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0); b.m.position.set(o.position.x + b.ox * c + b.oz * s, y, o.position.z - b.ox * s + b.oz * c); b.m.rotation.y = yaw || 0; b.m.scale.set(b.rx * 2, 1, b.rz * 2); };
+    const put = (o, y, yaw) => { const b = blobs.get(o), v = visChain(o) && o.parent !== null; b.m.visible = v; if (!v) return; const c = Math.cos(yaw || 0), s = Math.sin(yaw || 0); b.m.position.set(o.position.x + (o.parent === bdG ? BD_X : 0) + b.ox * c + b.oz * s, y, o.position.z - b.ox * s + b.oz * c); b.m.rotation.y = yaw || 0; b.m.scale.set(b.rx * 2, 1, b.rz * 2); };
     const person = (o) => { if (!o.userData || !o.userData.P) return; const r = o.userData.blobR || (o.userData.pharm ? 0.5 : 0.48); blobFor(o, r, r); put(o, floorH(o.position.x, o.position.z) + 0.014, 0); };
     [custGroup, staffGroup, pharmG].forEach(G => { if (G) G.children.forEach(person); });
     peds.forEach(p => { if (p.g) { blobFor(p.g, 0.48, 0.48); put(p.g, floorH(p.g.position.x, p.g.position.z) + 0.014, 0); } });
