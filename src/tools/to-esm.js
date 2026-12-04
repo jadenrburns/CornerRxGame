@@ -3,7 +3,7 @@
 const NM = process.env.NM || '/opt/npm-tools/node_modules';
 const acorn = require(NM + '/acorn'), walk = require(NM + '/acorn-walk'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'esm');
-const files = 'net bank pt3 pt3b pt3c pt3d pt4 pt4q pt4s bio1 bio4x bio4p cycle mol mc3 mc3x micdata th3 th3c ger th553 him lab kin eqdata ind drugs shop gear blpharm syhairdata syhair crdata gendata propdata props crglb syheavy synty deck crowd labposter chalkimg world'.split(' ');
+const files = 'net bank pt3 pt3b pt3c pt3d pt4 pt4q pt4s bio1 bio4x bio4p cycle mol mc3 mc3x micdata th3 th3c ger th553 him lab exgraphs kin eqdata ind drugs shop gear blpharm syhairdata syhair crdata gendata propdata props crglb syheavy synty deck crowd labposter chalkimg world'.split(' ');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 function topDecls(ast) {

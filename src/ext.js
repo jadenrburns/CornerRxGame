@@ -847,7 +847,8 @@
         ${st.miss >= 2 ? '<button type="button" class="mini" data-act="xp-show">Show me this answer (counts as a miss)</button>' : ''}
         <p class="xpleft">${n - st.i - 1 ? (n - st.i - 1) + ' more part' + (n - st.i - 1 > 1 ? 's' : '') + ' after this one. Finished parts fold up and keep their answers.' : 'Last part.'}</p></div>`;
     }
-    return `<div class="xpbox">${done}${cu}</div>`;
+    const fig = x.img ? `<figure class="xpfig ${st.big ? 'big' : ''}"><button type="button" class="xpzoom" data-act="xp-zoom" aria-label="Enlarge or shrink the graph"><img src="${x.img}" alt="Concentration versus time graph from the exam"></button><figcaption>Graph from the exam. Tap it to ${st.big ? 'shrink' : 'enlarge'}.</figcaption></figure>` : '';
+    return `<div class="xpbox">${fig}${done}${cu}</div>`;
   }
   function xpNums(s) { return String(s || '').replace(/,/g, '').match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []; }
   function xpAdvance(rev) {
@@ -898,9 +899,9 @@
     if (!cur || !cur.lab) return '';
     const btn = (v, t) => `<button type="button" class="lbtn" data-act="lab-ins" data-v="${esc(v)}">${t}</button>`;
     const kc = (k, t) => `<button type="button" class="chip" data-act="labk" data-v="${k}" aria-pressed="${labKindOn(k)}">${t}</button>`;
-    return `<div class="labpick"><b>Math to practice</b><div class="chips">${kc('comp', 'Compounding')}${kc('pk', 'Kinetics')}${kc('exam', 'PK exam problems')}</div></div>` + `<div class="eqrow"><button type="button" class="lbtn eqbtn" data-act="eq-toggle" aria-pressed="${EQ.open}">&#128196; Equation sheet <small>(Exams 1 to 3)</small></button></div>` + `<details class="labtools" ${LABCALC.open ? 'open' : ''}><summary>Bench calculator &amp; scratchpad <small>no timer, take your time</small></summary>
-      <div class="labcalc"><div class="lrow"><input id="labexpr" class="field" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 100*e^(-0.1*8)" aria-label="Calculator expression" value="${esc(LABCALC.expr)}"><output id="labout" class="lout" aria-live="polite">${esc(labResult())}</output></div>
-        <div class="lkeys">${btn('ln(', 'ln')}${btn('log(', 'log')}${btn('exp(', 'e^x')}${btn('sqrt(', '√')}${btn('^', 'x^y')}${btn('(', '(')}${btn(')', ')')}${btn('/', '÷')}${btn('*', '×')}${btn('ans', 'ans')}${btn('0.693', '0.693')}<button type="button" class="lbtn" data-act="lab-ans">= store</button><button type="button" class="lbtn" data-act="lab-clr">clear</button></div>
+    return `<div class="labpick"><b>Math to practice</b><div class="chips">${kc('comp', 'Compounding')}${kc('pk', 'Kinetics')}${kc('exam', 'PK exam problems')}</div></div>` + `<div class="eqrow"><button type="button" class="lbtn eqbtn" data-act="eq-toggle" aria-pressed="${EQ.open}">&#128196; Equation sheet <small>(Exams 1 to 3)</small></button></div>` + `<details class="labtools" ${LABCALC.open || cur.q.xp ? 'open' : ''}><summary>${cur.q.xp ? 'Scratchpad' : 'Bench calculator &amp; scratchpad'} <small>no timer, take your time</small></summary>
+      <div class="labcalc"><div class="lrow" ${cur.q.xp ? 'hidden' : ''}><input id="labexpr" class="field" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 100*e^(-0.1*8)" aria-label="Calculator expression" value="${esc(LABCALC.expr)}"><output id="labout" class="lout" aria-live="polite">${esc(labResult())}</output></div>
+        <div class="lkeys" ${cur.q.xp ? 'hidden' : ''}>${btn('ln(', 'ln')}${btn('log(', 'log')}${btn('exp(', 'e^x')}${btn('sqrt(', '√')}${btn('^', 'x^y')}${btn('(', '(')}${btn(')', ')')}${btn('/', '÷')}${btn('*', '×')}${btn('ans', 'ans')}${btn('0.693', '0.693')}<button type="button" class="lbtn" data-act="lab-ans">= store</button><button type="button" class="lbtn" data-act="lab-clr">clear</button></div>
         <textarea id="labnotes" class="field" rows="3" placeholder="Scratchpad: write your set-up here (not graded)." aria-label="Scratchpad">${esc(LABCALC.notes)}</textarea></div></details>`;
   }
   function labTick() { const o = $('#labout'); if (o) o.textContent = labResult(); }

@@ -198,7 +198,7 @@ const EXSTEM = {
   'Exam 2 (2026), question 3': E2_VAN, 'Exam 2 (2026), question 5': E2_HX, 'Exam 2 (2026), question 8': E2_RX,
   'Exam 3 (2026), question 5': E3_MT, 'Exam 3 (2026), question 9': E3_TH,
   'Exam 1 (2026), question 6': 'Propranolol and tacrolimus in healthy 70 kg subjects. Hepatic blood flow is 1.5 L/min.',
-  'Exam 2 (2026), question 6': 'Fluconazole 400 mg IV every 24 h (fe = 0.8). Use the plasma concentration graph from the exam.'
+  'Exam 2 (2026), question 6': 'Fluconazole 400 mg IV every 24 h (fe = 0.8). The graph shows its concentration versus time.'
 };
 function exParse(a) {
   const m = /^(-?\d*\.?\d+(?:e-?\d+)?)(?: to (-?\d*\.?\d+(?:e-?\d+)?))?\s*(.*)$/.exec(String(a));
@@ -209,12 +209,163 @@ function exLabel(ask) {
   const q = sents.find(x => /\?$/.test(x)) || sents[0] || ask;
   return q.length > 78 ? q.slice(0, 75) + '...' : q;
 }
+/* The real exam questions never print the equation, so strip formula hints from the ask text (data in brackets, like k = 0.0231 per h, stays). */
+const EXFIX = [
+  ['Distribution is fast. After how many hours has distribution equilibrium been reached? Use 4 to 6 half-lives of the fast phase (alpha = 1.9 per hour).', 'Distribution is fast (alpha = 1.9 per hour). After how many hours has distribution equilibrium been reached?'],
+  ['After how many hours will the drug be completely eliminated? Use 4 to 6 half-lives of the terminal phase (beta = 0.057 per hour).', 'The terminal rate constant is beta = 0.057 per hour. After how many hours will the drug be completely eliminated?'],
+  ['For how long should you take plasma samples to capture the whole concentration-time profile? Use 4 to 6 half-lives (t1/2 = 3.6 h).', 'The half-life is 3.6 h. For how long should you take plasma samples to capture the whole concentration-time profile?'],
+  ['(V(beta) = D / (AUC x beta); AUC = 7.39 mg*h/L)', '(AUC = 7.39 mg*h/L)'],
+  ['(CL = D / AUC; AUC = 7.39 mg*h/L)', '(AUC = 7.39 mg*h/L)'],
+  ['(AUC = D / CL, CL = 0.7 L/min)', '(CL = 0.7 L/min)'],
+  ['(k = 0.0496 per h; use 4 to 6 half-lives)', '(k = 0.0496 per h)'],
+  ['The accumulation ratio for 200 mg every 24 h is 1 / (1 - e^(-0.0231 x 24)). What loading dose in mg is given (LD = D x accumulation ratio)?', 'The regimen is 200 mg every 24 h (k = 0.0231 per h). What loading dose in mg is appropriate?'],
+  [' (Compare it with the total clearance of 113 mL/min, which equals CLR here.)', ''],
+  [' (4 to 6 half-lives)', '']
+];
+const EXFIX2 = [
+ [
+  "What is the volume of distribution in the terminal phase, V(beta), in L? (AUC = 7.39 mg*h/L)",
+  "What is the volume of distribution in the terminal phase, V(beta), in L? Use the AUC from part 2."
+ ],
+ [
+  "What is the clearance in L/h? (AUC = 7.39 mg*h/L)",
+  "What is the clearance in L/h? Use the AUC from part 2."
+ ],
+ [
+  "Distribution is fast (alpha = 1.9 per hour). After how many hours",
+  "Distribution is fast. After how many hours"
+ ],
+ [
+  "The terminal rate constant is beta = 0.057 per hour. After how many hours",
+  "After how many hours"
+ ],
+ [
+  "The elimination rate constant is 0.193 per h. Back-extrapolate to find C0, then give the volume of distribution in L.",
+  "What is the volume of distribution in L?"
+ ],
+ [
+  "With k = 0.193 per h and V = 218 L, what is the total clearance in L/h?",
+  "What is the total clearance in L/h?"
+ ],
+ [
+  "Total clearance is 0.7 L/min. What is the hepatic",
+  "What is the hepatic"
+ ],
+ [
+  "Total clearance is 0.7 L/min. What is the renal",
+  "What is the renal"
+ ],
+ [
+  "The half-life is 3.6 h. For how long",
+  "For how long"
+ ],
+ [
+  "What is the total systemic exposure (AUC) in mg*h/L? (CL = 0.7 L/min)",
+  "What is the total systemic exposure (AUC) in mg*h/L?"
+ ],
+ [
+  "The infusion rate is 75 mg/h (20 mg/kg/day x 90 kg / 24 h) and Css is 24 mg/L. What is the clearance in L/h?",
+  "What is the clearance of vancomycin in L/h?"
+ ],
+ [
+  "Clearance is 3.125 L/h and V = 63 L (0.7 x 90). What is the concentration 24 hours after the start of the infusion in mg/L?",
+  "What was the concentration 24 hours after the start of the infusion in mg/L?"
+ ],
+ [
+  "The target concentration is 18 mg/L and clearance is 3.125 L/h. To what",
+  "The target concentration is 18 mg/L. To what"
+ ],
+ [
+  "After the rate is lowered to reach 18 mg/L, how long until the new steady state? (k = 0.0496 per h)",
+  "After the rate is lowered, how long will it take to reach 18 mg/L?"
+ ],
+ [
+  "F is 0.4 and FH is 0.74. Assume FG = 1.",
+  "Assume FG = 1."
+ ],
+ [
+  "Fluconazole 400 mg IV every 24 h. From the graph: the first-dose peak is about 6 mg/L and the steady-state peak is about 18 mg/L. What is the accumulation index?",
+  "From the graph, what is the accumulation index?"
+ ],
+ [
+  "Fluconazole 400 mg IV every 24 h. From the graph: at steady state the peak is about 18 mg/L and the trough is about 12 mg/L. What is the fluctuation ratio?",
+  "From the graph, what is the fluctuation ratio?"
+ ],
+ [
+  "Fluconazole 400 mg IV every 24 h. The accumulation index is 3. What is an appropriate loading dose in mg?",
+  "Based on the graph, what would be an appropriate loading dose in mg?"
+ ],
+ [
+  "The elimination rate constant is 0.0231 per h. What dosing interval",
+  "What dosing interval"
+ ],
+ [
+  "You choose tau = 24 h (k = 0.0231 per h). What dose",
+  "You choose tau = 24 h. What dose"
+ ],
+ [
+  "The regimen is 200 mg every 24 h (k = 0.0231 per h). What is the steady-state Cmax",
+  "The regimen is 200 mg every 24 h. What is the steady-state Cmax"
+ ],
+ [
+  "The steady-state Cmax with 200 mg every 24 h is 5.4 mg/L (k = 0.0231 per h). What is the steady-state Cmin in mg/L?",
+  "What is the steady-state Cmin in mg/L on 200 mg every 24 h?"
+ ],
+ [
+  "The regimen is 200 mg every 24 h (k = 0.0231 per h). What loading dose in mg is appropriate?",
+  "What loading dose in mg is appropriate for 200 mg every 24 h?"
+ ],
+ [
+  " Add MAA, N-desmethyl-MAA, acetyl-MAA and OH-MAA, then divide by the dose.",
+  ""
+ ],
+ [
+  "The metamizole clearance is 1.05 L/min and fm(MAA) is 0.86. What is",
+  "What is"
+ ],
+ [
+  "its clearance is 0.14 L/min, and the formation clearance of MAA from metamizole is 0.903 L/min. What is",
+  "its clearance is 0.14 L/min. What is"
+ ],
+ [
+  "Use the Ludden method to find Km in mg/L.",
+  "What is Km in mg/L?"
+ ],
+ [
+  "Km is 8 mg/L. What is Vmax",
+  "What is Vmax"
+ ],
+ [
+  "Km = 8 mg/L and Vmax = 600 mg/day. What daily dose gives an average steady-state concentration of 12.5 mg/L (midpoint of 10 to 15)? Then you round to the nearest 50 mg.",
+  "What daily dose gives an average steady-state concentration of 12.5 mg/L (the middle of the 10 to 15 mg/L target range)? Round to the nearest 50 mg."
+ ],
+ [
+  "Km = 8 mg/L and Vmax = 600 mg/day. Check the regimen: what is the steady-state concentration on 350 mg/day?",
+  "What is the steady-state concentration on 350 mg/day?"
+ ]
+];
+function exClean(ask) {
+  EXFIX.forEach(f => { ask = ask.split(f[0]).join(f[1]); });
+  let out = '', i = 0;
+  while (i < ask.length) {
+    if (ask[i] !== '(') { out += ask[i++]; continue; }
+    let d = 0, j = i;
+    for (; j < ask.length; j++) { if (ask[j] === '(') d++; else if (ask[j] === ')' && --d === 0) break; }
+    const body = ask.slice(i + 1, j);
+    if (/=/.test(body) && /( \/ | x | - |\+|e\^|ln|Math)/.test(body)) { out = out.replace(/\s+$/, ''); i = j + 1; if (ask[i] === ' ' && /[.?]/.test(out.slice(-1)) === false) {} continue; }
+    out += ask.slice(i, j + 1); i = j + 1;
+  }
+  out = out.replace(/\s+([.?,])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  EXFIX2.forEach(f => { out = out.split(f[0]).join(f[1]); });
+  return out;
+}
 const EXPROBS = (() => {
   const order = [], by = {};
   EXPARTS.forEach(f => {
     const o = f(), key = o.exam.replace(/^(.*question \d+)[a-z]?$/, '$1');
     if (!by[key]) { by[key] = { key, stem: EXSTEM[key] || '', parts: [], d: 1 }; order.push(key); }
-    const stem = by[key].stem, ask = (o.q.indexOf(stem) === 0 ? o.q.slice(stem.length) : o.q).replace(' Round to 3 significant figures.', '').trim();
+    const stem = by[key].stem; let ask = (o.q.indexOf(stem) === 0 ? o.q.slice(stem.length) : o.q).replace(' Round to 3 significant figures.', '').trim();
+    ask = exClean(ask);
     const pr = exParse(o.a); if (!pr) throw new Error('exam part answer not numeric: ' + o.a);
     by[key].parts.push({ ask, label: exLabel(ask), a: pr.v, u: pr.u, e: o.e, d: o.d });
     by[key].d = Math.max(by[key].d, o.d);
@@ -224,5 +375,5 @@ const EXPROBS = (() => {
 LAB_GENS.exam = EXPROBS.map(p => () => ({
   c: 'CALC', lab: 'exam', d: p.d, q: p.stem, a: 'Every part solved on your own', w: ['You looked at an answer on at least one part'],
   e: p.parts.map((x, i) => 'Part ' + (i + 1) + ': ' + x.e).join(' '), gen: true, s: 'PHAR 432 ' + p.key, exam: p.key,
-  xp: { parts: p.parts }
+  xp: { parts: p.parts, img: (typeof EXGRAPHS !== 'undefined' && EXGRAPHS[p.key]) || '' }
 }));
