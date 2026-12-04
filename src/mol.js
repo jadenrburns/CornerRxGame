@@ -142,6 +142,73 @@ const MOLS = (function () {
       return M;
     }
   };
+
+  /* ---- Medicinal Chemistry final review structures (v182) ---- */
+  /* benzodiazepine: kind 'dz' = diazepam (N-methyl, C3 H2), 'ox' = oxazepam (N-H, C3 OH) */
+  function dz(kind) {
+    const M = MB(), b = M.poly(6, 0, 0, 0); M.arom(b, 0);
+    const r7 = M.fuse(b[1], b[0], 7, M.cen(b)); const [c9a, n1, c2, c3, n4, c5, c5a] = r7;
+    M.at[n4][2] = 'N'; M.bond(n4, c5, 2); M.out(c2, M.away(c2, r7), 'O', 2);
+    let me = null, oh = null;
+    if (kind === 'dz') { M.at[n1][2] = 'N'; me = M.out(n1, M.away(n1, r7), 'CH₃'); } else { M.at[n1][2] = 'NH'; oh = M.out(c3, M.away(c3, r7), 'OH'); }
+    const ph = M.phenyl(c5, M.away(c5, r7)); const cl = M.out(b[4], M.away(b[4], b), 'Cl');
+    if (me !== null) M.site('nme', me, 'N-methyl group', 17); else M.site('oh3', oh, 'C3 hydroxyl group', 17);
+    if (kind === 'dz') M.site('c3', c3, 'C3 CH₂', 15); else M.site('c3c', c3, 'C3 carbon', 15);
+    M.site('para', ph[3], 'para position of the 5-phenyl ring', 16); M.site('cl', cl, 'chloro group', 15); M.site('co', c2, 'C2 carbonyl', 16);
+    return M;
+  }
+  /* choline esters. kind 'carb' carbachol, 'beth' bethanechol */
+  function chol(kind) {
+    const M = MB(), n = M.atom(0, 0, 'N⁺'); M.out(n, -90, ''); M.out(n, 90, ''); M.out(n, 180, '');
+    const c1 = M.out(n, 30, ''), c2 = M.out(c1, -30, ''), o = M.out(c2, 30, 'O'), cc = M.out(o, -30, ''); M.out(cc, -90, 'O', 2); const am = M.out(cc, 30, 'NH₂');
+    let me = null; if (kind === 'beth') me = M.out(c1, 90, 'CH₃');
+    M.site('carbamate', M.mid(cc, am), 'carbamate group (O–C(=O)–NH₂)', 24); M.site('quat', n, 'quaternary N⁺', 20); M.site('ester', o, 'ester-like O', 12);
+    if (me !== null) M.site('bme', me, 'β-methyl group', 16); else M.site('eth', M.mid(c1, c2), 'ethylene CH₂CH₂', 16);
+    return M;
+  }
+  function neo() {
+    const M = MB(), b = M.poly(6, 0, 0, 0); M.arom(b, 0);
+    const o = M.out(b[0], M.away(b[0], b), 'O'), cc = M.out(o, M.away(b[0], b) - 60, ''); M.out(cc, M.away(b[0], b) - 120, 'O', 2);
+    const n = M.out(cc, M.away(b[0], b) - 0 + 0, 'N'); M.out(n, M.away(b[0], b) + 60, 'CH₃'); M.out(n, M.away(b[0], b) - 60, 'CH₃');
+    const q = M.out(b[2], M.away(b[2], b), 'N⁺'); M.out(q, M.away(b[2], b) + 60, ''); M.out(q, M.away(b[2], b) - 60, ''); M.out(q, M.away(b[2], b), '');
+    M.site('quat', q, 'quaternary N⁺ (trimethylammonium)', 20); M.site('carb', M.mid(cc, n), 'dimethylcarbamate group', 22); M.site('ring', M.cen(b), 'benzene ring', 20);
+    return M;
+  }
+  function fluox() {
+    const M = MB(), ch = M.atom(0, 0, ''), ph = M.phenyl(ch, 210), o = M.out(ch, -30, 'O');
+    const ar = M.phenyl(o, -30), cf = M.out(ar[3], M.away(ar[3], ar), 'CF₃');
+    const [c1, c2, n, me] = chain(M, ch, 90, ['', '', 'NH', 'CH₃']);
+    M.site('nme', me, 'N-methyl group', 17); M.site('amine', n, 'secondary amine N–H', 16); M.site('cf3', cf, 'trifluoromethyl group', 19); M.site('ether', o, 'aryl ether oxygen', 13);
+    M.site('para', ph[3], 'para position of the unsubstituted phenyl ring', 16);
+    return M;
+  }
+  function venla(kind) {
+    const M = MB(), r = M.poly(6, 0, 0, 0), a0 = r[0];
+    const oh = M.out(a0, -50, 'OH'), ch = M.out(a0, 40, '');
+    const ph = M.phenyl(ch, 0), ome = M.out(ph[3], M.away(ph[3], ph), 'O'), me = M.out(ome, M.away(ph[3], ph) - 60, 'CH₃');
+    const c2 = M.out(ch, 100, ''), n = M.out(c2, 40, 'N'), m1 = M.out(n, 130, 'CH₃'), m2 = M.out(n, 50, 'CH₃');
+    M.site('ome', me, 'O-methyl group', 17); M.site('nme1', m1, 'N-methyl group', 17); M.site('nme2', m2, 'other N-methyl group', 17); M.site('oh', oh, 'tertiary alcohol OH', 15);
+    M.site('chex', M.cen(r), 'cyclohexane ring', 20);
+    return M;
+  }
+  function suma() {
+    const M = MB(), b = M.poly(6, 0, 0, 0); M.arom(b, 0);
+    const r5 = M.fuse(b[1], b[0], 5, M.cen(b)), [c7a, n1, c2, c3, c3a] = r5; M.at[n1][2] = 'NH'; M.bond(n1, c2, 1); M.bond(c2, c3, 2, M.cen(r5));
+    const s0 = M.out(b[4], M.away(b[4], b), ''), s1 = M.out(s0, 180, 'S'); M.out(s1, 90, 'O', 2); M.out(s1, 270, 'O', 2);
+    const sn = M.out(s1, 180, 'NH'); M.out(sn, 120, 'CH₃');
+    const a1 = M.out(c3, M.away(c3, r5), ''), a2 = M.out(a1, M.away(c3, r5) + 60, ''), n3 = M.out(a2, M.away(c3, r5), 'N'); M.out(n3, M.away(c3, r5) + 60, 'CH₃'); M.out(n3, M.away(c3, r5) - 60, 'CH₃');
+    M.site('tert', n3, 'tertiary amine N (dimethylamino)', 17); M.site('alpha', a2, 'CH₂ next to the amine nitrogen', 14); M.site('sulfonamide', sn, 'sulfonamide N–H', 16); M.site('indn', n1, 'indole N–H', 15);
+    return M;
+  }
+  function primi() {
+    const M = MB(), h = M.poly(6, 0, 0, -90), [c5, c4, n3, c2, n1, c6] = h;
+    M.at[n3][2] = 'NH'; M.at[n1][2] = 'NH'; M.out(c4, 0, 'O', 2); M.out(c6, 180, 'O', 2);
+    const ph = M.phenyl(c5, 235), e1 = M.out(c5, -75, ''), e2 = M.out(e1, -15, '');
+    M.site('c2', c2, 'C2 CH₂ between the two nitrogens', 17); M.site('para', ph[3], 'para position of the phenyl ring', 16); M.site('ethyl', e2, 'ethyl group', 16); M.site('co', c4, 'ring C=O', 15);
+    return M;
+  }
+  defs.diazepam = () => dz('dz'); defs.oxazepam = () => dz('ox'); defs.carbachol = () => chol('carb'); defs.bethanechol = () => chol('beth'); defs.neostigmine = neo;
+  defs.fluoxetine = fluox; defs.venlafaxine = () => venla(); defs.sumatriptan = suma; defs.primidone = primi;
   return defs;
 })();
 

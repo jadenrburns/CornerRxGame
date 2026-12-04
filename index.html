@@ -3392,6 +3392,133 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
         return M;
       }
     };
+    function dz(kind) {
+      const M = MB(), b = M.poly(6, 0, 0, 0);
+      M.arom(b, 0);
+      const r7 = M.fuse(b[1], b[0], 7, M.cen(b));
+      const [c9a, n1, c2, c3, n4, c5, c5a] = r7;
+      M.at[n4][2] = "N";
+      M.bond(n4, c5, 2);
+      M.out(c2, M.away(c2, r7), "O", 2);
+      let me = null, oh = null;
+      if (kind === "dz") {
+        M.at[n1][2] = "N";
+        me = M.out(n1, M.away(n1, r7), "CH₃");
+      } else {
+        M.at[n1][2] = "NH";
+        oh = M.out(c3, M.away(c3, r7), "OH");
+      }
+      const ph = M.phenyl(c5, M.away(c5, r7));
+      const cl = M.out(b[4], M.away(b[4], b), "Cl");
+      if (me !== null) M.site("nme", me, "N-methyl group", 17);
+      else M.site("oh3", oh, "C3 hydroxyl group", 17);
+      if (kind === "dz") M.site("c3", c3, "C3 CH₂", 15);
+      else M.site("c3c", c3, "C3 carbon", 15);
+      M.site("para", ph[3], "para position of the 5-phenyl ring", 16);
+      M.site("cl", cl, "chloro group", 15);
+      M.site("co", c2, "C2 carbonyl", 16);
+      return M;
+    }
+    function chol(kind) {
+      const M = MB(), n = M.atom(0, 0, "N⁺");
+      M.out(n, -90, "");
+      M.out(n, 90, "");
+      M.out(n, 180, "");
+      const c1 = M.out(n, 30, ""), c2 = M.out(c1, -30, ""), o = M.out(c2, 30, "O"), cc = M.out(o, -30, "");
+      M.out(cc, -90, "O", 2);
+      const am = M.out(cc, 30, "NH₂");
+      let me = null;
+      if (kind === "beth") me = M.out(c1, 90, "CH₃");
+      M.site("carbamate", M.mid(cc, am), "carbamate group (O–C(=O)–NH₂)", 24);
+      M.site("quat", n, "quaternary N⁺", 20);
+      M.site("ester", o, "ester-like O", 12);
+      if (me !== null) M.site("bme", me, "β-methyl group", 16);
+      else M.site("eth", M.mid(c1, c2), "ethylene CH₂CH₂", 16);
+      return M;
+    }
+    function neo() {
+      const M = MB(), b = M.poly(6, 0, 0, 0);
+      M.arom(b, 0);
+      const o = M.out(b[0], M.away(b[0], b), "O"), cc = M.out(o, M.away(b[0], b) - 60, "");
+      M.out(cc, M.away(b[0], b) - 120, "O", 2);
+      const n = M.out(cc, M.away(b[0], b) - 0 + 0, "N");
+      M.out(n, M.away(b[0], b) + 60, "CH₃");
+      M.out(n, M.away(b[0], b) - 60, "CH₃");
+      const q = M.out(b[2], M.away(b[2], b), "N⁺");
+      M.out(q, M.away(b[2], b) + 60, "");
+      M.out(q, M.away(b[2], b) - 60, "");
+      M.out(q, M.away(b[2], b), "");
+      M.site("quat", q, "quaternary N⁺ (trimethylammonium)", 20);
+      M.site("carb", M.mid(cc, n), "dimethylcarbamate group", 22);
+      M.site("ring", M.cen(b), "benzene ring", 20);
+      return M;
+    }
+    function fluox() {
+      const M = MB(), ch = M.atom(0, 0, ""), ph = M.phenyl(ch, 210), o = M.out(ch, -30, "O");
+      const ar = M.phenyl(o, -30), cf = M.out(ar[3], M.away(ar[3], ar), "CF₃");
+      const [c1, c2, n, me] = chain(M, ch, 90, ["", "", "NH", "CH₃"]);
+      M.site("nme", me, "N-methyl group", 17);
+      M.site("amine", n, "secondary amine N–H", 16);
+      M.site("cf3", cf, "trifluoromethyl group", 19);
+      M.site("ether", o, "aryl ether oxygen", 13);
+      M.site("para", ph[3], "para position of the unsubstituted phenyl ring", 16);
+      return M;
+    }
+    function venla(kind) {
+      const M = MB(), r = M.poly(6, 0, 0, 0), a0 = r[0];
+      const oh = M.out(a0, -50, "OH"), ch = M.out(a0, 40, "");
+      const ph = M.phenyl(ch, 0), ome = M.out(ph[3], M.away(ph[3], ph), "O"), me = M.out(ome, M.away(ph[3], ph) - 60, "CH₃");
+      const c2 = M.out(ch, 100, ""), n = M.out(c2, 40, "N"), m1 = M.out(n, 130, "CH₃"), m2 = M.out(n, 50, "CH₃");
+      M.site("ome", me, "O-methyl group", 17);
+      M.site("nme1", m1, "N-methyl group", 17);
+      M.site("nme2", m2, "other N-methyl group", 17);
+      M.site("oh", oh, "tertiary alcohol OH", 15);
+      M.site("chex", M.cen(r), "cyclohexane ring", 20);
+      return M;
+    }
+    function suma() {
+      const M = MB(), b = M.poly(6, 0, 0, 0);
+      M.arom(b, 0);
+      const r5 = M.fuse(b[1], b[0], 5, M.cen(b)), [c7a, n1, c2, c3, c3a] = r5;
+      M.at[n1][2] = "NH";
+      M.bond(n1, c2, 1);
+      M.bond(c2, c3, 2, M.cen(r5));
+      const s0 = M.out(b[4], M.away(b[4], b), ""), s1 = M.out(s0, 180, "S");
+      M.out(s1, 90, "O", 2);
+      M.out(s1, 270, "O", 2);
+      const sn = M.out(s1, 180, "NH");
+      M.out(sn, 120, "CH₃");
+      const a1 = M.out(c3, M.away(c3, r5), ""), a2 = M.out(a1, M.away(c3, r5) + 60, ""), n3 = M.out(a2, M.away(c3, r5), "N");
+      M.out(n3, M.away(c3, r5) + 60, "CH₃");
+      M.out(n3, M.away(c3, r5) - 60, "CH₃");
+      M.site("tert", n3, "tertiary amine N (dimethylamino)", 17);
+      M.site("alpha", a2, "CH₂ next to the amine nitrogen", 14);
+      M.site("sulfonamide", sn, "sulfonamide N–H", 16);
+      M.site("indn", n1, "indole N–H", 15);
+      return M;
+    }
+    function primi() {
+      const M = MB(), h = M.poly(6, 0, 0, -90), [c5, c4, n3, c2, n1, c6] = h;
+      M.at[n3][2] = "NH";
+      M.at[n1][2] = "NH";
+      M.out(c4, 0, "O", 2);
+      M.out(c6, 180, "O", 2);
+      const ph = M.phenyl(c5, 235), e1 = M.out(c5, -75, ""), e2 = M.out(e1, -15, "");
+      M.site("c2", c2, "C2 CH₂ between the two nitrogens", 17);
+      M.site("para", ph[3], "para position of the phenyl ring", 16);
+      M.site("ethyl", e2, "ethyl group", 16);
+      M.site("co", c4, "ring C=O", 15);
+      return M;
+    }
+    defs.diazepam = () => dz("dz");
+    defs.oxazepam = () => dz("ox");
+    defs.carbachol = () => chol("carb");
+    defs.bethanechol = () => chol("beth");
+    defs.neostigmine = neo;
+    defs.fluoxetine = fluox;
+    defs.venlafaxine = () => venla();
+    defs.sumatriptan = suma;
+    defs.primidone = primi;
     return defs;
   })();
   function molSVG(id, st) {
@@ -3681,6 +3808,165 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
   OPM(2, "reactivates the phosphorylated serine on acetylcholinesterase, and only works if given before the enzyme ages?", "Pralidoxime", "Pralidoxime is an oxime that removes the phosphate from the enzyme. After aging (loss of an alkyl or alkoxy group) the anionic phosphoryl enzyme cannot be reactivated, so it must be given early.");
   OPM(3, "controls the seizures by enhancing GABA-A receptor opening?", "Diazepam", "A benzodiazepine such as diazepam stops organophosphate-induced seizures. Atropine and pralidoxime do not treat the seizures directly.");
   OPM(4, "is a quaternary antimuscarinic that blunts peripheral muscarinic effects but does not reach the CNS?", "Glycopyrrolate", "Glycopyrrolate carries a permanent charge, so it stays peripheral. It can add to atropine for peripheral secretions but cannot treat central effects.");
+
+  // esm/mcf.js
+  var mcf_exports = {};
+  __export(mcf_exports, {
+    E1: () => E1,
+    E2: () => E2,
+    E3: () => E3,
+    FQ: () => FQ,
+    FT: () => FT,
+    SM: () => SM,
+    SQ: () => SQ
+  });
+  var E1 = (n) => "PHAR 421 Exam 1 (2026), question " + n;
+  var E2 = (n) => "PHAR 421 Exam 2 (2026), question " + n;
+  var E3 = (n) => "PHAR 421 Exam 3 (2026), question " + n;
+  var FQ = (t, d, q, a, w, e, s) => Q("MCF", d, q, a, w, e, t, s);
+  var FT = (t, d, q, truth, e, s) => BANK.push({ c: "MCF", d, q: "True or false: " + q, a: truth ? "True" : "False", w: [truth ? "False" : "True"], fixed: true, e, t, s });
+  var SQ = (t, d, q, a, w, e, s) => Q("MCS", d, q, a, w, e, t, s);
+  var SM = (t, d, mol, site, q, a, w, e, s) => {
+    Q("MCS", d, q, a, w, e, t, s);
+    BANK[BANK.length - 1].meta = { mol, site };
+  };
+  FQ("Exam 1", 1, "Fenofibrate and lovastatin are administered as prodrugs. Which functional group is hydrolyzed to release the active carboxylic acid?", "Ester", ["Nitrile", "Ether", "Alcohol"], "Esterases hydrolyze the ester and free the carboxylic acid (fenofibric acid, lovastatin hydroxy acid).", E1(1));
+  FQ("Exam 1", 1, "At physiological pH (7.4), a carboxylic acid (pKa ≈ 4) is predominantly:", "Negatively charged, with low cellular permeability", ["Zwitterionic", "Positively charged, with high permeability", "Neutral, with high membrane permeability"], "pH is far above the pKa, so the acid loses its proton and becomes a carboxylate. Charged molecules cross membranes poorly.", E1(2));
+  FQ("Exam 1", 1, "Which functional group adds the MOST polarity and water solubility to a drug molecule?", "Protonated amine (positively charged)", ["Ether", "Methyl group", "Ester"], "A full charge hydrates far better than any neutral polar group. Methyl groups add lipophilicity.", E1(3));
+  FQ("Exam 1", 1, "Which substituent (one answer) increases lipophilicity (and decreases water solubility) of a drug?", "-Cl", ["-OH", "-COOH", "-NH₃⁺"], "Halogens are lipophilic. A hydroxyl, a carboxylic acid and a charged ammonium all add polarity.", E1(4));
+  FQ("Exam 1", 2, "A carboxylic acid with pKa = 4 is placed in a solution at pH 6. Approximately what percentage is ionized?", "99%", ["50%", "10.9%", "60%"], "For an acid, ionized/non-ionized = 10^(pH - pKa) = 10^2 = 100, so about 99% is ionized.", E1(5));
+  FQ("Exam 1", 2, "An amine with pKa = 10 is in a solution at pH 12. Approximately what percentage is ionized?", "1%", ["50%", "90%", "99.9%"], "For a base, ionized/non-ionized = 10^(pKa - pH) = 10^-2, so about 1% is ionized (as the protonated amine).", E1(6));
+  FQ("Exam 1", 1, "When pH = pKa, the ratio of non-ionized to ionized drug is:", "50:50", ["10:1", "1:10", "100:1"], "At pH = pKa the Henderson-Hasselbalch ratio is 1, so half the drug is ionized and half is not.", E1(7));
+  FQ("Exam 1", 1, "Log P is defined as the logarithm of the:", "Octanol/water partition coefficient", ["Ratio of ionized/non-ionized drug", "Water/ethanol concentration ratio", "Plasma/tissue concentration ratio"], "Log P measures how a neutral molecule splits between octanol (lipid-like) and water. Higher means more lipophilic.", E1(8));
+  FQ("Exam 1", 2, "Toluene (Benzene-CH₃) has log P = 3.2 and benzyl alcohol (Benzene-CH₂-OH) has log P = 2.2. Which statement is correct?", "Adding the –OH group decreases lipophilicity", ["Adding the OH group increases lipophilicity", "Log P values cannot be compared between molecules", "Toluene is more ionized in water than benzyl alcohol"], "The lower log P of benzyl alcohol shows the hydroxyl made the molecule more polar. Neither molecule is meaningfully ionized.", E1(9));
+  FQ("Exam 1", 1, "Enantiomers are best described as:", "Non-superimposable mirror images arising from a chiral (asymmetric) center", ["Structural isomers with different functional groups", "Molecules with cis/trans double bonds", "Identical molecules drawn in two orientations"], "Enantiomers have the same connectivity but are mirror images that cannot be overlaid.", E1(10));
+  FQ("Exam 1", 2, "Albumin preferentially binds which type of molecule?", "Lipophilic (log P > 3), neutral and acidic compounds", ["Large proteins and antibodies only", "Hydrophilic, positively charged bases", "Only metal ions"], "Albumin carries lipophilic acids and neutrals (warfarin, naproxen). Basic drugs bind more to alpha-1 acid glycoprotein.", E1(11));
+  FQ("Exam 1", 2, "Which statement about albumin is FALSE?", "It binds drugs irreversibly", ["It is the most abundant plasma protein (>50%)", "It is the main determinant of plasma osmotic pressure", "Different drugs (e.g., warfarin, naproxen, digoxin) can bind different sites"], "Binding to albumin is reversible, which is why free drug can be released and displaced.", E1(12));
+  FQ("Exam 1", 2, "A drug with LOWER plasma protein binding (higher free fraction) will generally show:", "Higher biological activity and faster elimination", ["Lower biological activity", "Complete inability to cross membranes", "No change in distribution"], "Only free drug reaches targets and is filtered or metabolized, so a larger free fraction means more effect and faster clearance.", E1(13));
+  FQ("Exam 1", 1, "Passive diffusion across a lipid bilayer is MOST favorable for a molecule that is:", "Uncharged and lipophilic", ["Charged and hydrophilic", "Large and highly polar", "Bound to albumin"], "Small neutral lipophilic molecules dissolve in the membrane and cross it down their gradient.", E1(14));
+  FQ("Exam 1", 2, "Facilitated diffusion:", "Uses a transporter/channel and moves solutes down their gradient without energy input", ["Is limited to macromolecules", "Requires ATP hydrolysis", "Moves solutes against their electrochemical gradient"], "It needs a protein but no energy, because the solute moves downhill.", E1(15));
+  FQ("Exam 1", 2, "In secondary active transport, when the driving ion and the transported solute move in OPPOSITE directions, the process is called:", "Antiport", ["Uniport", "Transcytosis", "Symport"], "Symport moves both the same way, antiport moves them in opposite directions, and uniport moves one solute alone.", E1(16));
+  FQ("Exam 1", 2, "Transporters of the solute carrier (SLC) family mostly:", "Mediate uptake by secondary active transport", ["Mediate efflux by direct ATP hydrolysis", "Only transport proteins", "Are exclusively located in the nucleus"], "SLC transporters use ion gradients (or facilitated diffusion) for uptake. ABC transporters are the ATP-driven efflux pumps.", E1(17));
+  FQ("Exam 1", 2, "Overexpression of which transporter family is a major cause of multidrug resistance in cancer cells?", "ATP-binding cassette (ABC) transporters", ["Aquaporins", "Glucose transporters (GLUT)", "SLC transporters"], "ABC pumps such as P-glycoprotein push chemotherapy drugs out of the cell.", E1(18));
+  FQ("Exam 1", 2, "A patient taking a P-glycoprotein (P-gp) substrate starts taking a new prescription drug which is a P-gp INDUCER. The expected effect on the substrate’s systemic exposure is:", "Decreased exposure", ["No change", "Increased exposure", "Complete conversion to prodrug"], "More P-gp means more efflux and less absorption, so exposure falls.", E1(19));
+  FQ("Exam 1", 2, "An enzyme accelerates a reaction mainly by:", "Lowering the free energy of activation of the rate-determining step", ["Being consumed in the reaction", "Changing the equilibrium constant", "Increasing the energy of the transition state"], "Enzymes stabilize the transition state, lowering the activation energy. The equilibrium and the enzyme itself are unchanged.", E1(20));
+  FQ("Exam 1", 2, "Suicide (mechanism-based) inhibitors are:", "Covalent, non-competitive, and cannot be displaced by substrate", ["Bound only at allosteric sites", "Competitive and displaced by substrate", "Activators of the enzyme"], "The enzyme turns the inhibitor into a reactive species that bonds to it permanently.", E1(21));
+  FQ("Exam 1", 1, "Drug-metabolizing CYP450 enzymes are located mainly in the:", "Hepatic endoplasmic reticulum (microsomal fraction)", ["Nucleus", "Plasma", "Lysosome"], "CYPs are membrane enzymes of the smooth endoplasmic reticulum, mostly in liver cells.", E1(22));
+  FQ("Exam 1", 2, "Which of the following is NOT required for a CYP450 oxidation?", "Glucuronic acid", ["Heme iron", "NADPH", "Molecular oxygen (O₂)"], "CYP oxidation needs heme iron, NADPH (via reductase) and O₂. Glucuronic acid is a Phase II cofactor.", E1(23));
+  FQ("Exam 1", 3, "A ‘stable’ transition-state analog inhibitor is:", "Non-covalent, competitive, and binds the enzyme more tightly than the substrate", ["Unable to bind the active site", "Covalent and non-competitive", "Always an allosteric inhibitor"], "It mimics the transition state, which the enzyme binds even better than the substrate, but it does not bond to it.", E1(24));
+  FQ("Exam 1", 2, "Which Phase II reactions produce a LESS polar metabolite?", "Methylation and acetylation", ["Glucuronidation and sulfation", "Hydrolysis and oxidation", "Glutathione and glycine conjugation"], "Methyl and acetyl groups cap polar groups, so the product is less polar. Glucuronide, sulfate, glutathione and glycine conjugates are more polar.", E1(25));
+  FQ("Exam 1", 2, "Aromatic hydroxylation by CYP450 is FAVORED by which substituent on the ring?", "-O-CH₃", ["-NO₂", "-CF₃", "-CN"], "CYP oxidation is an electrophilic attack, so electron-rich rings react. Electron-withdrawing groups (nitro, CF₃, cyano) deactivate the ring.", E1(26));
+  FQ("Exam 1", 3, "Which enzyme is a cytosolic (non-microsomal) Phase II enzyme?", "Amidase/peptidase", ["CYP3A4", "UGT", "Microsomal epoxide hydrolase"], "The exam keyed amidase/peptidase as the cytosolic (non-microsomal) enzyme. Strictly it is a hydrolytic Phase I enzyme, found in the cytosol and plasma, while CYP3A4, UGT and microsomal epoxide hydrolase sit in the endoplasmic reticulum.", E1(27));
+  FQ("Exam 1", 1, "A drug given intravenously avoids:", "First-pass hepatic metabolism", ["Renal excretion", "Phase II metabolism", "Plasma protein binding"], "IV drug goes straight into the systemic circulation and skips the gut wall and the liver on its first pass.", E1(28));
+  FQ("Exam 1", 3, "CYP450 nitro reduction (-NO₂ → -NH₂) is most likely in cells with:", "Low oxygen tension", ["High ATP levels", "Low NADPH", "High oxygen tension"], "Oxygen competes for the electrons, so reductions happen when oxygen is low (for example gut bacteria or hypoxic tissue).", E1(29));
+  FQ("Exam 2", 1, "CB1 and CB2 receptors are mainly coupled to which G protein?", "Gi/o", ["Gs", "Gq", "They are ligand-gated ion channels"], "Both are Gi/o-coupled: they lower cAMP and PKA activity.", E2(1));
+  FQ("Exam 2", 2, "Activation of presynaptic CB1 receptors produces:", "↓ Ca²⁺ entry and ↓ release of neurotransmitters", ["↑ Ca²⁺ entry and ↑ glutamate release", "↑ cAMP and ↑ PKA activity", "Opening of a ligand-gated cation channel"], "Gi/o closes presynaptic Ca²⁺ channels, so less transmitter is released.", E2(2));
+  FQ("Exam 2", 1, "Endocannabinoids are best described as:", "Synthesized on demand in neurons and acting as retrograde messengers", ["Stored in synaptic vesicles and released in an anterograde fashion", "Circulating hormones released by the adrenal gland", "Plant-derived compounds structurally related to Δ9-THC"], "Anandamide and 2-AG are made from membrane lipids when needed and travel backward from the postsynaptic cell to presynaptic CB1 receptors.", E2(3));
+  FQ("Exam 2", 1, "CB2 receptors are mainly expressed on:", "Immune cells", ["Presynaptic glutamatergic terminals in the cortex", "Cardiac myocytes", "Enterochromaffin cells of the gut"], "CB1 is the CNS receptor. CB2 is mainly in immune cells such as microglia.", E2(4));
+  FQ("Exam 2", 2, "In microglia, activation of CB2 receptors leads to:", "↓ pro-inflammatory cytokine release and a shift toward a protective phenotype", ["↑ TNF-α and IL-1β release", 'The psychoactive "high" of cannabis', "↑ glutamate release"], "CB2 activation is anti-inflammatory. The high comes from CB1.", E2(5));
+  FQ("Exam 2", 2, "Dronabinol (synthetic Δ9-THC) is converted by CYP2C9 to which active metabolite?", "11-OH-THC", ["7-OH-CBD", "THC-COOH", "4-OH-THC"], "11-OH-THC is psychoactive and potent. THC-COOH is the inactive carboxylic acid that follows.", E2(6));
+  FQ("Exam 2", 1, "Epidiolex (purified cannabidiol - CBD) is FDA-approved for:", "Seizures associated with Lennox–Gastaut syndrome, Dravet syndrome or tuberous sclerosis complex", ["Chemotherapy-induced nausea and vomiting refractory to standard antiemetics", "Anorexia with weight loss in AIDS", "Chronic neuropathic pain"], "Dronabinol and nabilone are the antiemetic and appetite products. Epidiolex is for these three seizure syndromes.", E2(7));
+  FQ("Exam 2", 2, "Taking Epidiolex with a high-fat, high-calorie meal:", "Increases Cmax ~5-fold and AUC ~4-fold", ["Decreases absorption by about 50%", "Has no effect on exposure", "Is contraindicated; it must be taken fasting"], "Cannabidiol is very lipophilic and a fatty meal raises its absorption sharply. Take it consistently with respect to food.", E2(8));
+  FQ("Exam 2", 1, "Which serotonin receptor is a ligand-gated ion channel?", "5-HT3", ["5-HT1A", "5-HT1B", "5-HT2A"], "5-HT3 is a pentameric cation channel. All other 5-HT receptor families are GPCRs.", E2(9));
+  FQ("Exam 2", 1, "Triptans (e.g., sumatriptan) act as:", "5-HT1B/1D receptor agonists", ["5-HT3 receptor antagonists", "5-HT2A receptor antagonists", "SERT inhibitors"], "1B receptors on cranial vessels and 1D receptors on trigeminal terminals mediate the antimigraine effect.", E2(10));
+  FQ("Exam 2", 2, "Lasmiditan differs from the triptans because it:", "Is a 5-HT1F agonist that does not cause vasoconstriction", ["Blocks the CGRP receptor", "Is a monoclonal antibody given monthly", "Inhibits MAO-A"], "5-HT1F is not on vascular smooth muscle, so lasmiditan can be considered in patients with vascular risk, though it causes sedation.", E2(11));
+  FQ("Exam 2", 2, "A 58-year-old patient with coronary artery disease has moderate/severe migraine attacks. Which acute treatment is the most appropriate?", "Ubrogepant", ["Sumatriptan", "Ergotamine/caffeine", "Dihydroergotamine"], "Triptans and ergots constrict vessels and are avoided in coronary disease. Gepants block the CGRP receptor without vasoconstriction.", E2(12));
+  FQ("Exam 2", 2, "Sumatriptan, rizatriptan and zolmitriptan are contraindicated with MAO-A inhibitors because:", "Their dimethylaminoethyl side chain (CH₂-CH₂-N(CH₃)₂) is metabolized by MAO-A", ["They are strong CYP2D6 inhibitors", "They are 5-HT3 antagonists", "They are prodrugs activated by MAO-B"], "MAO-A deaminates the side chain. Blocking it raises triptan levels.", E2(13));
+  FQ("Exam 2", 2, "In migraine, the trigeminovascular system is activated by:", "Cortical spreading depression", ["Cerebral thrombosis", "Hypoglycemia", "Activation of 5-HT3 receptors on vagal afferents"], "The wave of depolarization (the aura) triggers trigeminal afferents to release CGRP.", E2(14));
+  FQ("Exam 2", 2, "Caffeine is combined with oral ergotamine mainly because:", "Ergotamine oral bioavailability is <5% and caffeine increases its absorption", ["Caffeine inhibits CYP3A4", "Caffeine is a 5-HT3 antagonist", "Caffeine prevents medication-overuse headache"], "Caffeine raises ergotamine absorption. It does not prevent medication-overuse headache and can contribute to it.", E2(15));
+  FQ("Exam 2", 2, "In chemotherapy-induced vomiting, serotonin released from damaged enterochromaffin cells:", "Activates 5-HT3 receptors on vagal afferent nerves", ["Activates 5-HT1B receptors on cranial vessels", "Inhibits the chemoreceptor trigger zone", "Is transported back by VMAT in the gut lumen"], "Vagal 5-HT3 signals reach the vomiting center. Setrons block them.", E2(16));
+  FQ("Exam 2", 3, "Dolasetron is:", "A prodrug reduced by carbonyl reductase to the active hydrodolasetron", ["A 5-HT1B agonist", "Approved for IBS-D in women", "A 5-HT4 agonist"], "Hydrodolasetron is the active 5-HT3 antagonist. Alosetron is the IBS-D setron.", E2(17));
+  FQ("Exam 2", 1, "According to DSM-5-TR, major depressive disorder requires:", "≥5 of 9 symptoms during the same 2 weeks, including depressed mood or loss of interest", ["≥3 of 9 symptoms for at least 1 week", "Depressive symptoms for at least 2 years", "At least one manic or hypomanic episode"], "Two years of symptoms describes persistent depressive disorder, and a manic episode points to bipolar disorder.", E2(18));
+  FQ("Exam 2", 1, "Antidepressant monotherapy should be avoided in:", "Bipolar disorder", ["Persistent depressive disorder", "Major depressive disorder", "Premenstrual dysphoric disorder"], "Antidepressants alone can trigger mania or cycling in bipolar disorder.", E2(19));
+  FQ("Exam 2", 2, "Mirtazapine is more sedating at low doses because:", "H1 blockade dominates; at higher doses ↑ NE offsets it", ["5-HT3 blockade causes sedation", "Absorption is dose-dependent", "It inhibits its own metabolism"], "Low doses block H1 (sedation) first, and noradrenergic effects from alpha-2 blockade arrive at higher doses.", E2(20));
+  FQ("Exam 2", 2, "Compared with tertiary amine TCAs, secondary amine TCAs (e.g., nortriptyline) are:", "More NET-selective, with fewer anticholinergic and antihistaminic effects", ["More SERT-selective and more anticholinergic", "Inactive metabolites", "Irreversible MAO inhibitors"], "Tertiary amines (amitriptyline, imipramine) are more serotonergic and anticholinergic. Their demethylated secondary amines favor NET.", E2(21));
+  FQ("Exam 2", 2, "Amitriptyline is converted to nortriptyline by:", "N-demethylation (CYP450, e.g., CYP2C19)", ["Formation of the N-oxide", "Ring opening", "Glucuronidation"], "Removing one N-methyl turns the tertiary amine into the secondary amine nortriptyline, which is active.", E2(22));
+  FQ("Exam 2", 2, "Which pharmacokinetic statement about anti-CGRP monoclonal antibodies is correct?", "t½ ≈ 28–31 days, cleared by proteolysis, low brain penetration", ["Given orally and metabolized by CYP3A4", "Given daily by SC injection", "Cleared by hepatic glucuronidation"], "Antibodies are large, injected monthly or quarterly, and broken down like other proteins. They barely cross the blood-brain barrier.", E2(23));
+  FQ("Exam 2", 2, "Which structural feature is shared by the SSRIs?", "A lipophilic aryl group (often para-halogen or para-CF₃) and a basic amine separated by a 3–4 atom spacer", ["A tricyclic ring system", "A quaternary ammonium group", "A carboxylic acid"], "That pharmacophore fits the SERT binding pocket. TCAs have the tricycle, and SSRIs do not.", E2(24));
+  FQ("Exam 2", 3, "A 5-week washout is required after stopping fluoxetine before starting an MAOI (inhibitors) because:", "Its active metabolite norfluoxetine has a half-life of 4–16 days", ["Fluoxetine irreversibly inhibits MAO", "Fluoxetine induces CYP3A4", "Fluoxetine is hepatotoxic"], "Long-lived norfluoxetine keeps blocking SERT for weeks, and overlap with an MAOI risks serotonin syndrome.", E2(25));
+  FQ("Exam 2", 2, "Brain-derived neurotrophic factor (BDNF) acts through which receptor?", "TrkB (receptor tyrosine kinase)", ["NMDA receptor", "5-HT1A receptor", "Glucocorticoid receptor"], "BDNF binds TrkB. Antidepressant and ketamine effects are linked to BDNF-TrkB signaling and synaptogenesis.", E2(26));
+  FQ("Exam 2", 3, "Which statement about venlafaxine is correct?", "It acts mainly like an SSRI at low doses, and CYP2D6 converts it to the active metabolite desvenlafaxine which exhibits lower selectivity for SERT over NET", ["It inhibits SERT and NET equally at all doses", "It is a prodrug activated by esterases", "It is a strong CYP1A2 inhibitor"], "SERT inhibition comes first, and NET inhibition builds at higher doses. Desvenlafaxine is the active O-demethylated metabolite.", E2(27));
+  FQ("Exam 2", 2, "A patient stops an SSRI because of sexual dysfunction and also wants to quit smoking. Which antidepressant fits best, provided the patient has no seizure disorder?", "Bupropion", ["Paroxetine", "Mirtazapine", "Trazodone"], "Bupropion has little sexual dysfunction and is approved for smoking cessation, but lowers the seizure threshold.", E2(28));
+  FQ("Exam 2", 1, "Esketamine (Spravato) is:", "The S-enantiomer, given as a nasal spray in certified settings", ["An oral tablet taken at home", "Given only by IV infusion", "The R-enantiomer of ketamine"], "It is administered under supervision (REMS) because of sedation, dissociation and blood pressure effects.", E2(29));
+  FQ("Exam 2", 2, "The rapid antidepressant effect of ketamine begins with:", "Block of NMDA receptors on GABAergic interneurons", ["Inhibition of SERT", "Direct block of postsynaptic AMPA receptors", "Inhibition of MAO-B"], "Less GABA release disinhibits glutamate neurons, which raises glutamate, AMPA signaling, BDNF and synaptogenesis.", E2(30));
+  FQ("Exam 3", 1, "Which structural feature of acetylcholine allows the rapid enzymatic termination of its action?", "The ester moiety", ["The quaternary ammonium group", "The ethylene bridge", "The three N-methyl groups"], "Acetylcholinesterase hydrolyzes the ester very quickly.", E3(1));
+  FQ("Exam 3", 2, "M2 and M4 muscarinic receptors signal mainly through:", "Gi/o → ↓ adenylyl cyclase; Gβγ opens GIRK K⁺ channels", ["Gq/11 → PLCβ → IP3 + DAG", "Gs → ↑ cAMP → PKA", "A pentameric ligand-gated cation channel"], "M1, M3 and M5 are Gq. M2 and M4 are Gi/o, giving slowed heart rate through GIRK opening.", E3(2));
+  FQ("Exam 3", 1, "Activation of which receptor directly opens a cation channel at the skeletal-muscle end plate:", "NM", ["M2", "M3", "NN"], "The muscle nicotinic receptor is a ligand-gated channel. Muscarinic receptors are GPCRs.", E3(3));
+  FQ("Exam 3", 2, "Which step is rate-limiting for ACh synthesis in the cholinergic nerve terminal:", "Choline acetyltransferase (ChAT)", ["Na⁺-dependent choline uptake by CHT", "Vesicular loading by VAChT", "Hydrolysis by AChE"], "This exam keyed ChAT, the enzyme that joins choline and acetyl-CoA. Many texts name high-affinity choline uptake (CHT) because it supplies the substrate, so know both.", E3(4));
+  FQ("Exam 3", 2, "In Cobenfy (xanomeline + trospium), trospium is included in order to:", "Blunt peripheral cholinergic effects without entering the CNS", ["Increase the CNS exposure of xanomeline", "Block striatal D2 receptors", "Inhibit the CYP2D6 metabolism of xanomeline"], "Trospium is a quaternary muscarinic antagonist that cannot cross the blood-brain barrier, so it blocks the peripheral side effects of xanomeline.", E3(5));
+  FQ("Exam 3", 2, "Which feature distinguishes a seizure cluster from status epilepticus:", "The patient recovers to baseline between seizures", ["Clusters involve only tonic-clonic seizures", "Clusters are a distinct seizure type in ILAE 2025", "Clusters are treated only with IV drugs in hospital"], "A cluster is 2 or more seizures in 24 hours with recovery in between. In status the patient does not recover.", E3(6));
+  FQ("Exam 3", 2, "“Aging” of organophosphate-inhibited AChE refers to:", "Loss of an alkyl/alkoxy group, giving an anionic phosphoryl-enzyme that oximes cannot reactivate", ["Spontaneous hydrolysis that restores enzyme activity", "Carbamylation of the active-site serine", "Slow dissociation of the inhibitor from the anionic site"], "After aging the enzyme is permanently inhibited, so pralidoxime must be given early.", E3(7));
+  FQ("Exam 3", 2, "Malathion shows selective toxicity for insects over mammals because:", "Mammalian carboxylesterases rapidly detoxify it", ["It is not a prodrug in mammals", "It cannot phosphorylate mammalian AChE", "It is not absorbed through mammalian skin"], "Mammals hydrolyze the ester groups quickly. Insects lack that detoxification and convert it to the active oxon.", E3(8));
+  FQ("Exam 3", 2, "Pralidoxime (2-PAM):", "Reactivates phosphorylated AChE, but only before aging", ["Blocks muscarinic receptors and dries bronchial secretions", "Enters the CNS readily because it is uncharged", "Is adequate as the sole antidote in organophosphate poisoning"], "It is a quaternary oxime that does not enter the CNS much. Atropine is still needed for muscarinic effects.", E3(9));
+  FQ("Exam 3", 2, "Phenytoin, carbamazepine and lamotrigine produce use-dependent block because they:", "Bind preferentially to and stabilize the inactivated state of voltage-gated Na⁺ channels", ["Block the channel in its resting state", "Prevent activation from the resting state", "Enhance slow inactivation rather than fast inactivation"], "Fast-firing neurons spend more time inactivated, so they are blocked more. Lacosamide is the slow-inactivation drug.", E3(10));
+  FQ("Exam 3", 3, "Phenytoin shows nonlinear kinetics within the therapeutic range because:", "The Km of CYP2C9 (≈ 4 mg/L) lies below the therapeutic range (10–20 mg/L), so metabolism saturates", ["Its absorption is saturable", "Its protein binding is saturable", "Its renal tubular secretion is saturable"], "Elimination approaches zero order near therapeutic levels, so small dose increases cause large level jumps.", E3(11));
+  FQ("Exam 3", 2, "Fosphenytoin is:", "A water-soluble phosphate ester prodrug converted to phenytoin by phosphatases", ["An active Na⁺ channel blocker in its own right", "A carbamate prodrug activated by esterases", "A prodrug activated by CYP2C9"], "Phosphatases cleave the phosphate, so it can be given IV or IM without propylene glycol.", E3(12));
+  FQ("Exam 3", 2, "Autoinduction of carbamazepine metabolism:", "Lowers its half-life", ["Raises its half-life", "Is mediated by UGT1A4", "Is complete within 24 h of the first dose"], "Carbamazepine induces CYP3A4 over 3 to 5 weeks, so doses often need to be raised.", E3(13));
+  FQ("Exam 3", 3, "Valproate increases the risk of carbamazepine toxicity mainly because it:", "Inhibits epoxide hydrolase, raising carbamazepine-10,11-epoxide", ["Inhibits CYP3A4", "Displaces carbamazepine from albumin", "Induces UGT"], "The epoxide is the toxic metabolite that epoxide hydrolase normally clears.", E3(14));
+  FQ("Exam 3", 2, "Oxcarbazepine is converted to its active monohydroxy derivative (licarbazepine, MHD) by:", "Hepatic arylketone reductase, not CYP", ["CYP3A4 oxidation", "Carboxylesterase hydrolysis", "Alkaline phosphatase"], "A cytosolic ketoreductase reduces the 10-keto group. That avoids the epoxide of carbamazepine.", E3(15));
+  FQ("Exam 3", 2, "Ethosuximide controls absence seizures by blocking:", "CaV3 (T-type) Ca²⁺ channels, preferentially in the inactivated state", ["L-type Ca²⁺ channels", "The α2δ-1 subunit of high-voltage-activated Ca²⁺ channels", "The synaptic vesicle protein SV2A"], "T-type channels in thalamic neurons drive the 3-Hz spike-and-wave rhythm.", E3(16));
+  FQ("Exam 3", 2, "The oral bioavailability of gabapentin falls as the dose increases because:", "The L-amino acid transport system that absorbs it becomes saturated", ["It is a P-glycoprotein substrate", "It undergoes saturable first-pass glucuronidation", "It precipitates at gastric pH"], "Gabapentin is not metabolized. Saturable uptake limits absorption, while pregabalin absorbs linearly.", E3(17));
+  FQ("Exam 3", 2, "Primidone is active itself and yields two active metabolites:", "Phenobarbital and PEMA", ["PEMA and phenytoin", "Pentobarbital and PEMA", "Phenobarbital and HPPH"], "Oxidation at C2 gives phenobarbital and ring cleavage gives phenylethylmalonamide (PEMA).", E3(18));
+  FQ("Exam 3", 2, "The rate-limiting enzyme of GABA biosynthesis is:", "Glutamic acid decarboxylase (GAD)", ["GABA transaminase (GABA-T)", "Glutamine synthetase", "Succinic semialdehyde dehydrogenase (SSADH)"], "GAD converts glutamate to GABA. GABA-T and SSADH break it down.", E3(19));
+  FQ("Exam 3", 3, "Shunting inhibition is best described as:", "Opening of GABA-A channels that raises membrane conductance and reduces EPSP amplitude, without net Cl⁻ transport", ["Cl⁻ influx that hyperpolarizes the membrane below −75 mV", "K⁺ efflux exceeding Na⁺ influx", "Transport of Cl⁻ into the cell by KCC2"], "When the Cl⁻ reversal potential equals the resting potential, an open channel just short-circuits excitatory current.", E3(20));
+  FQ("Exam 3", 2, "Tonic inhibition is mediated mainly by:", "Extrasynaptic δ-containing (α4/α5/α6) GABA-A receptors", ["Synaptic γ2-containing GABA-A receptors", "Presynaptic GABAB receptors", "Glycine receptors"], "Extrasynaptic receptors have high GABA affinity and sense ambient GABA.", E3(21));
+  FQ("Exam 3", 2, "Benzodiazepines bind the GABA-A receptor at:", "The extracellular α/γ2 interface", ["The transmembrane β-subunit interface", "The orthosteric GABA site", "The channel pore"], "GABA binds at the β/α interface. Benzodiazepines bind a separate allosteric site at α/γ2.", E3(22));
+  FQ("Exam 3", 2, "Benzodiazepines increase the _____ of GABA-A channel opening, whereas barbiturates increase the _____.", "frequency; duration", ["duration; frequency", "conductance; frequency", "frequency; single-channel conductance"], "Benzodiazepines open the channel more often. Barbiturates keep it open longer.", E3(23));
+  FQ("Exam 3", 2, "Barbiturates are far more dangerous than benzodiazepines in overdose because they:", "Directly open GABA-A channels at high concentrations, so there is no ceiling effect", ["Have a longer elimination half-life", "Are not reversed by flumazenil", "Induce hepatic CYP450 enzymes"], "Benzodiazepines need GABA, so their effect plateaus. Barbiturates can open the channel alone.", E3(24));
+  FQ("Exam 3", 2, "Lorazepam, oxazepam and temazepam are preferred in the elderly and in liver disease because they:", "Undergo direct UGT glucuronidation, bypassing CYP oxidation", ["Are all short-acting", "Are CYP3A4 substrates with no active metabolites", "Are eliminated unchanged by the kidney"], "The LOT drugs skip Phase I, so they do not accumulate when CYP activity is low.", E3(25));
+  FQ("Exam 3", 2, "Flumazenil reverses the effects of:", "Benzodiazepines and Z-drugs, but not barbiturates or ethanol", ["Barbiturates and ethanol", "Zolpidem only", "Opioid-induced respiratory depression"], "Flumazenil is a benzodiazepine-site antagonist. Barbiturates and ethanol act elsewhere.", E3(26));
+  FQ("Exam 3", 2, "Which statement about the Z-drugs is correct?", "Eszopiclone is a cyclopyrrolone and is not subtype-selective", ["All three are α1-selective", "Zaleplon is a cyclopyrrolone", "Zolpidem is an imidazopyridazine"], "Zolpidem is an imidazopyridine, zaleplon a pyrazolopyrimidine, and eszopiclone a cyclopyrrolone.", E3(27));
+  FQ("Exam 3", 1, "Dual orexin receptor antagonists (suvorexant, lemborexant, daridorexant) promote sleep by:", "Blocking OX1R and OX2R, reducing the wake-promoting drive", ["Enhancing GABA-A receptor currents", "Activating MT1 and MT2 receptors", "Blocking histamine H1 receptors"], "They lower orexin signaling. Melatonin agonists (ramelteon) act on MT1 and MT2.", E3(28));
+  FT("Exam 1", 1, "Phase II reactions always occur after Phase I reactions.", false, "A drug that already has a handle (an OH or amine) can go straight to Phase II, for example oxazepam and lorazepam.", E1(30));
+  FT("Exam 1", 2, "CYP induction increases the amount of enzyme but not its intrinsic activity.", true, "Induction raises enzyme expression. Each enzyme molecule works at the same rate.", E1(31));
+  FT("Exam 1", 2, "CYP inhibition typically increases blood levels of the parent drug and decreases levels of its metabolite.", true, "Less metabolism leaves more parent drug and forms less metabolite.", E1(32));
+  FT("Exam 1", 1, "A single drug can often be metabolized by several different CYP isoforms (redundancy).", true, "Many drugs have a major CYP and one or more minor ones, which limits the effect of losing one.", E1(33));
+  FT("Exam 1", 1, "Carbamazepine is an example of autoinduction: it induces the enzyme responsible for its own metabolism.", true, "Carbamazepine induces CYP3A4, which clears it, so its half-life shortens over the first weeks.", E1(34));
+  FT("Exam 1", 2, "Epoxidation by CYP450 can generate reactive/toxic metabolites that may be detoxified by Phase II glutathione conjugation.", true, "Epoxides react with proteins and DNA. Glutathione (and epoxide hydrolase) neutralize them.", E1(35));
+  FT("Exam 1", 1, "Drug metabolism always decreases pharmacological activity.", false, "Prodrugs are activated by metabolism, and some metabolites are active (norfluoxetine, nordiazepam).", E1(36));
+  FT("Exam 2", 2, "All serotonin (5-HT) receptor families are G protein-coupled receptors.", false, "5-HT3 is a ligand-gated ion channel.", E2(31));
+  FT("Exam 2", 2, "Vasoconstriction is required for the antimigraine efficacy of 5-HT1 receptor agonists.", false, "Lasmiditan (5-HT1F) works without vasoconstriction, and neuronal effects on trigeminal terminals matter.", E2(32));
+  FT("Exam 2", 1, "Anti-CGRP monoclonal antibodies are cleared mainly by CYP3A4 metabolism.", false, "They are cleared by proteolysis and receptor-mediated pathways, not CYP.", E2(33));
+  FT("Exam 2", 1, "THCA, the acid precursor found in the plant, must be decarboxylated to give THC.", true, "Heat (smoking, vaping or cooking) removes the carboxylic acid group and produces active THC.", E2(34));
+  FT("Exam 2", 2, "At low doses, venlafaxine acts essentially like an SSRI.", true, "Low doses block SERT. NET inhibition appears at higher doses.", E2(35));
+  FT("Exam 2", 1, "Gepants are small molecule-based CGRP receptor antagonists.", true, "Ubrogepant, rimegepant and atogepant are small molecules, unlike the CGRP antibodies.", E2(36));
+  FT("Exam 2", 3, "A patient who is genotypically a CYP2D6 extensive metabolizer can behave as a poor metabolizer while taking paroxetine.", true, "Paroxetine strongly inhibits CYP2D6 (phenoconversion).", E2(37));
+  FT("Exam 2", 2, "The boxed warning for increased suicidal thoughts in patients younger than 25 applies only to SSRIs.", false, "It applies to all antidepressants.", E2(38));
+  FT("Exam 3", 2, "Oxybutynin contains a quaternary ammonium group.", false, "Oxybutynin is a tertiary amine, so it crosses the blood-brain barrier. Trospium is quaternary.", E3(29));
+  FT("Exam 3", 2, "Phenobarbital is effective against absence seizures.", false, "It is used for generalized tonic-clonic and focal seizures and can worsen absence seizures.", E3(30));
+  FT("Exam 3", 1, "Gabapentin and pregabalin are eliminated essentially unchanged by the kidney.", true, "Neither is metabolized, so doses are adjusted for renal function.", E3(31));
+  FT("Exam 3", 2, "Benzodiazepines require GABA to be present in order to increase Cl⁻ conductance.", true, "They are positive allosteric modulators and cannot open the channel alone.", E3(32));
+  FT("Exam 3", 2, "GABA-A receptors containing α1 subunits mediate anxiolysis, whereas α2 subunits mediate sedation and hypnosis.", false, "It is reversed: α1 mediates sedation and hypnosis, and α2 (with α3) mediates anxiolysis.", E3(33));
+  FT("Exam 3", 2, "Women eliminate zolpidem more slowly than men, which led the FDA to halve the recommended starting dose in women.", true, "Higher morning-after blood levels led to a 5 mg starting dose for women.", E3(34));
+  SQ("Exam 1 structures", 2, "Duloxetine has a secondary amine as its basic group. Which form of that group is present in the conjugate acid?", "R-NH₂⁺-CH₃, the protonated amine (positive nitrogen)", ["R-NH-CH₃, the neutral amine that is formed after deprotonation", "R-N⁺(CH₃)₃, a quaternary ammonium", "R-N(O)-CH₃, an N-oxide"], "A secondary amine takes up one proton and becomes a positively charged N with two hydrogens. A quaternary ammonium is permanently charged and cannot be formed by protonation.", E1(41));
+  SQ("Exam 1 structures", 3, "Which change is a Phase I (CYP450) metabolic step for duloxetine?", "Hydroxylation of the naphthalene ring (CYP1A2 and CYP2D6)", ["Attachment of glucuronic acid to a hydroxyl group", "Hydrolysis of an ester to a carboxylic acid", "Reduction of a nitro group to an amine"], "Duloxetine is oxidized on the naphthyl ring, and the hydroxylated products are then conjugated in Phase II. It has no ester or nitro group, and glucuronidation is a Phase II reaction.", E1(42));
+  SQ("Exam 1 structures", 2, "Oxycodone has a basic nitrogen. What type of amine is it, and what is its state at pH 7.4?", "A tertiary amine (N-methyl), mostly protonated at pH 7.4", ["A quaternary ammonium, permanently charged", "A secondary amine that is neutral at pH 7.4 because of its pKa", "An amide, neutral"], "Oxycodone has an N-methyl piperidine nitrogen with three carbon substituents. Its pKa is near 9, so most of it is protonated at pH 7.4.", E1(43));
+  SQ("Exam 1 structures", 3, "Which pair correctly gives two Phase I routes for oxycodone?", "N-demethylation by CYP3A4 and O-demethylation by CYP2D6", ["Glucuronidation by UGT2B7 and sulfation by SULT", "Ester hydrolysis by carboxylesterase 1 and N-oxidation by FMO3", "Nitro reduction by gut bacteria and acetylation by NAT2"], "Noroxycodone is the main product, and oxymorphone is a more potent opioid. Glucuronidation and sulfation are Phase II, and oxycodone has no ester or nitro group.", E1(44));
+  SQ("Exam 1 structures", 1, "Sacubitril has a carboxylic acid group. Which form is its conjugate base?", "The carboxylate, R-COO⁻", ["The protonated acid, R-COOH₂⁺", "The carbonyl carbanion, R-C⁻=O", "The ethyl ester, R-COOCH₂CH₃"], "Losing H⁺ from the acid leaves the negatively charged carboxylate, with the charge shared on both oxygens.", E1(45));
+  SQ("Exam 1 structures", 2, "How many chiral (asymmetric) carbons does sacubitril have?", "Two", ["Zero", "One", "Four"], "Sacubitril has one stereocenter on the carbon carrying the amide nitrogen and another on the carbon bearing the methyl group next to the ethyl ester. The biphenyl rings and the succinic acid chain have none.", E1(46));
+  SQ("Exam 1 structures", 2, "Sacubitril is an ethyl ester prodrug. Which enzyme class activates it, and what does it make?", "Esterase (carboxylesterase 1), giving the acid sacubitrilat", ["Cytochrome P450, producing a hydroxylated biphenyl metabolite", "UDP-glucuronosyltransferase, producing a glucuronide", "Monoamine oxidase, producing an aldehyde"], "Hydrolysis of the ethyl ester gives sacubitrilat (LBQ657), the active neprilysin inhibitor. This is a Phase I hydrolysis.", E1(47));
+  SM("Exam 1 structures", 2, "diazepam", "nme", "Diazepam is metabolized by CYP450 (3A4 and 2C19). Tap the N-methyl group that is removed, then choose the change.", "N-demethylation to nordiazepam, which is active", ["Hydroxylation of the 5-phenyl ring to an inactive phenol", "Reduction of the C2 carbonyl to an alcohol", "Conjugation with glucuronic acid to an inactive conjugate"], "Nordiazepam keeps full benzodiazepine activity and has a very long half-life. Phenyl ring hydroxylation is not the main route, and glucuronidation is a Phase II step.", E1(48));
+  SM("Exam 1 structures", 2, "diazepam", "c3", "Tap the carbon that CYP3A4 hydroxylates to give temazepam, then choose the change.", "Hydroxylation at C3 to give temazepam, which is active", ["N-demethylation to nordiazepam, which is inactive", "Aromatic hydroxylation at the chloro ring to give an inactive phenol", "Hydrolysis of the amidine C=N to a ring-opened aminobenzophenone"], "Temazepam (3-hydroxydiazepam) is active and is then conjugated. Nordiazepam is also active, so that option is wrong on both parts.", E1(48));
+  SM("Exam 1 structures", 2, "oxazepam", "oh3", "Oxazepam already has a hydroxyl group. Tap the site where its Phase II reaction happens, then choose the reaction.", "Glucuronidation of the 3-OH by UGT, giving an inactive, water-soluble conjugate", ["Methylation of the 3-OH by COMT, giving a less polar product", "N-demethylation of the ring nitrogen by CYP3A4", "Hydroxylation of the 3-carbon by CYP3A4"], "Oxazepam skips CYP, which is why it suits liver disease and older patients. The glucuronide is inactive and renally excreted.", E1(49));
+  SM("Exam 2 structures", 2, "fluoxetine", "nme", "Fluoxetine is cleared mainly by CYP2D6. Tap the major Phase I site, then choose the change.", "N-demethylation to norfluoxetine, a primary amine", ["Hydrolysis of the aryl ether to a phenol and an alcohol", "Removal of the CF₃ group by CYP3A4", "Oxidation of the amine to a nitro group"], "CYP2D6 removes the N-methyl group. The aryl ether and CF₃ groups are stable, and amines are not oxidized to nitro groups.", E2(43));
+  SQ("Exam 2 structures", 2, "Is norfluoxetine, the N-demethylated metabolite of fluoxetine, expected to be active?", "Yes. It is a primary amine that still blocks SERT, with a 4 to 16 day half-life", ["No. Losing the methyl group abolishes the SERT binding of the pharmacophore", "No. It is converted to a glucuronide in the liver before it can ever reach SERT", "Yes, but only after it is converted to an N-oxide"], "The pharmacophore (aryl group, spacer and basic amine) is intact. The long half-life drives the 5-week washout before an MAOI.", E2(43));
+  SM("Exam 2 structures", 3, "venlafaxine", "ome", "CYP2D6 converts venlafaxine to its active metabolite. Tap the site it attacks, then choose the change.", "O-demethylation of the methoxy group to a phenol (desvenlafaxine)", ["N-demethylation of the dimethylamino group to a primary amine", "Hydroxylation of the cyclohexane ring to a diol", "Oxidation of the tertiary alcohol to a ketone"], "O-demethylation gives O-desmethylvenlafaxine (desvenlafaxine), which is active. N-demethylation is a minor CYP3A4/2C19 route that gives a weaker metabolite.", E2(44));
+  SQ("Exam 2 structures", 3, "Desvenlafaxine has a new phenolic OH. Which Phase II reaction does it undergo?", "Glucuronidation of the phenol OH by UGT, giving an inactive conjugate", ["N-oxidation of the tertiary amine by FMO", "Hydroxylation of the phenyl ring by CYP2D6", "N-demethylation by CYP3A4"], "A phenol is a good UGT acceptor. The other options are Phase I reactions.", E2(44));
+  SQ("Exam 2 structures", 3, "Ondansetron is cleared mainly by CYP3A4, with CYP1A2 and CYP2D6 contributing. Which Phase I change is expected?", "Hydroxylation of the indole ring, then glucuronide or sulfate conjugation", ["Hydrolysis of an ester to a carboxylic acid by plasma esterases, then excretion", "Reduction of the imidazole ring to an imidazoline by cytosolic reductases", "Oxidative deamination by MAO-A to an aldehyde, then oxidation to an acid"], "Ondansetron has no ester, and MAO-A is not involved. Ring hydroxylation plus N-demethylation are the main oxidations, and conjugation follows.", E2(45));
+  SM("Exam 2 structures", 1, "sumatriptan", "tert", "Tap the tertiary amine in sumatriptan, then say what it is like at pH 7.4.", "It is mostly protonated (R₃NH⁺) and positively charged", ["It stays neutral because tertiary amines cannot take a proton", "It is permanently charged, like a quaternary ammonium", "It is deprotonated to an anion"], "A tertiary amine has three carbon groups and a lone pair that takes a proton. The sulfonamide N–H is not the tertiary amine.", E2("46a"));
+  SM("Exam 2 structures", 3, "sumatriptan", "alpha", "MAO-A metabolizes sumatriptan by oxidative deamination. Tap the carbon MAO-A attacks, then choose the result.", "The alpha CH₂ is oxidized to an aldehyde, then ALDH makes the indole acetic acid", ["The indole N–H is oxidized to an N-oxide", "The sulfonamide is hydrolyzed to a sulfonic acid", "The dimethylamino group is removed as formaldehyde to leave a primary amine that stays active at 5-HT1B/1D receptors"], "MAO-A attacks the carbon alpha to the nitrogen, which releases the amine and leaves an aldehyde. ALDH oxidizes it to the inactive carboxylic acid, the major metabolite.", E2("46b"));
+  SQ("Exam 2 structures", 2, "What is sumatriptan’s drug class, and what class of compound is its major MAO-A metabolite?", "5-HT1B/1D agonist; the metabolite is an inactive indole acetic acid (a carboxylic acid)", ["5-HT3 antagonist; the metabolite is an active alcohol", "CGRP receptor antagonist; the metabolite is an active glucuronide", "5-HT1B/1D agonist; the metabolite is an active aldehyde"], "The aldehyde is short-lived and is rapidly oxidized to the carboxylic acid, which is inactive and excreted in urine.", E2("46c"));
+  SQ("Exam 3 structures", 2, "Diazepam is metabolized to which products?", "Nordiazepam, temazepam and oxazepam (all active), then inactive glucuronides", ["Only inactive metabolites, so its action ends after the first pass through the liver and gut wall", "Active glucuronides that are renally excreted", "Phenytoin and phenobarbital"], "N-demethylation (nordiazepam), C3 hydroxylation (temazepam) and both together (oxazepam) give active compounds. UGT glucuronidation of the 3-OH ends the activity.", E3(39));
+  SM("Exam 3 structures", 2, "carbachol", "carbamate", "Tap the group that makes carbachol resistant to cholinesterase hydrolysis, then choose the reason.", "The carbamate is hydrolyzed far more slowly than the ester in acetylcholine", ["The quaternary nitrogen cannot be reached by the enzyme", "The ethylene bridge blocks the active site", "The carbamate is not recognized by any enzyme"], "Resonance from the NH₂ stabilizes the carbamate carbonyl. The quaternary N is also in acetylcholine, so it does not explain the difference.", E3("40a"));
+  SM("Exam 3 structures", 2, "bethanechol", "bme", "Tap the group in bethanechol that gives it muscarinic selectivity, then choose its effect.", "The β-methyl group reduces nicotinic activity (muscarinic-selective)", ["The β-methyl group blocks cholinesterase hydrolysis", "The β-methyl group makes the molecule uncharged so it enters the CNS", "The β-methyl group converts it into an antagonist"], "Methyl on the carbon next to N⁺ hurts nicotinic binding. Resistance to hydrolysis comes from the carbamate.", E3("40b"));
+  SQ("Exam 3 structures", 2, "Which of carbachol and bethanechol also activates nicotinic receptors, and why?", "Carbachol, because it lacks the β-methyl and so resembles ACh", ["Bethanechol, because its β-methyl group fits the nicotinic site", "Both, because both contain a carbamate that mimics the acetylcholine ester", "Neither, because both are quaternary ammoniums"], "Carbachol is a nonselective muscarinic and nicotinic agonist. Bethanechol is muscarinic-selective and used for urinary retention.", E3("40c"));
+  SM("Exam 3 structures", 2, "neostigmine", "quat", "Tap the quaternary ammonium group of neostigmine, then choose what it means for distribution.", "The permanent charge keeps it out of the CNS, so its effects are peripheral", ["The permanent charge lets it cross the blood-brain barrier easily", "The charge makes it a prodrug that needs CYP activation", "The charge makes it bind muscarinic receptors directly as an agonist"], "Physostigmine is a tertiary amine and enters the CNS. Neostigmine is a quaternary ammonium and does not.", E3("41a"));
+  SQ("Exam 3 structures", 2, "Which compound enters the CNS, physostigmine or neostigmine, and what is its clinical use?", "Physostigmine; it treats anticholinergic toxicity", ["Neostigmine; it treats anticholinergic toxicity", "Physostigmine; it treats myasthenia gravis in outpatients", "Neostigmine; it treats Alzheimer disease"], "Physostigmine is a tertiary amine carbamate. It is used for anticholinergic poisoning, with care because of seizure risk.", E3("41b"));
+  SQ("Exam 3 structures", 2, "What clinical use of neostigmine follows from its failure to enter the CNS?", "Peripheral uses: myasthenia gravis, reversal of neuromuscular block, ileus", ["Treatment of anticholinergic poisoning with central agitation and delirium", "Treatment of Alzheimer disease", "Treatment of organophosphate poisoning as a reactivator of AChE"], "It raises ACh at the neuromuscular junction and in smooth muscle without CNS effects.", E3("41c"));
+  SM("Exam 3 structures", 3, "primidone", "c2", "Primidone is oxidized by CYP to active metabolites. Tap the carbon that is attacked, then choose the result.", "Oxidation of C2 gives phenobarbital, and cleavage of the ring at C2 gives PEMA", ["Hydroxylation of the ethyl group gives an inactive metabolite and nothing else", "Hydrolysis of the ring C=O gives phenytoin", "Reduction of the ring C=O gives an inactive alcohol"], "Both phenobarbital and phenylethylmalonamide (PEMA) are active, which is why primidone is itself active.", E3("42a"));
+  SM("Exam 3 structures", 3, "primidone", "para", "Phenobarbital, the active metabolite, is cleared mainly by hydroxylation (CYP2C9 and 2C19). Tap the site on the phenyl ring, then choose the product.", "p-Hydroxyphenobarbital, which is inactive and is then conjugated", ["Phenytoin, which is active", "A ring-opened diamide that is active", "PEMA, which is active"], "The same para position is attacked in phenytoin. Phenobarbital hydroxylation inactivates it.", E3("42b"));
+  SM("Exam 3 structures", 2, "phenytoin", ["para1", "para2"], "Tap the site CYP2C9 hydroxylates in phenytoin, then choose the metabolite.", "Para hydroxylation of a phenyl ring to the inactive HPPH", ["The ring N–H is methylated to give an active N-methyl metabolite", "The C=O gives an active alcohol", "Hydrolysis of the ring gives an active urea"], "HPPH is inactive. It is then glucuronidated.", E3("43a"));
+  SQ("Exam 3 structures", 2, "Is the main phenytoin metabolite active, and which Phase II reaction follows?", "Inactive; it is glucuronidated", ["It is active; it is conjugated with glucuronic acid", "It is inactive; it is acetylated by NAT2", "It is active; it is hydroxylated a second time by CYP2C9"], "HPPH is inactive. Glucuronidation makes it more polar for renal excretion. Phase II is not another hydroxylation.", E3("43b"));
 
   // esm/micdata.js
   var micdata_exports = {};
@@ -18221,7 +18507,7 @@ My notes:
   var SYN_CATS;
   var SYN_SITES;
   var SD;
-  var SM;
+  var SM2;
   var SYN_DRUGS;
   var SYN;
   var GB;
@@ -20784,7 +21070,7 @@ My notes:
       ent1: { n: "ENT1 (adenosine transporter)", c: ["cbd"], i: "Clears adenosine from the cleft. Less uptake means more adenosine, which is calming." }
     };
     SD = (cat, name, ctx, act2, sites, note) => ({ cat, name, ctx, act: act2, sites, note });
-    SM = (cat, name, ctx, rows, note) => {
+    SM2 = (cat, name, ctx, rows, note) => {
       const acts = {}, lab = {};
       rows.forEach((r) => {
         acts[r[0]] = r[1];
@@ -20793,10 +21079,10 @@ My notes:
       return { cat, name, ctx, act: null, acts, lab, sites: Object.keys(acts), note, multi: true };
     };
     SYN_DRUGS = [
-      SM("epi", "Vigabatrin", "set the arrow for its target", [["gabat", "inh", "GABA degradation (GABA-T)"]], "Irreversible GABA-T inhibitor, so less GABA is broken down and levels rise. Watch for visual field loss."),
-      SM("epi", "Felbamate", "set the arrow for each target", [["nav", "inh", "Na⁺ channels"], ["gabaa", "act", "GABA-A receptors"], ["nmda", "inh", "NMDA receptors"]], "Multiple targets: blocks Na⁺ channels, enhances GABA-A, and blocks NMDA receptors. Reserved for refractory cases because of aplastic anemia and liver failure risk."),
-      SM("epi", "Valproate", "set the arrow for each target", [["gabat", "act", "GABA turnover (GABA-T)"], ["nav", "inh", "Na⁺ channels"], ["nmda", "inh", "NMDA receptors"]], "Broad spectrum: blocks Na⁺ channels, raises GABA turnover and levels (it inhibits GABA-T), and dampens NMDA-mediated excitation. (It also blocks T-type Ca²⁺ channels, which helps in absence seizures.)"),
-      SM("epi", "Topiramate", "set the arrow for each target", [["nav", "inh", "Na⁺ channels"], ["ampa", "inh", "AMPA / kainate receptors"], ["gabaa", "act", "GABA-A receptors"]], "Multiple targets: blocks Na⁺ channels, antagonizes AMPA receptors, and enhances GABA-A. It also weakly inhibits carbonic anhydrase."),
+      SM2("epi", "Vigabatrin", "set the arrow for its target", [["gabat", "inh", "GABA degradation (GABA-T)"]], "Irreversible GABA-T inhibitor, so less GABA is broken down and levels rise. Watch for visual field loss."),
+      SM2("epi", "Felbamate", "set the arrow for each target", [["nav", "inh", "Na⁺ channels"], ["gabaa", "act", "GABA-A receptors"], ["nmda", "inh", "NMDA receptors"]], "Multiple targets: blocks Na⁺ channels, enhances GABA-A, and blocks NMDA receptors. Reserved for refractory cases because of aplastic anemia and liver failure risk."),
+      SM2("epi", "Valproate", "set the arrow for each target", [["gabat", "act", "GABA turnover (GABA-T)"], ["nav", "inh", "Na⁺ channels"], ["nmda", "inh", "NMDA receptors"]], "Broad spectrum: blocks Na⁺ channels, raises GABA turnover and levels (it inhibits GABA-T), and dampens NMDA-mediated excitation. (It also blocks T-type Ca²⁺ channels, which helps in absence seizures.)"),
+      SM2("epi", "Topiramate", "set the arrow for each target", [["nav", "inh", "Na⁺ channels"], ["ampa", "inh", "AMPA / kainate receptors"], ["gabaa", "act", "GABA-A receptors"]], "Multiple targets: blocks Na⁺ channels, antagonizes AMPA receptors, and enhances GABA-A. It also weakly inhibits carbonic anhydrase."),
       SD("epi", "Phenytoin", "", "inh", ["nav"], "Blocks Na⁺ channels in the inactivated state, so fast repetitive firing stops."),
       SD("epi", "Carbamazepine", "", "inh", ["nav"], "Use-dependent Na⁺ channel block."),
       SD("epi", "Lamotrigine", "", "inh", ["nav"], "Na⁺ channel block, which also reduces glutamate release."),
@@ -22795,7 +23081,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 181;
+    GAME_VERSION = 182;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -23072,7 +23358,7 @@ My notes:
     }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: (id) => {
       set_micSelG(id);
       renderPanel();
-    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, LAB_GENS, labKinds, labKindOn, timerOn, answer, save });
+    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save });
     if (!World.ok) $("#stage").classList.add("flat");
     else {
       document.body.classList.add("fx");
@@ -26094,6 +26380,8 @@ My notes:
       ["ASD", "Med Chem · Exam 3 antiseizure drugs"],
       ["CHO", "Med Chem · Exam 3 cholinergic drugs"],
       ["MET3", "Med Chem · Exam 3 metabolism (tap the site)"],
+      ["MCF", "Med Chem · Final exam review"],
+      ["MCS", "Med Chem · Final exam structures (experimental)"],
       ["EX3", "Med Chem · Exam 3 cram (professor review)"],
       ["TH3F", "Therapeutics · IBS, constipation, diarrhea"],
       ["TH3C", "Therapeutics · Contraceptives"],
@@ -26108,7 +26396,7 @@ My notes:
       { id: "core", name: "Core skills", tag: "Every year", year: "all", cats: ["BG", "CL", "MOA", "AE", "DDI", "CN", "AD", "SIG", "CALC", "HIM"], note: "The everyday counter questions: names, classes, mechanisms, side effects, interactions, counseling, antidotes, sig and law, calculations, and Andy’s heart failure questions." },
       { id: "p443", name: "PharmTox", code: "PHAR 443", tag: "P2", year: "P2", cats: ["PT3", "PT3G", "PT4Q", "PT4S", "PT4"], note: "The PharmTox exam question sets." },
       { id: "p451", name: "Therapeutics", code: "PHAR 451", tag: "P2", year: "P2", cats: ["TH3F", "TH3C", "TH3", "GER"], note: "Exam 3 GI and contraception topics, and geriatrics." },
-      { id: "p421", name: "Medicinal Chemistry", code: "PHAR 421", tag: "P2", year: "P2", cats: ["EX3", "ASD", "CHO", "MET3"], note: "Exam 3: start with the cram tab (built from the professor’s study guide), then antiseizure, cholinergic and tap-the-site metabolism." },
+      { id: "p421", name: "Medicinal Chemistry", code: "PHAR 421", tag: "P2", year: "P2", cats: ["MCF", "MCS", "EX3", "ASD", "CHO", "MET3"], note: "Final exam review (all multiple choice and true/false from Exams 1 to 3, plus the structure questions), then Exam 3: start with the cram tab (built from the professor’s study guide), then antiseizure, cholinergic and tap-the-site metabolism." },
       { id: "p432", name: "Clinical Pharmacokinetics", code: "PHAR 432", tag: "P2", year: "P2", cats: ["KIN"], note: "Final review from Exams 1, 2 and 3: select-all-that-apply and true/false questions, no timer. The math problems from the same exams are in the compounding lab (menu > Switch to compounding, then Settings > Compounding pharmacy > Exam math), where you can open the exam equation sheets beside the bench." },
       { id: "p2top", name: "Weekly drugs", code: "PHAR 443", tag: "P2", year: "P2", cats: ["TOP"], sched: "p2", nochip: 1, note: "Weekly drug sheets for PharmTox, one set per week." },
       { id: "p1bio", name: "Biochemistry", tag: "P1", year: "P1", cats: ["B4X", "B4D", "B4C", "B4E", "B4G", "B4PD", "B4PC", "B4PE", "B4PG", "BIOG", "BIO4"], note: "Exam 4: digestion, citric acid cycle, electron transport and gluconeogenesis (questions, plus drag-and-place pathway cards). Then the older gene expression and metabolism tests." },
@@ -26117,7 +26405,7 @@ My notes:
       { id: "p553", name: "Therapeutics III", code: "PHAR 553", tag: "P3", year: "P3", cats: ["T553"], note: "Syllabus topics: asthma, COPD, renal, diabetes, gout, migraine, RA and SLE, thyroid, liver, hepatitis, blood pressure, lipids, pain, nutrition, fluids and electrolytes." },
       { id: "my", name: "My studies", tag: "Yours", year: "all", cats: ["MY"], note: "Decks you wrote or imported from Quizlet. Add and manage them on the My studies tab." }
     ];
-    CHIP = { KIN: "Final review: select all and true/false (Exams 1 to 3)", B4X: "Exam 4: practice exam (all 40 questions)", B4D: "Exam 4: digestion and energy carriers", B4C: "Exam 4: pyruvate dehydrogenase and citric acid cycle", B4E: "Exam 4: electron transport", B4G: "Exam 4: gluconeogenesis and Cori cycle", B4PD: "Exam 4 drag and place: digestion and energy carriers", B4PC: "Exam 4 drag and place: citric acid cycle and PDH", B4PE: "Exam 4 drag and place: electron transport", B4PG: "Exam 4 drag and place: gluconeogenesis", EX3: "Exam 3 cram: professor’s review (all three topics)", ASD: "Exam 3: antiseizure drugs", CHO: "Exam 3: cholinergic drugs", MET3: "Exam 3: metabolism (tap the site)", TOP: "Weekly drugs", PT3: "Exam 3: your exam questions", PT3G: "Exam 3: drug-list practice", BIOG: "Biochem: transcription and translation", BIO4: "Biochem: metabolism and DNA replication", PT4Q: "Exam 4: PharmTox question bank", PT4S: "Exam 4: study guide (mania, serotonin, antidepressants, opioids)", PT4: "Exam 4: mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "Exam 3: IBD, ulcers, hemorrhoids and the rest", TH3F: "Exam 3: IBS, constipation, diarrhea", TH3C: "Exam 3: contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
+    CHIP = { KIN: "Final review: select all and true/false (Exams 1 to 3)", B4X: "Exam 4: practice exam (all 40 questions)", B4D: "Exam 4: digestion and energy carriers", B4C: "Exam 4: pyruvate dehydrogenase and citric acid cycle", B4E: "Exam 4: electron transport", B4G: "Exam 4: gluconeogenesis and Cori cycle", B4PD: "Exam 4 drag and place: digestion and energy carriers", B4PC: "Exam 4 drag and place: citric acid cycle and PDH", B4PE: "Exam 4 drag and place: electron transport", B4PG: "Exam 4 drag and place: gluconeogenesis", EX3: "Exam 3 cram: professor’s review (all three topics)", ASD: "Exam 3: antiseizure drugs", CHO: "Exam 3: cholinergic drugs", MET3: "Exam 3: metabolism (tap the site)", MCF: "Final exam review: multiple choice and true/false (Exams 1 to 3)", MCS: "Final exam review: chemical structures (tap the site, experimental)", TOP: "Weekly drugs", PT3: "Exam 3: your exam questions", PT3G: "Exam 3: drug-list practice", BIOG: "Biochem: transcription and translation", BIO4: "Biochem: metabolism and DNA replication", PT4Q: "Exam 4: PharmTox question bank", PT4S: "Exam 4: study guide (mania, serotonin, antidepressants, opioids)", PT4: "Exam 4: mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "Exam 3: IBD, ulcers, hemorrhoids and the rest", TH3F: "Exam 3: IBS, constipation, diarrhea", TH3C: "Exam 3: contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
     courseCats = (c) => c.cats.filter((k) => k !== "MY" || S.decks.length);
     YEARS = ["P1", "P2", "P3"];
     curYear = () => YEARS.indexOf(S.set.year) >= 0 ? S.set.year : "P2";
@@ -26134,6 +26422,8 @@ My notes:
       EX3: ["I have a test coming up on my medicines. Can you quiz me?", "Can you help me understand how my sleep and seizure medicines work?", "Quick question about how this drug acts."],
       ASD: ["My neurologist changed my seizure medicine, can you explain it?", "I want to understand how my seizure drug is handled by the body.", "Quick question about my antiseizure prescription."],
       CHO: ["My doctor said this one acts on acetylcholine. What does that mean?", "Can you explain how this nerve and muscle drug works?", "I keep hearing about cholinergic drugs. Help?"],
+      MCF: ["Quick check before the medicinal chemistry final.", "Can you test me on structure and activity?", "My professor asked me to explain this."],
+      MCS: ["Can you show me what the liver does to this molecule?", "Where on this structure does the enzyme act?", "I need to know which group matters here."],
       MET3: ["Can you show me where my medicine is broken down?", "I was told my liver changes this drug. Where on the molecule?", "Show me what the liver does to it."],
       BG: ["Doc wrote the brand name, can you match it?", "My insurance wants the generic.", "The label on my bottle looks different."],
       CL: ["What type of medicine is this one?", "I want to understand what I am taking.", "The last pharmacist called it a class, which one?"],
@@ -27111,7 +27401,7 @@ My notes:
   }
 
   // esm/main.js
-  Object.assign(window, net_exports, bank_exports, pt3_exports, pt3b_exports, pt3c_exports, pt3d_exports, pt4_exports, pt4q_exports, pt4s_exports, bio1_exports, bio4x_exports, bio4p_exports, cycle_exports, mol_exports, mc3_exports, mc3x_exports, micdata_exports, th3_exports, th3c_exports, ger_exports, th553_exports, him_exports, lab_exports, exgraphs_exports, kin_exports, eqdata_exports, ind_exports, drugs_exports, shop_exports, gear_exports, blpharm_exports, syhairdata_exports, syhair_exports, crdata_exports, gendata_exports, propdata_exports, props_exports, crglb_exports, syheavy_exports, synty_exports, deck_exports, crowd_exports, labposter_exports, chalkimg_exports, world_exports);
+  Object.assign(window, net_exports, bank_exports, pt3_exports, pt3b_exports, pt3c_exports, pt3d_exports, pt4_exports, pt4q_exports, pt4s_exports, bio1_exports, bio4x_exports, bio4p_exports, cycle_exports, mol_exports, mc3_exports, mc3x_exports, mcf_exports, micdata_exports, th3_exports, th3c_exports, ger_exports, th553_exports, him_exports, lab_exports, exgraphs_exports, kin_exports, eqdata_exports, ind_exports, drugs_exports, shop_exports, gear_exports, blpharm_exports, syhairdata_exports, syhair_exports, crdata_exports, gendata_exports, propdata_exports, props_exports, crglb_exports, syheavy_exports, synty_exports, deck_exports, crowd_exports, labposter_exports, chalkimg_exports, world_exports);
   init4();
   init();
   init2();
