@@ -1342,6 +1342,28 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
   body.fx .drawerbtn { order: -1; }
   body.fx .qpanel { top: max(6px, env(safe-area-inset-top, 0px)); }
 }
+/* exam equation sheets in the compounding lab (v178) */
+.eqrow { margin-top: 12px; }
+.eqrow .eqbtn { width: 100%; text-align: left; font-family: var(--f-body, inherit); font-size: 13px; font-weight: 800; padding: 10px 12px; }
+.eqrow .eqbtn small { font-weight: 600; opacity: .7; }
+.eqrow .eqbtn[aria-pressed="true"] { background: #0E6B7F; color: #fff; border-color: #0E6B7F; }
+.eqpane { position: fixed; z-index: 30; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); width: min(48vw, 640px); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+.eqpane[hidden] { display: none; }
+.eqhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #0E6B7F; color: #fff; }
+.eqhead b { font: 800 14px/1.2 var(--f-body, inherit); margin-right: auto; }
+.eqtabs { display: flex; gap: 4px; }
+.eqtab, .eqz, .eqx { border: 1.5px solid rgba(255,255,255,.7); background: transparent; color: #fff; border-radius: 9px; padding: 6px 10px; min-height: 34px; font: 700 13px/1 var(--f-body, inherit); cursor: pointer; }
+.eqtab[aria-selected="true"], .eqz[aria-pressed="true"] { background: #fff; color: #0E6B7F; }
+.eqx { font-size: 20px; line-height: 1; padding: 4px 11px; }
+.eqbody { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 6px; overscroll-behavior: contain; }
+.eqimg { display: block; width: 100%; height: auto; background: #fff; }
+.eqimg.big { width: 170%; max-width: none; }
+body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px, 36vw); }
+@media (max-width: 900px) {
+  .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; }
+  body.fx.eqopen .qpanel { display: none; }
+}
+.labpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.labpick b{font-size:.8rem;opacity:.75}.labpick .chips{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 
 <div class="shell">

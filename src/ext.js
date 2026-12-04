@@ -805,10 +805,14 @@
   /* ---------------- compounding pharmacy ---------------- */
   const LAB_FLAVOR = {
     comp: ['A prescriber called in a custom compound.', 'The hospital needs this batch made before noon.', 'No commercial product exists, so we make it here.', 'Check the math before anything touches the hood.', 'A pediatric order that needs a special strength.'],
+    exam: ['Exam review: work the problem exactly as the key does.', 'Final review: a problem from the old exams.', 'Show the set-up first, then the number.', 'Check units before you pick an answer.'],
     pk: ['The ICU wants a dosing recommendation.', 'A pharmacokinetic consult just came in.', 'Level is back. What should we change?', 'The team wants to know when it will reach steady state.', 'Pharmacy rounds: show your work.']
   };
   const LAB_NAMES = ['Dr. Kim (oncology)', 'ICU pharmacist', 'Peds nurse Ana', 'Dr. Okoye', 'Hospital pharmacy', 'NICU team', 'Dr. Larsen', 'Clinic RN Mo'];
-  const labKinds = () => { const k = S.labK || {}; const a = ['comp', 'pk'].filter(x => k[x] !== false); return a.length ? a : ['comp', 'pk']; };
+  const LAB_KINDS = ['comp', 'pk', 'exam'];
+  /* comp and pk are on unless switched off; the exam math is opt-in */
+  const labKindOn = (x) => { const k = S.labK || {}; return x === 'exam' ? k.exam === true : k[x] !== false; };
+  const labKinds = () => { const a = LAB_KINDS.filter(labKindOn); return a.length ? a : ['comp', 'pk']; };
   const LABCALC = { expr: '', notes: '', ans: 0, out: '', open: true };
   function labResult() {
     const src = LABCALC.expr.trim();
@@ -817,18 +821,43 @@
     catch (e) { LABCALC.val = null; return 'keep typing…'; }
   }
   function labCard() {
-    const q = genLab(labKinds(), S.set.diffs);
+    let q = genLab(labKinds(), S.set.diffs);
+    for (let i = 0; i < 6 && cur && cur.q && cur.q.q === q.q; i++) q = genLab(labKinds(), S.set.diffs);
     view = 'q';
     const opts = shuffle([q.a, ...q.w].map((t, i) => ({ t, ok: i === 0 })));
     cur = { q, lab: q.lab, wasMissed: false, opts, t0: Date.now(), done: false, hint: false, karen: false, sweaty: false, elder: false, elderStage: 2, ask: '', caller: false,
       name: pick(LAB_NAMES), flavor: pick(LAB_FLAVOR[q.lab]), seed: Math.floor(Math.random() * 100000), num: S.served + 1, picked: -1, ok: false, resHTML: '', interrupt: null, evt: null, insp: null, review: false };
     LABCALC.expr = ''; LABCALC.notes = ''; LABCALC.out = '';
-    renderPanel();
+    if (EQ.open && q.exam) EQ.sheet = eqSheetFor();
+    renderPanel(); eqRender();
   }
+  /* ---- exam equation sheets: open on the right side of the screen in the lab ---- */
+  const EQ = { open: false, sheet: 1, big: false };
+  const eqSheetFor = () => { const m = cur && cur.q && /Exam (\d)/.exec(cur.q.exam || ''); return m ? +m[1] : EQ.sheet; };
+  function eqRender() {
+    let el = $('#eqpane');
+    const show = EQ.open && labOn() && typeof EQSHEETS !== 'undefined';
+    document.body.classList.toggle('eqopen', !!show);
+    if (!show) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('aside'); el.id = 'eqpane'; el.className = 'eqpane'; el.setAttribute('aria-label', 'Exam equation sheet'); document.body.appendChild(el); }
+    const keep = el.querySelector('.eqbody'), top = keep ? keep.scrollTop : 0;
+    el.hidden = false;
+    el.innerHTML = `<div class="eqhead"><b>Equation sheet</b><div class="eqtabs" role="tablist">${[1, 2, 3].map(n => `<button type="button" role="tab" class="eqtab" data-act="eq-sheet" data-v="${n}" aria-selected="${EQ.sheet === n}">Exam ${n}</button>`).join('')}</div><button type="button" class="eqz" data-act="eq-zoom" aria-pressed="${EQ.big}">${EQ.big ? 'Fit' : 'Zoom'}</button><button type="button" class="eqx" data-act="eq-toggle" aria-label="Close equation sheet">&times;</button></div><div class="eqbody" tabindex="0"><img class="eqimg${EQ.big ? ' big' : ''}" alt="Equations handed out with Exam ${EQ.sheet}" src="${EQSHEETS[EQ.sheet]}"></div>`;
+    const b = el.querySelector('.eqbody'); if (b) b.scrollTop = top;
+  }
+  function eqAct(a, v) {
+    if (a === 'eq-toggle') { EQ.open = !EQ.open; if (EQ.open) EQ.sheet = eqSheetFor(); }
+    else if (a === 'eq-sheet') EQ.sheet = +v || 1;
+    else if (a === 'eq-zoom') EQ.big = !EQ.big;
+    eqRender();
+    const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', String(EQ.open));
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EQ.open) { EQ.open = false; eqRender(); const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', 'false'); } });
   function labToolsHTML() {
     if (!cur || !cur.lab) return '';
     const btn = (v, t) => `<button type="button" class="lbtn" data-act="lab-ins" data-v="${esc(v)}">${t}</button>`;
-    return `<details class="labtools" ${LABCALC.open ? 'open' : ''}><summary>Bench calculator &amp; scratchpad <small>no timer, take your time</small></summary>
+    const kc = (k, t) => `<button type="button" class="chip" data-act="labk" data-v="${k}" aria-pressed="${labKindOn(k)}">${t}</button>`;
+    return `<div class="labpick"><b>Math to practice</b><div class="chips">${kc('comp', 'Compounding')}${kc('pk', 'Kinetics')}${kc('exam', 'PK exam problems')}</div></div>` + `<div class="eqrow"><button type="button" class="lbtn eqbtn" data-act="eq-toggle" aria-pressed="${EQ.open}">&#128196; Equation sheet <small>(Exams 1 to 3)</small></button></div>` + `<details class="labtools" ${LABCALC.open ? 'open' : ''}><summary>Bench calculator &amp; scratchpad <small>no timer, take your time</small></summary>
       <div class="labcalc"><div class="lrow"><input id="labexpr" class="field" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 100*e^(-0.1*8)" aria-label="Calculator expression" value="${esc(LABCALC.expr)}"><output id="labout" class="lout" aria-live="polite">${esc(labResult())}</output></div>
         <div class="lkeys">${btn('ln(', 'ln')}${btn('log(', 'log')}${btn('exp(', 'e^x')}${btn('sqrt(', '√')}${btn('^', 'x^y')}${btn('(', '(')}${btn(')', ')')}${btn('/', '÷')}${btn('*', '×')}${btn('ans', 'ans')}${btn('0.693', '0.693')}<button type="button" class="lbtn" data-act="lab-ans">= store</button><button type="button" class="lbtn" data-act="lab-clr">clear</button></div>
         <textarea id="labnotes" class="field" rows="3" placeholder="Scratchpad: write your set-up here (not graded)." aria-label="Scratchpad">${esc(LABCALC.notes)}</textarea></div></details>`;
@@ -843,6 +872,7 @@
   function toggleLab() {
     clearTasks();
     S.lab = !S.lab; save();
+    if (!S.lab) { EQ.open = false; eqRender(); }
     if (World.ok && World.setLab) World.setLab(S.lab);
     syncLab(); SFX.play('bell');
     toast(S.lab ? 'Welcome to the compounding pharmacy. No timer. Tap the equipment to play with it.' : 'Back at your pharmacy.');
