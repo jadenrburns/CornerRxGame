@@ -824,13 +824,54 @@
     let q = genLab(labKinds(), S.set.diffs);
     for (let i = 0; i < 6 && cur && cur.q && cur.q.q === q.q; i++) q = genLab(labKinds(), S.set.diffs);
     view = 'q';
-    const opts = shuffle([q.a, ...q.w].map((t, i) => ({ t, ok: i === 0 })));
-    cur = { q, lab: q.lab, wasMissed: false, opts, t0: Date.now(), done: false, hint: false, karen: false, sweaty: false, elder: false, elderStage: 2, ask: '', caller: false,
+    const opts = (q.xp ? x => x : shuffle)([q.a, ...q.w].map((t, i) => ({ t, ok: i === 0 })));
+    cur = { q, lab: q.lab, xs: q.xp ? { i: 0, hist: [], miss: 0, tries: 0, rev: 0, draft: [], fb: '' } : null, wasMissed: false, opts, t0: Date.now(), done: false, hint: false, karen: false, sweaty: false, elder: false, elderStage: 2, ask: '', caller: false,
       name: pick(LAB_NAMES), flavor: pick(LAB_FLAVOR[q.lab]), seed: Math.floor(Math.random() * 100000), num: S.served + 1, picked: -1, ok: false, resHTML: '', interrupt: null, evt: null, insp: null, review: false };
     LABCALC.expr = ''; LABCALC.notes = ''; LABCALC.out = '';
     if (EQ.open && q.exam) EQ.sheet = eqSheetFor();
     renderPanel(); eqRender();
   }
+  /* ---- exam problems (kin.js, q.xp): one card per problem, typed numbers, one part open at a time ---- */
+  function xpHTML() {
+    const q = cur.q, x = q.xp, st = cur.xs, n = x.parts.length;
+    const fmtV = (p) => p.a.map(fmtS).join(' to ') + (p.u ? ' ' + p.u : '');
+    const done = st.hist.map((h, k) => { const p = x.parts[k];
+      return `<details class="xpdone ${h.rev ? 'rev' : ''}"><summary><span class="xpk">${h.rev ? '&#128065;' : '&#10003;'} Part ${k + 1}</span><span class="xpl">${esc(p.label)}</span><b class="xpa">${esc(fmtV(p))}</b></summary><p class="xpask">${esc(p.ask)}</p><p class="xpe">${esc(p.e)}</p></details>`; }).join('');
+    let cu = '';
+    if (st.i < n) {
+      const p = x.parts[st.i], two = p.a.length === 2;
+      const inp = (k, ph) => `<input id="xpin${k}" class="field xpnum" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="${ph}" data-k="${k}" value="${esc(st.draft[k] || '')}">`;
+      cu = `<div class="xpcur"><p class="xpask"><b>Part ${st.i + 1} of ${n}</b> ${esc(p.ask)}</p>
+        <div class="xpin">${two ? inp(0, 'from') + '<span class="xpto">to</span>' + inp(1, 'to') : inp(0, 'your answer')}${p.u ? `<span class="xpu">${esc(p.u)}</span>` : ''}<button type="button" class="btn go" data-act="xp-go">Check</button></div>
+        <p class="xpfb" aria-live="polite">${esc(st.fb)}</p>
+        ${st.miss >= 2 ? '<button type="button" class="mini" data-act="xp-show">Show me this answer (counts as a miss)</button>' : ''}
+        <p class="xpleft">${n - st.i - 1 ? (n - st.i - 1) + ' more part' + (n - st.i - 1 > 1 ? 's' : '') + ' after this one. Finished parts fold up and keep their answers.' : 'Last part.'}</p></div>`;
+    }
+    return `<div class="xpbox">${done}${cu}</div>`;
+  }
+  function xpNums(s) { return String(s || '').replace(/,/g, '').match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []; }
+  function xpAdvance(rev) {
+    const st = cur.xs, n = cur.q.xp.parts.length;
+    st.hist.push({ rev: !!rev, tries: st.miss + (rev ? 0 : 1) }); if (rev) st.rev++;
+    st.i++; st.miss = 0; st.draft = []; st.fb = '';
+    if (st.i >= n) { cur.tPick = Date.now(); answer(st.rev ? 1 : 0); return; }
+    renderPanel();
+    const f = $('#xpin0'); if (f) f.focus({ preventScroll: true });
+  }
+  function xpGo() {
+    if (!cur || !cur.xs || cur.done) return;
+    const st = cur.xs, p = cur.q.xp.parts[st.i]; if (!p) return;
+    const vals = p.a.map((_, k) => { const el = $('#xpin' + k); st.draft[k] = el ? el.value : st.draft[k]; return xpNums(st.draft[k])[0]; });
+    if (vals.some(v => v === undefined)) { st.fb = p.a.length === 2 ? 'Type both numbers.' : 'Type a number first.'; renderPanel(); return; }
+    const ok = vals.every((v, k) => { const a = p.a[k], d = Math.abs(Number(v) - a); return d <= Math.max(0.05 * Math.abs(a), 1e-9); });
+    if (ok) { SFX.play('ok'); xpAdvance(false); return; }
+    st.miss++; st.tries++; SFX.play('bad');
+    const r = Number(vals[0]) / p.a[0], near = (f) => Math.abs(r / f - 1) < 0.06;
+    st.fb = (near(60) || near(1 / 60) || near(1000) || near(1 / 1000)) ? 'Close, but check your units (hours vs minutes, L vs mL).' : st.miss >= 2 ? 'Still not it. Re-check the set-up on your scratchpad.' : 'Not quite. Check the set-up and the equation sheet, then try again.';
+    renderPanel(); const f = $('#xpin0'); if (f) f.focus({ preventScroll: true });
+  }
+  function xpShow() { if (!cur || !cur.xs || cur.done || cur.xs.miss < 2) return; xpAdvance(true); }
+  function xpMissHTML(q) { return '<p><b>Answers:</b> ' + esc(q.xp.parts.map((p, i) => (i + 1) + ') ' + p.a.map(fmtS).join(' to ') + (p.u ? ' ' + p.u : '')).join('   ')) + '</p>'; }
   /* ---- exam equation sheets: open on the right side of the screen in the lab ---- */
   const EQ = { open: false, sheet: 1, big: false };
   const eqSheetFor = () => { const m = cur && cur.q && /Exam (\d)/.exec(cur.q.exam || ''); return m ? +m[1] : EQ.sheet; };
@@ -883,8 +924,10 @@
     const t = e.target; if (!t || !t.id) return;
     if (t.id === 'labexpr') { LABCALC.expr = t.value; labTick(); }
     else if (t.id === 'labnotes') LABCALC.notes = t.value;
+    else if (t.classList && t.classList.contains('xpnum') && cur && cur.xs) cur.xs.draft[+t.dataset.k] = t.value;
   });
   document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('xpnum') && e.key === 'Enter') { e.preventDefault(); xpGo(); return; }
     if (e.target && e.target.id === 'labexpr' && e.key === 'Enter') { e.preventDefault(); labTick(); if (LABCALC.val != null) LABCALC.ans = LABCALC.val; }
   });
   document.addEventListener('toggle', (e) => { if (e.target && e.target.classList && e.target.classList.contains('labtools')) LABCALC.open = e.target.open; }, true);

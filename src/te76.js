@@ -21,9 +21,9 @@ const { chromium } = require('playwright');
       cat: CATS.some(c => c[0] === 'KIN'), exam: typeof LAB_GENS.exam, nex: LAB_GENS.exam.length };
   });
   console.log(kin);
-  if (kin.n < 40 || kin.ms < 10 || kin.tf < 25 || !kin.uniq || kin.badMs || kin.badTf || kin.noSrc || kin.dash || !kin.cat || kin.nex < 40) fail.push('bank ' + JSON.stringify(kin));
+  if (kin.n < 40 || kin.ms < 10 || kin.tf < 25 || !kin.uniq || kin.badMs || kin.badTf || kin.noSrc || kin.dash || !kin.cat || kin.nex < 9) fail.push('bank ' + JSON.stringify(kin));
   // every exam math card: right answer present once, distinct options, source
-  const ex = await p.evaluate(() => { const bad = []; LAB_GENS.exam.forEach((f, i) => { const q = f(), all = [q.a, ...q.w]; if (new Set(all).size !== 4 || !q.s || !q.e || !q.exam || q.lab !== 'exam' || !q.gen) bad.push(i + ':' + all.join('|')); }); return bad; });
+  const ex = await p.evaluate(() => { const bad = []; LAB_GENS.exam.forEach((f, i) => { const q = f(); if (!q.xp || !q.xp.parts.length || !q.s || !q.e || !q.exam || q.lab !== 'exam' || !q.gen || !q.q || q.xp.parts.some(p => !p.ask || !p.e || !p.a.length || p.a.some(v => !isFinite(v)))) bad.push(i + ':' + q.exam); }); return bad; });
   if (ex.length) fail.push('exam cards ' + ex.join(' // '));
   // Topics card in the P2 year with the note about the lab
   await p.evaluate(() => document.querySelectorAll('.tour,.unlock').forEach(e => e.remove()));
@@ -59,9 +59,9 @@ const { chromium } = require('playwright');
   if (!l1.lab || l1.kind !== 'exam' || !/PK EXAM PROBLEM/.test(l1.label) || !/PHAR 432 Exam/.test(l1.src) || !l1.eqbtn) fail.push('lab card ' + JSON.stringify(l1));
   // equation sheet panel
   await p.click('.eqbtn'); await p.waitForTimeout(300);
-  const e1 = await p.evaluate(() => { const el = document.querySelector('#eqpane'); const r = el && el.getBoundingClientRect(); const q = document.querySelector('.qpanel').getBoundingClientRect(); const im = el && el.querySelector('img'); const m = /Exam (\d)/.exec(__rxDbg().cur.q.exam); return { vis: !!el && !el.hidden, right: r && Math.round(window.innerWidth - r.right), w: r && Math.round(r.width), imgOk: !!im && im.src.startsWith('data:image/jpeg') && im.naturalWidth > 300, tab: el && el.querySelector('.eqtab[aria-selected="true"]').textContent, exam: m && m[1], body: document.body.classList.contains('eqopen'), noOverlap: q.right <= r.left + 2 }; });
+  const e1 = await p.evaluate(() => { const el = document.querySelector('#eqpane'); const r = el && el.getBoundingClientRect(); const q = document.querySelector('.qpanel').getBoundingClientRect(); const im = el && el.querySelector('img'); const m = /Exam (\d)/.exec(__rxDbg().cur.q.exam); return { vis: !!el && !el.hidden, right: r && Math.round(window.innerWidth - r.right), w: r && Math.round(r.width), imgOk: !!im && im.src.startsWith('data:image/jpeg') && im.naturalWidth > 300, tab: el && el.querySelector('.eqtab[aria-selected="true"]').textContent, exam: m && m[1], body: document.body.classList.contains('eqopen'), noOverlap: r.right <= q.left + 2, left: Math.round(r.left), pr: Math.round(r.right), ql: Math.round(q.left), qw: Math.round(q.width) }; });
   console.log(e1);
-  if (!e1.vis || !e1.imgOk || !e1.body || !e1.noOverlap || e1.tab !== 'Exam ' + e1.exam || e1.w < 400 || e1.right > 20) fail.push('eq open ' + JSON.stringify(e1));
+  if (!e1.vis || !e1.imgOk || !e1.body || !e1.noOverlap || e1.tab !== 'Exam ' + e1.exam || e1.w < 400 || e1.left > 20) fail.push('eq open ' + JSON.stringify(e1));
   await p.click('.eqtab[data-v="3"]'); await p.waitForTimeout(150);
   const e2 = await p.evaluate(() => document.querySelector('.eqtab[aria-selected="true"]').textContent + '|' + document.querySelector('.eqimg').alt);
   if (!/Exam 3\|.*Exam 3/.test(e2)) fail.push('eq tab ' + e2);
@@ -69,10 +69,39 @@ const { chromium } = require('playwright');
   if (!(await p.evaluate(() => document.querySelector('.eqimg').classList.contains('big')))) fail.push('zoom');
   // the sheet follows the exam of the next card, and keeps open
   await p.evaluate(() => document.querySelector('#nextbtn') && document.querySelector('#nextbtn').click());
-  await p.evaluate(() => { const c = __rxDbg().cur; const idx = c.opts.findIndex(o => o.ok); answer(idx); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { const c = __rxDbg().cur; if (c.q.xp) c.xs.i = c.q.xp.parts.length, c.xs.hist = c.q.xp.parts.map(() => ({})), answer(0); else answer(c.opts.findIndex(o => o.ok)); }); await p.waitForTimeout(150);
   await p.evaluate(() => document.querySelector('#nextbtn').click()); await p.waitForTimeout(200);
   const e3 = await p.evaluate(() => { const m = /Exam (\d)/.exec(__rxDbg().cur.q.exam); return { open: !!document.querySelector('#eqpane') && !document.querySelector('#eqpane').hidden, tab: document.querySelector('.eqtab[aria-selected="true"]').textContent, exam: m && m[1] }; });
   if (!e3.open || e3.tab !== 'Exam ' + e3.exam) fail.push('eq follow ' + JSON.stringify(e3));
+  // typed, multi-part flow on one card; scratchpad survives the parts
+  await p.evaluate(() => document.querySelector('#nextbtn') && document.querySelector('#nextbtn').click()); await p.waitForTimeout(150);
+  const x0 = await p.evaluate(() => { const c = __rxDbg().cur; return { xp: !!c.q.xp, n: c.q.xp && c.q.xp.parts.length, opts: document.querySelectorAll('.opt').length, inp: document.querySelectorAll('.xpnum').length, hint: document.querySelector('#hintbtn') && document.querySelector('#hintbtn').disabled }; });
+  console.log(x0);
+  if (!x0.xp || x0.n < 3 || x0.opts !== 0 || x0.inp < 1) fail.push('xp card ' + JSON.stringify(x0));
+  await p.evaluate(() => { const d = document.querySelector('.labtools'); if (d) d.open = true; }); await p.fill('#labnotes', 'my set-up: D/AUC'); 
+  await p.fill('#xpin0', '123456'); await p.click('[data-act="xp-go"]'); await p.waitForTimeout(100);
+  const x1 = await p.evaluate(() => ({ i: __rxDbg().cur.xs.i, fb: (document.querySelector('.xpfb') || {}).textContent, done: document.querySelectorAll('.xpdone').length }));
+  if (x1.i !== 0 || !x1.fb || x1.done !== 0) fail.push('xp wrong ' + JSON.stringify(x1));
+  await p.fill('#xpin0', '123456'); await p.click('[data-act="xp-go"]'); await p.waitForTimeout(100);
+  if (!(await p.$('[data-act="xp-show"]'))) fail.push('xp show button after two misses');
+  let guard = 0, shots = 0;
+  while (guard++ < 12 && await p.evaluate(() => { const c = __rxDbg().cur; return !c.done; })) {
+    const vals = await p.evaluate(() => { const c = __rxDbg().cur; return c.q.xp.parts[c.xs.i].a; });
+    for (let k = 0; k < vals.length; k++) await p.fill('#xpin' + k, String(vals[k]));
+    await p.click('[data-act="xp-go"]'); await p.waitForTimeout(80);
+    const s = await p.evaluate(() => { const c = __rxDbg().cur; return { i: c.xs.i, done: document.querySelectorAll('.xpdone').length, notes: (document.querySelector('#labnotes') || {}).value, cur: document.querySelectorAll('.xpcur').length }; });
+    if (!s.notes || s.notes !== 'my set-up: D/AUC') fail.push('scratchpad lost at part ' + s.i + ' ' + JSON.stringify(s.notes));
+    if (s.done !== s.i) fail.push('collapsed rows ' + JSON.stringify(s)); shots++;
+  }
+  const x2 = await p.evaluate(() => { const c = __rxDbg().cur; return { done: c.done, ok: c.ok, res: !!document.querySelector('#result'), rows: document.querySelectorAll('.xpdone').length, n: c.q.xp.parts.length }; });
+  console.log(x2);
+  if (!x2.done || !x2.ok || !x2.res || x2.rows !== x2.n) fail.push('xp finish ' + JSON.stringify(x2));
+  // a card where an answer was revealed is not counted as right
+  await p.evaluate(() => document.querySelector('#nextbtn').click()); await p.waitForTimeout(120);
+  for (let k = 0; k < 2; k++) { await p.fill('#xpin0', '987654'); await p.click('[data-act="xp-go"]'); await p.waitForTimeout(60); }
+  await p.click('[data-act="xp-show"]'); await p.waitForTimeout(80);
+  const x3 = await p.evaluate(() => { const c = __rxDbg().cur; return { rev: c.xs.rev, i: c.xs.i, row: !!document.querySelector('.xpdone.rev') }; });
+  if (x3.rev !== 1 || x3.i !== 1 || !x3.row) fail.push('xp reveal ' + JSON.stringify(x3));
   // Escape closes, then the pane is hidden and the card is back to full width
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);
   const e4 = await p.evaluate(() => ({ hidden: document.querySelector('#eqpane').hidden, body: document.body.classList.contains('eqopen') }));

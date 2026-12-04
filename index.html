@@ -1347,7 +1347,7 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqrow .eqbtn { width: 100%; text-align: left; font-family: var(--f-body, inherit); font-size: 13px; font-weight: 800; padding: 10px 12px; }
 .eqrow .eqbtn small { font-weight: 600; opacity: .7; }
 .eqrow .eqbtn[aria-pressed="true"] { background: #0E6B7F; color: #fff; border-color: #0E6B7F; }
-.eqpane { position: fixed; z-index: 30; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); width: min(48vw, 640px); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+.eqpane { position: fixed; z-index: 30; left: max(12px, env(safe-area-inset-left, 0px)); right: calc(min(470px, 46vw) + 24px); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
 .eqpane[hidden] { display: none; }
 .eqhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #0E6B7F; color: #fff; }
 .eqhead b { font: 800 14px/1.2 var(--f-body, inherit); margin-right: auto; }
@@ -1358,12 +1358,26 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqbody { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 6px; overscroll-behavior: contain; }
 .eqimg { display: block; width: 100%; height: auto; background: #fff; }
 .eqimg.big { width: 170%; max-width: none; }
-body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px, 36vw); }
 @media (max-width: 900px) {
-  .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; }
+  .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
   body.fx.eqopen .qpanel { display: none; }
 }
 .labpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.labpick b{font-size:.8rem;opacity:.75}.labpick .chips{display:flex;flex-wrap:wrap;gap:6px}
+.xpbox{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.xpdone{border:1.5px solid var(--line, #cfe3e0);border-radius:12px;background:var(--surface2, #f1f8f7);padding:0}
+.xpdone summary{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;list-style:none;font-size:.85rem}
+.xpdone summary::-webkit-details-marker{display:none}
+.xpk{font-weight:800;color:#0E8A80;white-space:nowrap}.xpdone.rev .xpk{color:#B7791F}
+.xpl{flex:1;min-width:0;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xpa{white-space:nowrap}
+.xpdone[open] .xpl{white-space:normal}
+.xpdone p{margin:0;padding:0 10px 8px;font-size:.85rem}.xpdone .xpe{opacity:.85}
+.xpcur{border:2px solid #0E8A80;border-radius:14px;padding:10px;background:var(--surface, #fff)}
+.xpcur .xpask{margin:0 0 8px}
+.xpin{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.xpnum{width:9.5em;max-width:100%;font-size:1.05rem}.xpto,.xpu{font-weight:700;opacity:.8}
+.xpfb{min-height:1.3em;margin:6px 0 0;font-size:.85rem;color:#B5412F}
+.xpleft{margin:6px 0 0;font-size:.78rem;opacity:.7}
 </style>
 
 <div class="shell">
@@ -5017,12 +5031,17 @@ body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px,
     E2_VAN: () => E2_VAN,
     E3_MT: () => E3_MT,
     E3_TH: () => E3_TH,
+    EXPARTS: () => EXPARTS,
+    EXPROBS: () => EXPROBS,
+    EXSTEM: () => EXSTEM,
     K1: () => K1,
     K2: () => K2,
     K3: () => K3,
     KS: () => KS,
     KT: () => KT,
     exCard: () => exCard,
+    exLabel: () => exLabel,
+    exParse: () => exParse,
     exR: () => exR,
     exText: () => exText
   });
@@ -5245,8 +5264,8 @@ body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px,
     3,
     "A drug is given as multiple doses and has an active metabolite that is formation-rate limited (k is less than k(m)). No loading dose is given. Which statement is true?",
     ["The time to reach the maximal effect depends on the half-life of the parent drug."],
-    ["When the regimen is stopped, the metabolite declines with its own elimination half-life.", "At steady state, exposure to the metabolite is lower than exposure to the parent.", "Steady-state fluctuations of the metabolite are less than those of the parent."],
-    "For a formation-rate limited metabolite, the parent rate constant sets how fast things change, and the metabolite declines at the parent k. AUC(m)/AUC(p) = CLf / CL(m), so the metabolite can have lower or higher exposure than the parent. The same ratio logic means fluctuation is not always lower.",
+    ["When the regimen is stopped, the metabolite declines with its own elimination half-life.", "The metabolite reaches steady state much sooner than the parent drug.", "The time to maximal effect depends only on the half-life of the metabolite."],
+    "For a formation-rate limited metabolite, the parent rate constant sets how fast things change, and the metabolite declines at the parent k. The metabolite cannot reach steady state before the parent drug, and its time course follows the half-life of the parent drug.",
     K3("1c")
   );
   KS(
@@ -5404,7 +5423,7 @@ body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px,
   var E2_RX = "Rhythmol-X (oral antiarrhythmic, range 3 to 5.5 mg/L) is given to a 65 kg patient: V = 1 L/kg, t1/2 = 30 h, F = 0.75, fast absorption. ";
   var E3_MT = "KG received 500 mg of metamizole IV (AUC 7.9 mg*h/L). Urine over 5 half-lives held, in mg corrected for molar weight: metamizole 70, MAA 176, N-desmethyl-MAA 79, OH-MAA 82, acetyl-MAA 93. MAA, N-desmethyl-MAA, OH-MAA and acetyl-MAA all come from the parent through MAA. ";
   var E3_TH = "MR (70 kg) takes oral theophylline (F = 1). On 500 mg/day his steady-state concentration is 40 mg/L; on 450 mg/day it is 24 mg/L. ";
-  LAB_GENS.exam = [
+  var EXPARTS = [
     /* ---------- Exam 1 ---------- */
     () => exCard("Exam 1 (2026), question 3a", 2, E1_BI + "What is the central volume of distribution Vc in L? (Vc = D / (A + B))", 50 / (2.71 + 0.34), [50 / 2.71, 50 / 0.34, 50 / (2.71 * 0.34), 50 / (2.71 / 1.9 + 0.34 / 0.057)], "L", "At time zero C = A + B = 2.71 + 0.34 = 3.05 mg/L, so Vc = 50 mg / 3.05 mg/L = 16.4 L."),
     () => exCard("Exam 1 (2026), question 3a", 2, E1_BI + "What is the AUC in mg*h/L? (AUC = A/alpha + B/beta)", 2.71 / 1.9 + 0.34 / 0.057, [2.71 / 0.057 + 0.34 / 1.9, 2.71 * 1.9 + 0.34 * 0.057, 2.71 + 0.34, 2.71 / 1.9], "mg*h/L", "AUC = 2.71/1.9 + 0.34/0.057 = 1.43 + 5.96 = 7.39 mg*h/L."),
@@ -5451,6 +5470,55 @@ body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px,
     () => exCard("Exam 3 (2026), question 9a", 3, E3_TH + "Km = 8 mg/L and Vmax = 600 mg/day. What daily dose gives an average steady-state concentration of 12.5 mg/L (midpoint of 10 to 15)? (DR = Vmax x C / (Km + C)) Then you round to the nearest 50 mg.", 600 * 12.5 / (8 + 12.5), [600 * 12.5 / 8, 600 * 8 / (8 + 12.5), 600 * 12.5 / (600 - 12.5), 12.5 * 8], "mg/day", "DR = 600 x 12.5 / (8 + 12.5) = 7500 / 20.5 = 366 mg/day. Rounding to the nearest 50 mg (half-tablet steps) gives 350 mg/day."),
     () => exCard("Exam 3 (2026), question 9a", 3, E3_TH + "Km = 8 mg/L and Vmax = 600 mg/day. Check the regimen: what is the steady-state concentration on 350 mg/day? (Css = DR x Km / (Vmax - DR))", 350 * 8 / (600 - 350), [350 * 8 / 600, 350 / (600 - 350), 8 * (600 - 350) / 350, 350 * 8 / (600 + 350)], "mg/L", "Css = 350 x 8 / (600 - 350) = 2800 / 250 = 11.2 mg/L, inside the 10 to 15 mg/L range.")
   ];
+  var EXSTEM = {
+    "Exam 1 (2026), question 3": E1_BI,
+    "Exam 1 (2026), question 7": E1_MEP,
+    "Exam 2 (2026), question 3": E2_VAN,
+    "Exam 2 (2026), question 5": E2_HX,
+    "Exam 2 (2026), question 8": E2_RX,
+    "Exam 3 (2026), question 5": E3_MT,
+    "Exam 3 (2026), question 9": E3_TH,
+    "Exam 1 (2026), question 6": "Propranolol and tacrolimus in healthy 70 kg subjects. Hepatic blood flow is 1.5 L/min.",
+    "Exam 2 (2026), question 6": "Fluconazole 400 mg IV every 24 h (fe = 0.8). Use the plasma concentration graph from the exam."
+  };
+  function exParse(a) {
+    const m = /^(-?\d*\.?\d+(?:e-?\d+)?)(?: to (-?\d*\.?\d+(?:e-?\d+)?))?\s*(.*)$/.exec(String(a));
+    return m ? { v: m[2] !== void 0 ? [Number(m[1]), Number(m[2])] : [Number(m[1])], u: m[3] || "" } : null;
+  }
+  function exLabel(ask) {
+    const sents = ask.replace(/\([^)]*\)/g, "").split(/(?<=[.?])\s+/).filter(Boolean);
+    const q = sents.find((x) => /\?$/.test(x)) || sents[0] || ask;
+    return q.length > 78 ? q.slice(0, 75) + "..." : q;
+  }
+  var EXPROBS = (() => {
+    const order = [], by = {};
+    EXPARTS.forEach((f) => {
+      const o = f(), key = o.exam.replace(/^(.*question \d+)[a-z]?$/, "$1");
+      if (!by[key]) {
+        by[key] = { key, stem: EXSTEM[key] || "", parts: [], d: 1 };
+        order.push(key);
+      }
+      const stem = by[key].stem, ask = (o.q.indexOf(stem) === 0 ? o.q.slice(stem.length) : o.q).replace(" Round to 3 significant figures.", "").trim();
+      const pr = exParse(o.a);
+      if (!pr) throw new Error("exam part answer not numeric: " + o.a);
+      by[key].parts.push({ ask, label: exLabel(ask), a: pr.v, u: pr.u, e: o.e, d: o.d });
+      by[key].d = Math.max(by[key].d, o.d);
+    });
+    return order.map((k) => by[k]);
+  })();
+  LAB_GENS.exam = EXPROBS.map((p) => () => ({
+    c: "CALC",
+    lab: "exam",
+    d: p.d,
+    q: p.stem,
+    a: "Every part solved on your own",
+    w: ["You looked at an answer on at least one part"],
+    e: p.parts.map((x, i) => "Part " + (i + 1) + ": " + x.e).join(" "),
+    gen: true,
+    s: "PHAR 432 " + p.key,
+    exam: p.key,
+    xp: { parts: p.parts }
+  }));
 
   // esm/eqdata.js
   var eqdata_exports = {};
@@ -19038,10 +19106,11 @@ My notes:
     let q = genLab(labKinds(), S.set.diffs);
     for (let i = 0; i < 6 && cur && cur.q && cur.q.q === q.q; i++) q = genLab(labKinds(), S.set.diffs);
     set_view("q");
-    const opts = shuffle([q.a, ...q.w].map((t, i) => ({ t, ok: i === 0 })));
+    const opts = (q.xp ? (x) => x : shuffle)([q.a, ...q.w].map((t, i) => ({ t, ok: i === 0 })));
     set_cur({
       q,
       lab: q.lab,
+      xs: q.xp ? { i: 0, hist: [], miss: 0, tries: 0, rev: 0, draft: [], fb: "" } : null,
       wasMissed: false,
       opts,
       t0: Date.now(),
@@ -19071,6 +19140,84 @@ My notes:
     if (EQ.open && q.exam) EQ.sheet = eqSheetFor();
     renderPanel();
     eqRender();
+  }
+  function xpHTML() {
+    const q = cur.q, x = q.xp, st = cur.xs, n = x.parts.length;
+    const fmtV = (p) => p.a.map(fmtS).join(" to ") + (p.u ? " " + p.u : "");
+    const done = st.hist.map((h, k) => {
+      const p = x.parts[k];
+      return `<details class="xpdone ${h.rev ? "rev" : ""}"><summary><span class="xpk">${h.rev ? "&#128065;" : "&#10003;"} Part ${k + 1}</span><span class="xpl">${esc(p.label)}</span><b class="xpa">${esc(fmtV(p))}</b></summary><p class="xpask">${esc(p.ask)}</p><p class="xpe">${esc(p.e)}</p></details>`;
+    }).join("");
+    let cu = "";
+    if (st.i < n) {
+      const p = x.parts[st.i], two = p.a.length === 2;
+      const inp = (k, ph) => `<input id="xpin${k}" class="field xpnum" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph}" aria-label="${ph}" data-k="${k}" value="${esc(st.draft[k] || "")}">`;
+      cu = `<div class="xpcur"><p class="xpask"><b>Part ${st.i + 1} of ${n}</b> ${esc(p.ask)}</p>
+        <div class="xpin">${two ? inp(0, "from") + '<span class="xpto">to</span>' + inp(1, "to") : inp(0, "your answer")}${p.u ? `<span class="xpu">${esc(p.u)}</span>` : ""}<button type="button" class="btn go" data-act="xp-go">Check</button></div>
+        <p class="xpfb" aria-live="polite">${esc(st.fb)}</p>
+        ${st.miss >= 2 ? '<button type="button" class="mini" data-act="xp-show">Show me this answer (counts as a miss)</button>' : ""}
+        <p class="xpleft">${n - st.i - 1 ? n - st.i - 1 + " more part" + (n - st.i - 1 > 1 ? "s" : "") + " after this one. Finished parts fold up and keep their answers." : "Last part."}</p></div>`;
+    }
+    return `<div class="xpbox">${done}${cu}</div>`;
+  }
+  function xpNums(s) {
+    return String(s || "").replace(/,/g, "").match(/-?\d*\.?\d+(?:e-?\d+)?/g) || [];
+  }
+  function xpAdvance(rev) {
+    const st = cur.xs, n = cur.q.xp.parts.length;
+    st.hist.push({ rev: !!rev, tries: st.miss + (rev ? 0 : 1) });
+    if (rev) st.rev++;
+    st.i++;
+    st.miss = 0;
+    st.draft = [];
+    st.fb = "";
+    if (st.i >= n) {
+      cur.tPick = Date.now();
+      answer(st.rev ? 1 : 0);
+      return;
+    }
+    renderPanel();
+    const f = $("#xpin0");
+    if (f) f.focus({ preventScroll: true });
+  }
+  function xpGo() {
+    if (!cur || !cur.xs || cur.done) return;
+    const st = cur.xs, p = cur.q.xp.parts[st.i];
+    if (!p) return;
+    const vals = p.a.map((_, k) => {
+      const el = $("#xpin" + k);
+      st.draft[k] = el ? el.value : st.draft[k];
+      return xpNums(st.draft[k])[0];
+    });
+    if (vals.some((v) => v === void 0)) {
+      st.fb = p.a.length === 2 ? "Type both numbers." : "Type a number first.";
+      renderPanel();
+      return;
+    }
+    const ok = vals.every((v, k) => {
+      const a = p.a[k], d = Math.abs(Number(v) - a);
+      return d <= Math.max(0.05 * Math.abs(a), 1e-9);
+    });
+    if (ok) {
+      SFX.play("ok");
+      xpAdvance(false);
+      return;
+    }
+    st.miss++;
+    st.tries++;
+    SFX.play("bad");
+    const r = Number(vals[0]) / p.a[0], near = (f2) => Math.abs(r / f2 - 1) < 0.06;
+    st.fb = near(60) || near(1 / 60) || near(1e3) || near(1 / 1e3) ? "Close, but check your units (hours vs minutes, L vs mL)." : st.miss >= 2 ? "Still not it. Re-check the set-up on your scratchpad." : "Not quite. Check the set-up and the equation sheet, then try again.";
+    renderPanel();
+    const f = $("#xpin0");
+    if (f) f.focus({ preventScroll: true });
+  }
+  function xpShow() {
+    if (!cur || !cur.xs || cur.done || cur.xs.miss < 2) return;
+    xpAdvance(true);
+  }
+  function xpMissHTML(q) {
+    return "<p><b>Answers:</b> " + esc(q.xp.parts.map((p, i) => i + 1 + ") " + p.a.map(fmtS).join(" to ") + (p.u ? " " + p.u : "")).join("   ")) + "</p>";
   }
   function eqRender() {
     let el = $("#eqpane");
@@ -20317,8 +20464,14 @@ My notes:
         LABCALC.expr = t.value;
         labTick();
       } else if (t.id === "labnotes") LABCALC.notes = t.value;
+      else if (t.classList && t.classList.contains("xpnum") && cur && cur.xs) cur.xs.draft[+t.dataset.k] = t.value;
     });
     document.addEventListener("keydown", (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("xpnum") && e.key === "Enter") {
+        e.preventDefault();
+        xpGo();
+        return;
+      }
       if (e.target && e.target.id === "labexpr" && e.key === "Enter") {
         e.preventDefault();
         labTick();
@@ -21913,6 +22066,12 @@ My notes:
         labTick();
         return;
       }
+      case "xp-go":
+        xpGo();
+        return;
+      case "xp-show":
+        xpShow();
+        return;
       case "lab-ans":
         labTick();
         if (LABCALC.val != null) {
@@ -22431,7 +22590,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 178;
+    GAME_VERSION = 179;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -22598,7 +22757,7 @@ My notes:
         else if (e.key === "Enter" && phone.call && phone.call.done && !e.target.closest("button")) hangUp();
         return;
       }
-      if (view === "q" && !cur.done && !cur.empty && cur.q && (cur.q.draw || cur.q.place)) return;
+      if (view === "q" && !cur.done && !cur.empty && cur.q && (cur.q.draw || cur.q.place || cur.q.xp)) return;
       if (view === "q" && !cur.done && !cur.empty && cur.q && cur.q.ms && cur.pend !== void 0 && ["1", "2", "3"].indexOf(e.key) >= 0) {
         answer(-2, ["guess", "sure", "certain"][+e.key - 1]);
         return;
@@ -23685,7 +23844,7 @@ My notes:
     if (q.draw && cur.dscore) extra += '<p class="why"><b>Your drawing:</b> ' + esc(cur.dscore.reason) + "</p>";
     const correctText = q.ms ? cur.opts.filter((o2) => o2.ok).map((o2) => o2.t).join(" · ") : cur.opts.find((o2) => o2.ok).t;
     cur.resHTML = `<div class="result ${ok ? "good" : "fail"}" id="result"><h3>${esc(head)}</h3>
-      ${ok ? "" : q.ms ? msMiss() : `<p><b>Answer:</b> ${esc(correctText)}</p>`}${!ok && idx >= 0 && !q.ms && whyNot(o.t) ? '<p class="whynot"><b>Why not “' + esc(o.t) + "”?</b> " + whyNot(o.t) + "</p>" : ""}${extra}
+      ${ok ? "" : q.xp ? xpMissHTML(q) : q.ms ? msMiss() : `<p><b>Answer:</b> ${esc(correctText)}</p>`}${!ok && idx >= 0 && !q.ms && whyNot(o.t) ? '<p class="whynot"><b>Why not “' + esc(o.t) + "”?</b> " + whyNot(o.t) + "</p>" : ""}${extra}
       <div class="pay">${chips.join("")}</div>${explHTML(q)}
       <div><button class="btn go" id="nextbtn" type="button">${cur.lab ? "Next order" : "Next patient"}</button> <!--FLAG--></div></div>`;
     cur.flagPick = q.ms ? cur.opts.filter((x, i) => cur.sel[i]).map((x) => x.t).join(" | ") : o ? o.t : "";
@@ -23957,12 +24116,12 @@ My notes:
       ${isK ? `<div class="ktimer" role="timer" aria-label="Time before Karen leaves"><div class="timer"><i id="timerbar"></i></div><b id="tcount">${KAREN_SEC}</b><small>sec</small></div>` : ""}
       <div class="rx-body">
         <div class="patient">${avatar(cur.seed, cur.done ? cur.ok ? "ok" : "bad" : "idle", cur.karen, cur.sweaty, cur.elder, cur.name === "Andy")}<div class="bubble"><em>${esc(cur.flavor)}</em><p>${esc(q.q)}</p></div></div>
-        ${molHTML()}${q.place ? `<div class="placebox">${placeHTML()}</div>${jimHTML()}` : q.draw ? `<div class="drawbox">${drawHTML()}</div>${jimHTML()}` : `<div class="opts" role="group" aria-label="Answer choices">${opts}${jimHTML()}</div>`}${q.ms && !cur.done && cur.pend === void 0 ? `<div class="msbar"><span>Select all that apply (${Object.keys(cur.sel).length} picked)</span><button type="button" class="btn go" id="msgo" ${Object.keys(cur.sel).length ? "" : "disabled"}>Submit answer</button></div>` : ""}${labToolsHTML()}
+        ${molHTML()}${q.xp ? xpHTML() : q.place ? `<div class="placebox">${placeHTML()}</div>${jimHTML()}` : q.draw ? `<div class="drawbox">${drawHTML()}</div>${jimHTML()}` : `<div class="opts" role="group" aria-label="Answer choices">${opts}${jimHTML()}</div>`}${q.ms && !cur.done && cur.pend === void 0 ? `<div class="msbar"><span>Select all that apply (${Object.keys(cur.sel).length} picked)</span><button type="button" class="btn go" id="msgo" ${Object.keys(cur.sel).length ? "" : "disabled"}>Submit answer</button></div>` : ""}${labToolsHTML()}
         ${cur.pend !== void 0 && !cur.done ? confBar() : ""}
         ${cur.binder ? `<div class="binderbox" role="note"><b>📘 Reference binder</b><span>${binderNote(q)}</span></div>` : ""}
-        <div class="tools pwtools"><button type="button" class="btn" id="hintbtn" ${S.pw.hint < 1 || cur.hint || cur.done || q.draw || q.place ? "disabled" : ""}>💊 Hint pill (${S.pw.hint})</button>
-          <button type="button" class="btn" id="secbtn" aria-pressed="${!!cur.secArmed}" ${S.pw.second < 1 && !cur.secArmed || cur.secUsed || cur.done || q.draw || q.place || q.meta ? "disabled" : ""}>🔁 Second chance (${S.pw.second})${cur.secArmed ? " ready" : ""}</button>
-          <button type="button" class="btn" id="bindbtn" ${S.pw.binder < 1 || cur.binder || cur.done || q.draw || q.place ? "disabled" : ""}>📘 Binder (${S.pw.binder})</button>
+        <div class="tools pwtools"><button type="button" class="btn" id="hintbtn" ${S.pw.hint < 1 || cur.hint || cur.done || q.draw || q.place || q.xp ? "disabled" : ""}>💊 Hint pill (${S.pw.hint})</button>
+          <button type="button" class="btn" id="secbtn" aria-pressed="${!!cur.secArmed}" ${S.pw.second < 1 && !cur.secArmed || cur.secUsed || cur.done || q.draw || q.place || q.xp || q.meta ? "disabled" : ""}>🔁 Second chance (${S.pw.second})${cur.secArmed ? " ready" : ""}</button>
+          <button type="button" class="btn" id="bindbtn" ${S.pw.binder < 1 || cur.binder || cur.done || q.draw || q.place || q.xp ? "disabled" : ""}>📘 Binder (${S.pw.binder})</button>
           ${S.pw.hint + S.pw.second + S.pw.binder < 1 && !cur.done ? '<button type="button" class="mini" data-act="pwshop">Get power-ups</button>' : ""}
           <span class="keyhint">${isK ? "Karen leaves in " + KAREN_SEC + " s. A wrong answer costs an upgrade." : cur.lab ? "Lab bench: no timer. Pays x1.5." : timerOn() ? "Speed bonus fades over 20 s" : focusOn() ? "Focus mode: no timer" : "Timer bonus is off"}</span></div>
       </div>${(cur.resHTML || "").replace("<!--FLAG-->", () => cur.q && cur.done ? flagLink(cur.q, cur.flagPick) : "")}</article>`;

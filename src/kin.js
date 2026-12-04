@@ -83,7 +83,7 @@ KS('Exam 3', 3, 'A single 150 mg oral dose of a drug gives an AUC of 9 mg*hr/L. 
 KS('Exam 3', 3, 'A drug is given as multiple doses and has an active metabolite that is formation-rate limited (k is less than k(m)). No loading dose is given. Which statement is true?',
   ['The time to reach the maximal effect depends on the half-life of the parent drug.'],
   ['When the regimen is stopped, the metabolite declines with its own elimination half-life.', 'The metabolite reaches steady state much sooner than the parent drug.', 'The time to maximal effect depends only on the half-life of the metabolite.'],
-  'For a formation-rate limited metabolite, the parent rate constant sets how fast things change, and the metabolite declines at the parent k. The metabolite cannot reach steady state before the parent drug, and its time course follows the parent's half-life.', K3('1c'));
+  'For a formation-rate limited metabolite, the parent rate constant sets how fast things change, and the metabolite declines at the parent k. The metabolite cannot reach steady state before the parent drug, and its time course follows the half-life of the parent drug.', K3('1c'));
 KS('Exam 3', 2, 'Which statements about antibody-based therapeutics are true?',
   ['Clearance of antibodies depends on target-mediated disposition.', 'Volumes of distribution of antibody drugs are more restricted than those of small molecules.', 'Pegylation of antibody drugs can prolong their half-life.'],
   ['Disease progression will not affect the pharmacokinetics of antibody drugs.'],
@@ -141,7 +141,7 @@ const E2_HX = 'Hepatorenal-X is eliminated by renal excretion and hepatic metabo
 const E2_RX = 'Rhythmol-X (oral antiarrhythmic, range 3 to 5.5 mg/L) is given to a 65 kg patient: V = 1 L/kg, t1/2 = 30 h, F = 0.75, fast absorption. ';
 const E3_MT = 'KG received 500 mg of metamizole IV (AUC 7.9 mg*h/L). Urine over 5 half-lives held, in mg corrected for molar weight: metamizole 70, MAA 176, N-desmethyl-MAA 79, OH-MAA 82, acetyl-MAA 93. MAA, N-desmethyl-MAA, OH-MAA and acetyl-MAA all come from the parent through MAA. ';
 const E3_TH = 'MR (70 kg) takes oral theophylline (F = 1). On 500 mg/day his steady-state concentration is 40 mg/L; on 450 mg/day it is 24 mg/L. ';
-LAB_GENS.exam = [
+const EXPARTS = [
   /* ---------- Exam 1 ---------- */
   () => exCard('Exam 1 (2026), question 3a', 2, E1_BI + 'What is the central volume of distribution Vc in L? (Vc = D / (A + B))', 50 / (2.71 + 0.34), [50 / 2.71, 50 / 0.34, 50 / (2.71 * 0.34), 50 / (2.71 / 1.9 + 0.34 / 0.057)], 'L', 'At time zero C = A + B = 2.71 + 0.34 = 3.05 mg/L, so Vc = 50 mg / 3.05 mg/L = 16.4 L.'),
   () => exCard('Exam 1 (2026), question 3a', 2, E1_BI + 'What is the AUC in mg*h/L? (AUC = A/alpha + B/beta)', 2.71 / 1.9 + 0.34 / 0.057, [2.71 / 0.057 + 0.34 / 1.9, 2.71 * 1.9 + 0.34 * 0.057, 2.71 + 0.34, 2.71 / 1.9], 'mg*h/L', 'AUC = 2.71/1.9 + 0.34/0.057 = 1.43 + 5.96 = 7.39 mg*h/L.'),
@@ -190,3 +190,39 @@ LAB_GENS.exam = [
   () => exCard('Exam 3 (2026), question 9a', 3, E3_TH + 'Km = 8 mg/L and Vmax = 600 mg/day. What daily dose gives an average steady-state concentration of 12.5 mg/L (midpoint of 10 to 15)? (DR = Vmax x C / (Km + C)) Then you round to the nearest 50 mg.', 600 * 12.5 / (8 + 12.5), [600 * 12.5 / 8, 600 * 8 / (8 + 12.5), 600 * 12.5 / (600 - 12.5), 12.5 * 8], 'mg/day', 'DR = 600 x 12.5 / (8 + 12.5) = 7500 / 20.5 = 366 mg/day. Rounding to the nearest 50 mg (half-tablet steps) gives 350 mg/day.'),
   () => exCard('Exam 3 (2026), question 9a', 3, E3_TH + 'Km = 8 mg/L and Vmax = 600 mg/day. Check the regimen: what is the steady-state concentration on 350 mg/day? (Css = DR x Km / (Vmax - DR))', 350 * 8 / (600 - 350), [350 * 8 / 600, 350 / (600 - 350), 8 * (600 - 350) / 350, 350 * 8 / (600 + 350)], 'mg/L', 'Css = 350 x 8 / (600 - 350) = 2800 / 250 = 11.2 mg/L, inside the 10 to 15 mg/L range.')
 ];
+
+/* ---- the exam math as whole problems: one card per exam problem, typed numeric answers, parts unlock one at a time ----
+   EXPARTS above holds each part with its data and worked answer; here they are grouped by exam problem. */
+const EXSTEM = {
+  'Exam 1 (2026), question 3': E1_BI, 'Exam 1 (2026), question 7': E1_MEP,
+  'Exam 2 (2026), question 3': E2_VAN, 'Exam 2 (2026), question 5': E2_HX, 'Exam 2 (2026), question 8': E2_RX,
+  'Exam 3 (2026), question 5': E3_MT, 'Exam 3 (2026), question 9': E3_TH,
+  'Exam 1 (2026), question 6': 'Propranolol and tacrolimus in healthy 70 kg subjects. Hepatic blood flow is 1.5 L/min.',
+  'Exam 2 (2026), question 6': 'Fluconazole 400 mg IV every 24 h (fe = 0.8). Use the plasma concentration graph from the exam.'
+};
+function exParse(a) {
+  const m = /^(-?\d*\.?\d+(?:e-?\d+)?)(?: to (-?\d*\.?\d+(?:e-?\d+)?))?\s*(.*)$/.exec(String(a));
+  return m ? { v: m[2] !== undefined ? [Number(m[1]), Number(m[2])] : [Number(m[1])], u: m[3] || '' } : null;
+}
+function exLabel(ask) {
+  const sents = ask.replace(/\([^)]*\)/g, '').split(/(?<=[.?])\s+/).filter(Boolean);
+  const q = sents.find(x => /\?$/.test(x)) || sents[0] || ask;
+  return q.length > 78 ? q.slice(0, 75) + '...' : q;
+}
+const EXPROBS = (() => {
+  const order = [], by = {};
+  EXPARTS.forEach(f => {
+    const o = f(), key = o.exam.replace(/^(.*question \d+)[a-z]?$/, '$1');
+    if (!by[key]) { by[key] = { key, stem: EXSTEM[key] || '', parts: [], d: 1 }; order.push(key); }
+    const stem = by[key].stem, ask = (o.q.indexOf(stem) === 0 ? o.q.slice(stem.length) : o.q).replace(' Round to 3 significant figures.', '').trim();
+    const pr = exParse(o.a); if (!pr) throw new Error('exam part answer not numeric: ' + o.a);
+    by[key].parts.push({ ask, label: exLabel(ask), a: pr.v, u: pr.u, e: o.e, d: o.d });
+    by[key].d = Math.max(by[key].d, o.d);
+  });
+  return order.map(k => by[k]);
+})();
+LAB_GENS.exam = EXPROBS.map(p => () => ({
+  c: 'CALC', lab: 'exam', d: p.d, q: p.stem, a: 'Every part solved on your own', w: ['You looked at an answer on at least one part'],
+  e: p.parts.map((x, i) => 'Part ' + (i + 1) + ': ' + x.e).join(' '), gen: true, s: 'PHAR 432 ' + p.key, exam: p.key,
+  xp: { parts: p.parts }
+}));

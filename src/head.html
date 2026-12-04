@@ -1347,7 +1347,7 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqrow .eqbtn { width: 100%; text-align: left; font-family: var(--f-body, inherit); font-size: 13px; font-weight: 800; padding: 10px 12px; }
 .eqrow .eqbtn small { font-weight: 600; opacity: .7; }
 .eqrow .eqbtn[aria-pressed="true"] { background: #0E6B7F; color: #fff; border-color: #0E6B7F; }
-.eqpane { position: fixed; z-index: 30; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); width: min(48vw, 640px); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+.eqpane { position: fixed; z-index: 30; left: max(12px, env(safe-area-inset-left, 0px)); right: calc(min(470px, 46vw) + 24px); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
 .eqpane[hidden] { display: none; }
 .eqhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #0E6B7F; color: #fff; }
 .eqhead b { font: 800 14px/1.2 var(--f-body, inherit); margin-right: auto; }
@@ -1358,12 +1358,26 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqbody { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 6px; overscroll-behavior: contain; }
 .eqimg { display: block; width: 100%; height: auto; background: #fff; }
 .eqimg.big { width: 170%; max-width: none; }
-body.fx.eqopen .qpanel { right: calc(min(48vw, 640px) + 24px); width: min(470px, 36vw); }
 @media (max-width: 900px) {
-  .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; }
+  .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
   body.fx.eqopen .qpanel { display: none; }
 }
 .labpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.labpick b{font-size:.8rem;opacity:.75}.labpick .chips{display:flex;flex-wrap:wrap;gap:6px}
+.xpbox{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.xpdone{border:1.5px solid var(--line, #cfe3e0);border-radius:12px;background:var(--surface2, #f1f8f7);padding:0}
+.xpdone summary{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;list-style:none;font-size:.85rem}
+.xpdone summary::-webkit-details-marker{display:none}
+.xpk{font-weight:800;color:#0E8A80;white-space:nowrap}.xpdone.rev .xpk{color:#B7791F}
+.xpl{flex:1;min-width:0;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xpa{white-space:nowrap}
+.xpdone[open] .xpl{white-space:normal}
+.xpdone p{margin:0;padding:0 10px 8px;font-size:.85rem}.xpdone .xpe{opacity:.85}
+.xpcur{border:2px solid #0E8A80;border-radius:14px;padding:10px;background:var(--surface, #fff)}
+.xpcur .xpask{margin:0 0 8px}
+.xpin{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.xpnum{width:9.5em;max-width:100%;font-size:1.05rem}.xpto,.xpu{font-weight:700;opacity:.8}
+.xpfb{min-height:1.3em;margin:6px 0 0;font-size:.85rem;color:#B5412F}
+.xpleft{margin:6px 0 0;font-size:.78rem;opacity:.7}
 </style>
 
 <div class="shell">
