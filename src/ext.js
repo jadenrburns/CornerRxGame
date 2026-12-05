@@ -1453,7 +1453,7 @@
       <div class="btnrow"><button type="button" class="btn go" data-act="back">Back to the pharmacy</button></div></div>`;
   }
 
-/* ---- chip badges and hidden achievements (the System speaks) ---- */
+/* ---- chip badges and hidden achievements (badges) ---- */
 const ACH = [
   { id: 'night', e: '🌙', n: 'Burning the Midnight Oil', d: 'It is past 11 PM and you are still filling prescriptions for patients who do not exist. The System is not judging. The System is taking notes.' },
   { id: 'dawn', e: '🐓', n: 'Rooster Protocol', d: 'It is between 4 and 5 in the morning. Either you woke up early or you never went to bed. The System will not ask which.' },
@@ -1497,18 +1497,18 @@ function achTick() {
   if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant('block');
 }
 const CHIP_LINES = [
-  'The System has reviewed your work and, against expectations, approves.',
-  'Mastery confirmed. The System is as surprised as you are.',
-  'You have learned a thing. The System is logging it for later use against you.',
-  'This topic is now yours. The patients remain unconvinced.',
-  'Studying detected. The System did not think you had it in you.',
-  'Another topic down. The System has briefly run out of sarcastic remarks.',
-  'Congratulations, pharmacist. This will look lovely on a wall nobody visits.',
-  'Knowledge acquired. Please stop looking so pleased with yourself.',
-  'Badge issued. Please do not try to eat it.',
-  'The System is mildly impressed. Do not let it go to your head.',
-  'Every question in this chip now fears you. A little.',
-  'Noted. Filed. Quietly resented.'
+  'Every question in this chip is now mastered. Well done.',
+  'You know this topic inside and out. Great work.',
+  'Another chip complete. Your patients are in good hands.',
+  'That took real effort, and it shows. Congratulations!',
+  'This topic is officially yours. Nicely done.',
+  'Mastery earned through steady practice. Be proud of it.',
+  'A whole chip mastered. That is a real milestone.',
+  'You put in the study time and it paid off. Congratulations!',
+  'Solid knowledge, solid badge. Keep it going.',
+  'Top marks on this one. Take a moment to enjoy it.',
+  'Fully mastered. You should feel good about this one.',
+  'One more topic you can count on. Great job.'
 ], CHIP_EMO = ['🎖️', '🏅', '📜', '🧪', '💊', '🧠', '📚', '🔬'];
 const chipHash = (c) => { let h = 0; for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0; return h; };
 const chipEmoji = (c) => CHIP_EMO[chipHash(c) % CHIP_EMO.length];
