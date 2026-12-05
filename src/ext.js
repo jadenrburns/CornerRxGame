@@ -847,7 +847,7 @@
         ${st.miss >= 2 ? '<button type="button" class="mini" data-act="xp-show">Show me this answer (counts as a miss)</button>' : ''}
         <p class="xpleft">${n - st.i - 1 ? (n - st.i - 1) + ' more part' + (n - st.i - 1 > 1 ? 's' : '') + ' after this one. Finished parts fold up and keep their answers.' : 'Last part.'}</p></div>`;
     }
-    const fig = x.img ? `<figure class="xpfig ${st.big ? 'big' : ''}"><button type="button" class="xpzoom" data-act="xp-zoom" aria-label="Enlarge or shrink the graph"><img src="${x.img}" alt="Concentration versus time graph from the exam"></button><figcaption>Graph from the exam. Tap it to ${st.big ? 'shrink' : 'enlarge'}.</figcaption></figure>` : '';
+    const fig = x.img ? `<figure class="xpfig ${st.big ? 'big' : ''}"><button type="button" class="xpzoom" data-act="xp-zoom" aria-label="Enlarge or shrink the graph"><img src="${x.img}" alt="Figure from the exam"></button><figcaption>Figure from the exam. Tap it to ${st.big ? 'shrink' : 'enlarge'}.</figcaption></figure>` : '';
     return `<div class="xpbox">${fig}${done}${cu}</div>`;
   }
   function xpNums(s) { return String(s || '').replace(/,/g, '').match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []; }

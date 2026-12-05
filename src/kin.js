@@ -116,9 +116,9 @@ KT('Exam 3', 2, 'Nonlinearities in clearance are common for antibody drugs, even
   'Target-mediated clearance saturates, and it matters most at low concentrations.', K3('2k'));
 KT('Exam 3', 2, 'Because biologics are not appreciably excreted in the urine, the kidney does not play a role in their elimination.', false,
   'The kidney filters, degrades and reabsorbs biologics, so it still plays a part even though little intact drug appears in urine.', K3('2l'));
-KT('Exam 3', 3, 'Metamizole is converted to MAA at 2.1 per hour. MAA is removed at 0.2 per hour by CYP2D6 plus 0.3 per hour by CYP3A4. MAA is therefore an elimination-rate limited metabolite.', true,
+KT('Exam 3', 3, 'Use the metabolic scheme of metamizole shown below. MAA is an elimination-rate limited metabolite.', true,
   'MAA leaves at 0.5 per hour, which is slower than the 2.1 per hour at which it forms, so MAA declines at its own rate (0.5 per hour).', K3('5c'));
-KT('Exam 3', 3, 'MAA is converted to N-desmethyl-MAA, which is then removed by NAT2 at 0.7 per hour. N-desmethyl-MAA is a formation-rate limited metabolite that declines at 0.5 per hour.', true,
+KT('Exam 3', 3, 'Use the metabolic scheme of metamizole shown below. N-desmethyl-MAA is a formation-rate limited metabolite that declines at 0.5 per hour.', true,
   'It forms at 0.5 per hour (the MAA rate) and leaves at 0.7 per hour. Formation is the slow step, so the terminal slope follows MAA at 0.5 per hour.', K3('5d'));
 KT('Exam 3', 3, 'A patient on theophylline 450 mg daily has a steady-state concentration of 24 mg/L and Vmax of 600 mg/day. If the dose were raised to 700 mg daily, a steady state would still be reached.', false,
   'A dose above Vmax cannot be eliminated. The drug keeps accumulating (about 100 mg per day in this case) and no steady state is reached.', K3('9b'));
@@ -377,3 +377,6 @@ LAB_GENS.exam = EXPROBS.map(p => () => ({
   e: p.parts.map((x, i) => 'Part ' + (i + 1) + ': ' + x.e).join(' '), gen: true, s: 'PHAR 432 ' + p.key, exam: p.key,
   xp: { parts: p.parts, img: (typeof EXGRAPHS !== 'undefined' && EXGRAPHS[p.key]) || '' }
 }));
+
+/* true/false cards that point at a figure printed on the exam */
+BANK.forEach(q => { if (q.c === 'KIN' && q.q.indexOf('metabolic scheme of metamizole') >= 0) q.img = EXGRAPHS['Exam 3 (2026), question 5']; });
