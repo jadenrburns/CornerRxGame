@@ -915,8 +915,8 @@
       if (cur.done) { if (o.ok) c = 'ok'; else if (i === cur.picked) c = 'bad'; } else if (cur.pend === i) c = 'sel';
       return `<button type="button" class="opt ${c}" style="grid-row:${i + 1};grid-column:1" data-i="${i}" ${o.gone || cur.done || isBlocked(i) ? 'disabled' : ''}><kbd>${keys[i]}</kbd><span>${esc(o.t)}</span></button>`;
     }).join('');
-    const label = cur.lab ? (cur.lab === 'exam' ? 'PK EXAM PROBLEM \u00B7 show your work' : cur.lab === 'pk' ? 'KINETICS CONSULT \u00B7 show your work' : 'COMPOUNDING ORDER \u00B7 show your work') : cur.elder ? cur.name.toUpperCase() + ' \u00B7 free upgrade if right' : cur.evt ? (cur.evt === 'inspector' ? 'HEALTH INSPECTOR \u00B7 question ' + cur.insp.n + ' of ' + cur.insp.of + ' \u00B7 need 2' : EV_LABEL[cur.evt]) : cur.caller ? 'KAREN · "I tried to call"' : cur.karen ? 'KAREN · wants the manager' : cur.sweaty ? 'JITTERY JIM · sweating buckets' : CATNAME[q.c] + (q.t ? ' · ' + q.t : '');
-    const isK = cur.karen || cur.caller, showTimer = !isK && timerOn();
+    const label = cur.lab ? (cur.lab === 'exam' ? 'PK EXAM PROBLEM \u00B7 show your work' : cur.lab === 'pk' ? 'KINETICS CONSULT \u00B7 show your work' : 'COMPOUNDING ORDER \u00B7 show your work') : cur.elder ? cur.name.toUpperCase() + ' \u00B7 free upgrade if right' : cur.evt ? (cur.evt === 'inspector' ? 'HEALTH INSPECTOR \u00B7 question ' + cur.insp.n + ' of ' + cur.insp.of + ' \u00B7 need 2' : EV_LABEL[cur.evt]) : cur.caller ? 'KAREN · "I tried to call" · ' + CATNAME[q.c] : cur.karen ? 'KAREN · wants the manager · ' + CATNAME[q.c] : cur.sweaty ? 'JITTERY JIM · sweating buckets · ' + CATNAME[q.c] : CATNAME[q.c] + (q.t ? ' · ' + q.t : '');
+    const isK = cur.karen || cur.caller, kT = isK && timerOn(), showTimer = !isK && timerOn();
     return `<article class="rx ${cur.lab ? 'labq' : ''} ${cur.karen ? 'karen' : cur.sweaty ? 'sweaty' : ''} ${cur.recall ? 'recall' : cur.regular ? 'regular' : ''} ${cur.evt ? 'evt evt-' + cur.evt : ''}">
       ${spBanner()}
       <div class="rx-head"><span class="rx-sym" aria-hidden="true">&#8478;</span>
@@ -924,7 +924,7 @@
         ${cur.wasMissed ? `<span class="missedtag" title="You missed this question before">Missed before</span>` : cur.review ? `<span class="missedtag rv" title="You mastered this a while ago. A quick memory check.">Memory check</span>` : ''}
         <span class="dots" title="Difficulty ${q.d} of 3" aria-label="Difficulty ${q.d} of 3">${dots}</span>
         ${showTimer ? '<div class="timer" aria-hidden="true"><i id="timerbar"></i></div>' : ''}</div>
-      ${isK ? `<div class="ktimer" role="timer" aria-label="Time before Karen leaves"><div class="timer"><i id="timerbar"></i></div><b id="tcount">${KAREN_SEC}</b><small>sec</small></div>` : ''}
+      ${kT ? `<div class="ktimer" role="timer" aria-label="Time before Karen leaves"><div class="timer"><i id="timerbar"></i></div><b id="tcount">${KAREN_SEC}</b><small>sec</small></div>` : ''}
       <div class="rx-body">
         <div class="patient">${avatar(cur.seed, cur.done ? (cur.ok ? 'ok' : 'bad') : 'idle', cur.karen, cur.sweaty, cur.elder, cur.name === 'Andy')}<div class="bubble"><em>${esc(cur.flavor)}</em><p>${esc(q.q)}</p></div></div>
         ${molHTML()}${q.xp ? xpHTML() : q.place ? `<div class="placebox">${placeHTML()}</div>${jimHTML()}` : q.draw ? `<div class="drawbox">${drawHTML()}</div>${jimHTML()}` : `<div class="opts" role="group" aria-label="Answer choices">${opts}${jimHTML()}</div>`}${q.ms && !cur.done && cur.pend === undefined ? `<div class="msbar"><span>Select all that apply (${Object.keys(cur.sel).length} picked)</span><button type="button" class="btn go" id="msgo" ${Object.keys(cur.sel).length ? '' : 'disabled'}>Submit answer</button></div>` : ''}${labToolsHTML()}
@@ -934,7 +934,7 @@
           <button type="button" class="btn" id="secbtn" aria-pressed="${!!cur.secArmed}" ${(S.pw.second < 1 && !cur.secArmed) || cur.secUsed || cur.done || q.draw || q.place || q.xp || q.meta ? 'disabled' : ''}>\uD83D\uDD01 Second chance (${S.pw.second})${cur.secArmed ? ' ready' : ''}</button>
           <button type="button" class="btn" id="bindbtn" ${S.pw.binder < 1 || cur.binder || cur.done || q.draw || q.place || q.xp ? 'disabled' : ''}>\uD83D\uDCD8 Binder (${S.pw.binder})</button>
           ${S.pw.hint + S.pw.second + S.pw.binder < 1 && !cur.done ? '<button type="button" class="mini" data-act="pwshop">Get power-ups</button>' : ''}
-          <span class="keyhint">${isK ? 'Karen leaves in ' + KAREN_SEC + ' s. A wrong answer costs an upgrade.' : cur.lab ? 'Lab bench: no timer. Pays x1.5.' : timerOn() ? 'Speed bonus fades over 20 s' : focusOn() ? 'Focus mode: no timer' : 'Timer bonus is off'}</span></div>
+          <span class="keyhint">${isK ? (kT ? 'Karen leaves in ' + KAREN_SEC + ' s. ' : '') + 'A wrong answer costs an upgrade.' : cur.lab ? 'Lab bench: no timer. Pays x1.5.' : timerOn() ? 'Speed bonus fades over 20 s' : focusOn() ? 'Focus mode: no timer' : 'Timer bonus is off'}</span></div>
       </div>${(cur.resHTML || '').replace('<!--FLAG-->', () => cur.q && cur.done ? flagLink(cur.q, cur.flagPick) : '')}</article>`;
   }
   /* ---- draw-the-hormone-line question (cycle.js) ---- */
@@ -2117,7 +2117,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 183;
+  const GAME_VERSION = 184;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -2398,7 +2398,7 @@
     const el = (Date.now() - cur.t0) / 1000, lim = cur.karen ? KAREN_SEC : 20;
     const bar = $('#timerbar'); if (bar) bar.style.transform = 'scaleX(' + Math.max(0, 1 - el / lim) + ')';
     if (cur.karen) { const tc = $('#tcount'); if (tc) { const left = Math.max(0, Math.ceil(KAREN_SEC - el)); if (tc.textContent !== String(left)) tc.textContent = left; const kt = tc.parentElement; if (kt) kt.classList.toggle('low', left <= 8); } }
-    if (cur.karen && el >= KAREN_SEC) answer(-1);
+    if (cur.karen && timerOn() && el >= KAREN_SEC) answer(-1);
     const j = cur.interrupt;
     if (j && !j.dismissed) {
       const e = Date.now() - j.t0, jb = $('#jimbar'); if (jb) jb.style.transform = 'scaleX(' + Math.max(0, 1 - e / j.dur) + ')';
