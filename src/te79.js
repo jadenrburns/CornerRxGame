@@ -18,9 +18,17 @@ const { chromium } = require('playwright');
     const h = d.achHTML(); o.html = h.indexOf('Chip badges') >= 0 && h.indexOf('Pets Are Not Projectiles') >= 0 && h.indexOf('Repeat Offender') >= 0;
     o.hiddenLocked = h.indexOf('Fire Marshal') < 0;
     o.door = World.doorBlocked ? World.doorBlocked() : 'none';
+    // new in v187
+    S.tabLog = []; d.tabletTake(); d.tabletTake(); d.tabletTake(); o.tab = !!S.ach.tablets;
+    ['car', 'ped', 'cloud'].forEach(k => d.bgFound(k, 100, 100)); o.bg3 = !S.ach.bgall; d.bgFound('hyd', 100, 100); o.bgall = !!S.ach.bgall && !!S.ach.bgcar && !!S.ach.bghyd;
+    o.pop = document.querySelectorAll('.bgpop').length;
+    S.micOK = 100; d.achReset(); d.achTick(); o.micOK = !!S.ach.microbes;
+    window.dispatchEvent(new Event('pointerdown')); // not afk yet
+    o.noDay = !S.ach.daydream;
+    o.bgw = World.ok && World._bgCount ? JSON.stringify(World._bgCount()) : 'nowo';
     return o;
   });
   console.log(JSON.stringify(r)); console.log('errs', errs);
-  const ok = r.seeded && r.chip && /Chip mastered/.test(r.popup || '') && r.ach.length === 1 && /kill5/.test(r.more) && r.html && r.hiddenLocked && r.door === false;
+  const ok = r.seeded && r.chip && /Chip mastered/.test(r.popup || '') && r.ach.length === 1 && /kill5/.test(r.more) && r.html && r.hiddenLocked && r.door === false && r.tab && r.bg3 && r.bgall && r.pop >= 4 && r.micOK && r.noDay;
   console.log(ok ? 'PASS' : 'FAIL'); await b.close();
 })();

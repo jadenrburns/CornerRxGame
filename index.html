@@ -1400,6 +1400,7 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 @media (max-aspect-ratio:1/1){#rxload{background-size:100% auto;background-position:center 42%}}
 @media (prefers-reduced-motion:reduce){#rxload .lfill{animation-duration:30s}#rxload{transition:none}}
 .achlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.achrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line,#cfe3e1);border-radius:10px;opacity:.62}.achrow.on{opacity:1;background:rgba(43,166,160,.09)}.achrow>span{font-size:22px;line-height:1.1}.achrow b{display:block;font-size:13px}.achrow small{display:block;font-size:12px;opacity:.85}
+.bgpop{position:fixed;z-index:60;transform:translate(-50%,-50%);padding:4px 10px;border-radius:999px;background:#fff;color:#16302f;font:700 13px/1 system-ui,sans-serif;border:2px solid #2BA6A0;pointer-events:none;animation:bgpop 1.1s ease-out forwards}@keyframes bgpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
 </style>
 <div id="rxload" role="status" aria-live="polite"><div class="lbar"><div class="lfill"></div></div><div class="ltxt">Loading...</div></div>
 <script>
@@ -9492,6 +9493,10 @@ My notes:
         bdG.add(m);
         return m;
       };
+      {
+        const fh = put("c_hydrant", { s: 1.15 }, EX + 4.6 - BD_X, 14.9, 0.3);
+        if (fh) tagBg(fh, "hyd");
+      }
       const lot = BD_P / 2 - 4 - 2.6;
       for (let i = -BD_N; i <= BD_N; i++) for (let j = -BD_N; j <= BD_N; j++) {
         const cx = i * BD_P, cz = j * BD_P;
@@ -9522,7 +9527,10 @@ My notes:
           if (!m) return;
           bdBld.push({ m, x: qx, z: qz2, r: w * s * 0.72, h: (bb[1][1] - bb[0][1]) / 100 * s + BD_Y });
         });
-        if (rnd() < 0.6) put(rnd() < 0.5 ? "c_hydrant" : "c_trashbin", { s: 1.15 }, cx + (lot + 1.3) * (rnd() < 0.5 ? -1 : 1), cz + (rnd() - 0.5) * lot, rnd() * 6);
+        if (rnd() < 0.6) {
+          const hid = rnd() < 0.5 ? "c_hydrant" : "c_trashbin", hm = put(hid, { s: 1.15 }, cx + (lot + 1.3) * (rnd() < 0.5 ? -1 : 1), cz + (rnd() - 0.5) * lot, rnd() * 6);
+          if (hm && hid === "c_hydrant") tagBg(hm, "hyd");
+        }
       }
       for (let i = 0; i < 12; i++) {
         const a = (i + rnd() * 0.3) / 12 * PI * 2, m = propBuild(T2, "mountain_0" + (1 + i % 3), { s: 1.3 + rnd() * 0.4 });
@@ -9538,8 +9546,12 @@ My notes:
     const ROADS = [];
     for (let r = -BD_N - 1; r <= BD_N; r++) ROADS.push(r * BD_P + BD_P / 2);
     const RMAX = ROADS[ROADS.length - 1];
-    const cars = [], peds = [];
+    const cars = [], peds = [], bgPick = [];
     let lifeOn = false;
+    const tagBg = (o, k) => {
+      o.userData.bgx = k;
+      bgPick.push(o);
+    };
     function carPose(c) {
       const lane = 2.1 * c.dir;
       if (c.ax === "x") {
@@ -9587,6 +9599,7 @@ My notes:
         g.rotation.y = c.h;
         bdG.add(g);
         cars.push(c);
+        tagBg(g, "car");
       }
       if (typeof GENPACK === "undefined") return;
       for (let i = 0; i < 12; i++) {
@@ -9597,6 +9610,7 @@ My notes:
         g.position.set(P2[0] + (rnd() - 0.5) * 6, 0, P2[1]);
         bdG.add(g);
         peds.push(pd);
+        tagBg(g, "ped");
       }
     }
     const PED_OFF = BD_P / 2 - 4 - 1.3;
@@ -9730,6 +9744,12 @@ My notes:
           w.rotation.x += step / 0.4;
         });
       });
+      cars.forEach((c) => {
+        if (c.hop > 0) {
+          c.hop -= dt;
+          c.g.position.y = BD_Y + (c.hop > 0 ? Math.sin((1 - c.hop / 0.45) * PI) * 0.3 : 0);
+        }
+      });
     }
     function streetExit() {
       if (!polyLook || !bdG) return [];
@@ -9862,6 +9882,7 @@ My notes:
         cl.userData.r = 95 + i % 3 * 28;
         cl.position.set(Math.sin(cl.userData.a) * cl.userData.r, 42 + i % 4 * 7, Math.cos(cl.userData.a) * cl.userData.r);
         clouds.push(cl);
+        tagBg(cl, "cloud");
       }
       buildBackdrop();
       UPIDS.forEach((id) => {
@@ -12396,6 +12417,56 @@ My notes:
       }
       return null;
     }
+    function bgPickAt(e) {
+      if (!bgPick.length) return null;
+      const r = canvas.getBoundingClientRect();
+      ndc.x = (e.clientX - r.left) / r.width * 2 - 1;
+      ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hs = raycaster.intersectObjects(bgPick.filter((o) => visChain(o)), true);
+      for (const h of hs) {
+        let o = h.object;
+        while (o) {
+          if (bgPick.indexOf(o) >= 0) return o;
+          o = o.parent;
+        }
+      }
+      return null;
+    }
+    function bgClick(g, e) {
+      const u = g.userData, k = u.bgx, p = new T2.Vector3();
+      g.getWorldPosition(p);
+      if (k !== "cloud") p.y += 1.2;
+      if (k === "car") {
+        const c = cars.find((q) => q.g === g);
+        if (c) c.hop = 0.45;
+        burst(p, 10, 16769658, 1.4);
+      } else if (k === "ped") {
+        const pd = peds.find((q) => q.g === g);
+        if (pd) {
+          pd.pause = Math.max(pd.pause || 0, 2.4);
+          if (!g.userData.shot) g.userData.shot = { name: "Wave", t: 0 };
+        }
+      } else if (k === "cloud") {
+        if (!u.s0) u.s0 = g.scale.clone();
+        u.pop = 0.5;
+        burst(p, 18, 10474495, 0.9);
+      } else if (k === "hyd") burst(p, 28, 8374527, 2.2);
+      if (B.onBg) B.onBg(k, e.clientX, e.clientY);
+    }
+    api._bgTap = function(k) {
+      const g = bgPick.find((o) => o.userData.bgx === k);
+      if (!g) return false;
+      bgClick(g, { clientX: 300, clientY: 300 });
+      return true;
+    };
+    api._bgCount = function() {
+      const o = {};
+      bgPick.forEach((g) => {
+        o[g.userData.bgx] = (o[g.userData.bgx] || 0) + 1;
+      });
+      return o;
+    };
     function setHover(up) {
       if (hovered === up) return;
       if (hovered && hl[hovered]) hl[hovered].forEach((m) => m.emissive.setHex(m.userData.base || 0));
@@ -12676,6 +12747,13 @@ My notes:
         }
         const h = pick3(e);
         dismissHint();
+        if (!h && !synOn && !micOn && !labOn2) {
+          const bg = bgPickAt(e);
+          if (bg) {
+            bgClick(bg, e);
+            return;
+          }
+        }
         if (synOn) {
           if (h && h.site && B.onSynSite) B.onSynSite(h.site);
           return;
@@ -13822,6 +13900,10 @@ My notes:
       });
       clouds.forEach((c, i) => {
         const u = c.userData;
+        if (u.pop > 0) {
+          u.pop -= dt;
+          c.scale.copy(u.s0).multiplyScalar(1 + (u.pop > 0 ? 0.35 * Math.sin(u.pop / 0.5 * PI) : 0));
+        }
         if (u.r) {
           u.a += dt * (4e-3 + i * 6e-4);
           c.position.x = Math.sin(u.a) * u.r;
@@ -18715,6 +18797,9 @@ My notes:
   var chipEmoji;
   var chipLine;
   var chipNeed;
+  var BG_SAY;
+  var BG_ACH;
+  var lastInput;
   function musLabel() {
     const on = S.music !== false, l = $("#muslab"), b = $("#musbtn"), has = ((S.store || {}).deco || []).indexOf("radio") >= 0;
     if (l) l.textContent = "Radio: " + (on ? "on" : "off");
@@ -20460,6 +20545,12 @@ My notes:
   function tabletTake() {
     buffUntil = Date.now() + BUFF_MS;
     buffSlips = 2;
+    {
+      const n = Date.now();
+      S.tabLog = (S.tabLog || []).filter((t) => n - t < 6e5);
+      S.tabLog.push(n);
+      if (S.tabLog.length >= 3) achGrant("tablets");
+    }
     if (!document.querySelector(".tripfx")) {
       const f = document.createElement("div");
       f.className = "tripfx";
@@ -21033,6 +21124,7 @@ My notes:
     if (k >= 5) achGrant("kill5");
     if (k >= 15) achGrant("kill15");
     if ((S.binClicks || 0) >= 15) achGrant("bin15");
+    if ((S.micOK || 0) >= 100) achGrant("microbes");
     if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant("block");
   }
   function chipStats() {
@@ -21078,6 +21170,24 @@ My notes:
     const got = ACH.filter((a) => (S.ach || {})[a.id]);
     const hid = got.map((a) => `<div class="achrow on"><span aria-hidden="true">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join("");
     return `<details class="crs" data-ach><summary>🎖️ Chip badges ${done.length}/${ids.length}</summary><div class="achlist">${chips}</div></details><div class="grp"><b>Hidden achievements ${got.length}/${ACH.length}</b><div class="achlist">${hid || '<small class="awnote">None found yet. The System has not decided whether to tell you where to look.</small>'}</div></div>`;
+  }
+  function bgFound(k, x, y) {
+    S.bg = S.bg || {};
+    S.bg[k] = (S.bg[k] || 0) + 1;
+    const a = BG_SAY[k] || ["!"], el = document.createElement("div");
+    el.className = "bgpop";
+    el.textContent = a[Math.floor(Math.random() * a.length)];
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+    try {
+      SFX.play("ok");
+    } catch (e2) {
+    }
+    save();
+    if (BG_ACH[k]) achGrant(BG_ACH[k]);
+    if (S.bg.car && S.bg.ped && S.bg.cloud && S.bg.hyd) achGrant("bgall");
   }
   function init() {
     SFX = /* @__PURE__ */ (function() {
@@ -21780,6 +21890,15 @@ My notes:
       { id: "karen5", e: "💅", n: "Manager Slayer", d: "Five Karens answered correctly and sent home without the manager. Somewhere, a strongly worded email is being drafted about you." },
       { id: "karen3L", e: "📉", n: "The Customer Is Always Right", d: "Three Karens have won. The System has sent her a fruit basket and you a form to fill out." },
       { id: "jim5", e: "💦", n: "Dry Cleaning Not Included", d: "Five Jittery Jims talked down from the ledge. Their sweat is now your problem. The floor is also your problem." },
+      { id: "sepsis", e: "🦠", n: "Sepsis, Now With Extra Bacteria", d: "You put five wrong microbes on one patient. He was already unwell. He is now a petri dish with opinions. The System has notified his family, who were not surprised." },
+      { id: "microbes", e: "🧫", n: "Microbes Are Living Creatures Too", d: "One hundred correct matches of bugs and the drugs that end them. Each of those bugs had a name, a family and a modest biofilm. The System admires your efficiency and is a little worried about it." },
+      { id: "tablets", e: "💊", n: "Occupational Hazard", d: "Three tablets in ten minutes, on shift. The System is not a doctor, but even it can count. Please sit down." },
+      { id: "daydream", e: "☁️", n: "Elsewhere, Mentally", d: "Five minutes with no input. The patients waited. The System waited. You were somewhere nicer, presumably. Welcome back." },
+      { id: "bgcar", e: "🚕", n: "Honk If You Exist", d: "You poked a stranger's car and it honked. The driver has no idea who you are, and neither does the System." },
+      { id: "bgped", e: "👋", n: "Making Friends the Hard Way", d: "You waved at a stranger on the sidewalk. They waved back. This is the most social interaction ever recorded in this pharmacy." },
+      { id: "bgcloud", e: "🌥️", n: "Cloud Poker", d: "You poked a cloud and it puffed. Nobody asked the cloud." },
+      { id: "bghyd", e: "🚒", n: "Hydrant Enthusiast", d: "You opened a fire hydrant. This is, strictly speaking, not allowed. The System saw nothing." },
+      { id: "bgall", e: "🏘️", n: "The Whole Neighborhood", d: "You found every hidden thing outside: the car, the stranger, the cloud and the hydrant. The System is concerned by how much time you spend looking out the window." },
       { id: "bin15", e: "🗑️", n: "Garbage Enthusiast", d: "You have poked the trash can fifteen times. It is not a button. It is, however, thoroughly poked." }
     ];
     ACH_BY = {};
@@ -21810,6 +21929,14 @@ My notes:
     chipEmoji = (c) => CHIP_EMO[chipHash(c) % CHIP_EMO.length];
     chipLine = (c) => CHIP_LINES[chipHash(c + "x") % CHIP_LINES.length];
     chipNeed = (total) => Math.max(1, Math.ceil(total * 0.9));
+    BG_SAY = { car: ["BEEP BEEP!", "HONK!", "Beep!"], ped: ["Hi there!", "Nice shop!", "Is it open?", "Hello!"], cloud: ["Poof!", "Puff!", "Hey!"], hyd: ["SPLASH!", "Psssh!"] };
+    BG_ACH = { car: "bgcar", ped: "bgped", cloud: "bgcloud", hyd: "bghyd" };
+    lastInput = Date.now();
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) => window.addEventListener(ev, () => {
+      const n = Date.now();
+      if (n - lastInput >= 3e5 && S && S.set) achGrant("daydream");
+      lastInput = n;
+    }, { passive: true, capture: true }));
   }
   function set_forceSp(v) {
     forceSp = v;
@@ -22118,6 +22245,7 @@ My notes:
     };
     if (ch.valid.indexOf(dishId) >= 0) {
       ch.used = true;
+      S.micOK = (S.micOK || 0) + 1;
       R.placed[dishId] = (R.placed[dishId] || 0) + 1;
       (R.items[dishId] = R.items[dishId] || []).push(ch.t);
       R.msg = "";
@@ -22129,6 +22257,7 @@ My notes:
       }
     } else {
       R.mist++;
+      if ((R.kind === "part" || R.kind === "site") && R.mist >= 5) achGrant("sepsis");
       R.shake = chipId;
       R.msg = ch.t + (R.kind === "site" || R.kind === "part" ? " does not usually infect the " : " does not belong in the ") + dish.label.toLowerCase() + (R.kind === "dish" ? " dish." : ".");
       fill(false);
@@ -23761,7 +23890,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 186;
+    GAME_VERSION = 187;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -24019,7 +24148,7 @@ My notes:
       const sc = $("#savecard");
       if (sc) sc.innerHTML = saveBoxHTML();
     }
-    World.init({ host: $("#stage"), getS: () => S, onPetThrow: () => achGrant("throw"), onPetMove: (k, pos) => {
+    World.init({ host: $("#stage"), getS: () => S, onPetThrow: () => achGrant("throw"), onBg: (k, x, y) => bgFound(k, x, y), onPetMove: (k, pos) => {
       S.store.petOn = S.store.petOn || {};
       if (pos) {
         S.store.petOn[k] = pos;
@@ -24044,7 +24173,7 @@ My notes:
     }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: (id) => {
       set_micSelG(id);
       renderPanel();
-    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save, postOpen, renderPanel, chipCheck, achGrant, achTick, achHTML, achReset: () => {
+    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save, postOpen, renderPanel, chipCheck, achGrant, bgFound, tabletTake, achTick, achHTML, achReset: () => {
       set_achAt(0);
     } });
     if (!World.ok) $("#stage").classList.add("flat");

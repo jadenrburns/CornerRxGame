@@ -576,6 +576,7 @@ const World = (function () {
     const mats = {}, tintM = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ vertexColors: true, color: new T.Color(c), side: T.DoubleSide }));
     const cool = (o, c) => { o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; if (c && !m.material.isMeshBasicMaterial) m.material = tintM(c); } }); return o; };
     const BLDC = ['#FF8A65', '#4DD0C4', '#FFD166', '#9B8CFF', '#5DADEC', '#7ED18B', '#FF9EC4', '#F4A259', '#E86A92', '#56C1A7'], put = (id, o, x, z, ry, c) => { const m = propBuild(T, id, o); if (!m) return null; cool(m); if (c) bdRecolor(m, 'wall', c); m.position.set(x, BD_Y, z); m.rotation.y = ry || 0; bdG.add(m); return m; };
+    { const fh = put('c_hydrant', { s: 1.15 }, EX + 4.6 - BD_X, 14.9, 0.3); if (fh) tagBg(fh, 'hyd'); } // one hydrant on the sidewalk by the shop
     const lot = BD_P / 2 - 4 - 2.6; // lawn half size inside the sidewalk
     for (let i = -BD_N; i <= BD_N; i++) for (let j = -BD_N; j <= BD_N; j++) {
       const cx = i * BD_P, cz = j * BD_P;
@@ -597,7 +598,7 @@ const World = (function () {
         bdBld.push({ m, x: qx, z: qz, r: w * s * 0.72, h: (bb[1][1] - bb[0][1]) / 100 * s + BD_Y });
       });
       // street furniture on the sidewalk corners
-      if (rnd() < 0.6) put(rnd() < 0.5 ? 'c_hydrant' : 'c_trashbin', { s: 1.15 }, cx + (lot + 1.3) * (rnd() < 0.5 ? -1 : 1), cz + (rnd() - 0.5) * lot, rnd() * 6);
+      if (rnd() < 0.6) { const hid = rnd() < 0.5 ? 'c_hydrant' : 'c_trashbin', hm = put(hid, { s: 1.15 }, cx + (lot + 1.3) * (rnd() < 0.5 ? -1 : 1), cz + (rnd() - 0.5) * lot, rnd() * 6); if (hm && hid === 'c_hydrant') tagBg(hm, 'hyd'); }
     }
     // mountains: an outer ring, overlapping so the ridge line never breaks
     for (let i = 0; i < 12; i++) {
@@ -614,7 +615,8 @@ const World = (function () {
   const CAR_IDS = ['car_sedan', 'car_taxi', 'car_small', 'car_medium', 'car_van', 'car_muscle'], CAR_COL = ['#E4572E', '#F3A712', '#2E86AB', '#A23B72', '#3BB273', '#F2F2F2', '#2D3142', '#7768AE', '#E86A92', '#56C1A7'];
   const ROADS = []; for (let r = -BD_N - 1; r <= BD_N; r++) ROADS.push(r * BD_P + BD_P / 2); // road center lines (both axes)
   const RMAX = ROADS[ROADS.length - 1];
-  const cars = [], peds = []; let lifeOn = false;
+  const cars = [], peds = [], bgPick = []; let lifeOn = false;
+  const tagBg = (o, k) => { o.userData.bgx = k; bgPick.push(o); };
   function carPose(c) { // lane position and heading from the state
     const lane = 2.1 * c.dir; if (c.ax === 'x') { c.g.position.set(c.p, BD_Y, c.line + lane); c.h = c.dir > 0 ? PI / 2 : -PI / 2; } else { c.g.position.set(c.line - lane, BD_Y, c.p); c.h = c.dir > 0 ? 0 : PI; }
   }
@@ -627,14 +629,14 @@ const World = (function () {
       if (id !== 'car_taxi') bdRecolor(g, 'paint', CAR_COL[Math.floor(rnd() * CAR_COL.length)]);
       const c = { g, ax: rnd() < 0.5 ? 'x' : 'z', line: ROADS[Math.floor(rnd() * ROADS.length)], dir: rnd() < 0.5 ? 1 : -1, p: (rnd() * 2 - 1) * RMAX * 0.9, v: 0, vmax: 6 + rnd() * 3, turn: null,
         wheels: Object.keys(g.userData.parts).filter(n => /Wheel/.test(n)).map(n => g.userData.parts[n]) };
-      carPose(c); g.rotation.y = c.h; bdG.add(g); cars.push(c);
+      carPose(c); g.rotation.y = c.h; bdG.add(g); cars.push(c); tagBg(g, 'car');
     }
     if (typeof GENPACK === 'undefined') return;
     for (let i = 0; i < 12; i++) {
       const g = syPatient(Math.floor(rnd() * 99999), false, false, ['normal', 'normal', 'slim', 'jacked', 'obese'][Math.floor(rnd() * 5)], { tag: { ped: true } });
       const bi = [[0, 0], [0, 0], [-1, 0], [1, 0], [0, 1], [0, -1], [-1, -1], [1, 1], [-1, 1], [1, -1]][i % 10], k = Math.floor(rnd() * 4);
       const pd = { g, bi: bi[0], bj: bi[1], k, dir: rnd() < 0.5 ? 1 : -1, sp: 1.1 + rnd() * 0.5, wp: [], pause: rnd() * 3 };
-      const P = pedCorner(pd.bi, pd.bj, k); g.position.set(P[0] + (rnd() - 0.5) * 6, 0, P[1]); bdG.add(g); peds.push(pd);
+      const P = pedCorner(pd.bi, pd.bj, k); g.position.set(P[0] + (rnd() - 0.5) * 6, 0, P[1]); bdG.add(g); peds.push(pd); tagBg(g, 'ped');
     }
   }
   const PED_OFF = BD_P / 2 - 4 - 1.3; // the middle of the sidewalk ring
@@ -685,6 +687,7 @@ const World = (function () {
       }
       c.wheels.forEach(w => { w.rotation.x += step / 0.4; });
     });
+    cars.forEach(c => { if (c.hop > 0) { c.hop -= dt; c.g.position.y = BD_Y + (c.hop > 0 ? Math.sin((1 - c.hop / 0.45) * PI) * 0.3 : 0); } });
   }
   // leaving patients go down the ramp to the sidewalk and walk away along it
   function streetExit() { if (!polyLook || !bdG) return []; const s = Math.random() < 0.5 ? -1 : 1; return [new T.Vector3(EX, 0, BD_WALK1 + 0.4), new T.Vector3(EX + s * 26, 0, BD_SIDE)]; }
@@ -754,7 +757,7 @@ const World = (function () {
       let cl = typeof propBuild === 'function' ? propBuild(T, 'cloud_0' + (1 + i % 3), { w: 26 + (i % 3) * 8 }) : null; // background clouds, high over the town (the pack clouds are 40 m wide)
       if (cl) { cl.traverse(o => { if (o.isMesh) o.castShadow = false; }); scene.add(cl); }
       else { cl = new T.Group(); [[0, 0, 1], [1, 0.2, 0.8], [-1, 0.1, 0.7]].forEach(q => ico(cl, 0.9 * q[2], '#FFFFFF', q[0], q[1], 0)); cl.scale.set(1.3, 1, 1); scene.add(cl); }
-      cl.userData.a = i / 9 * PI * 2 + (i % 2) * 0.3; cl.userData.r = 95 + (i % 3) * 28; cl.position.set(Math.sin(cl.userData.a) * cl.userData.r, 42 + (i % 4) * 7, Math.cos(cl.userData.a) * cl.userData.r); clouds.push(cl);
+      cl.userData.a = i / 9 * PI * 2 + (i % 2) * 0.3; cl.userData.r = 95 + (i % 3) * 28; cl.position.set(Math.sin(cl.userData.a) * cl.userData.r, 42 + (i % 4) * 7, Math.cos(cl.userData.a) * cl.userData.r); clouds.push(cl); tagBg(cl, 'cloud');
     }
     buildBackdrop();
     // groups for dynamic content
@@ -1880,6 +1883,24 @@ const World = (function () {
     for (const h of hits) { let o = h.object; while (o) { if (o.userData && (o.userData.up || o.userData.cust || o.userData.pet || o.userData.pharm || o.userData.vis || o.userData.cap || o.userData.himA || o.userData.pill || o.userData.lab || o.userData.site || o.userData.brain || o.userData.evt || o.userData.bin || o.userData.micSite || o.userData.micDish || o.userData.micPaper)) { pickObj = h.object; return o.userData; } o = o.parent; } }
     return null;
   }
+  function bgPickAt(e) {
+    if (!bgPick.length) return null;
+    const r = canvas.getBoundingClientRect(); ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1; ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1; raycaster.setFromCamera(ndc, camera);
+    const hs = raycaster.intersectObjects(bgPick.filter(o => visChain(o)), true);
+    for (const h of hs) { let o = h.object; while (o) { if (bgPick.indexOf(o) >= 0) return o; o = o.parent; } }
+    return null;
+  }
+  /* background mini interactions: tap a car, a pedestrian, a cloud or a hydrant */
+  function bgClick(g, e) {
+    const u = g.userData, k = u.bgx, p = new T.Vector3(); g.getWorldPosition(p); if (k !== 'cloud') p.y += 1.2;
+    if (k === 'car') { const c = cars.find(q => q.g === g); if (c) c.hop = 0.45; burst(p, 10, 0xFFE27A, 1.4); }
+    else if (k === 'ped') { const pd = peds.find(q => q.g === g); if (pd) { pd.pause = Math.max(pd.pause || 0, 2.4); if (!g.userData.shot) g.userData.shot = { name: 'Wave', t: 0 }; } }
+    else if (k === 'cloud') { if (!u.s0) u.s0 = g.scale.clone(); u.pop = 0.5; burst(p, 18, 0x9FD3FF, 0.9); }
+    else if (k === 'hyd') burst(p, 28, 0x7FC8FF, 2.2);
+    if (B.onBg) B.onBg(k, e.clientX, e.clientY);
+  }
+  api._bgTap = function (k) { const g = bgPick.find(o => o.userData.bgx === k); if (!g) return false; bgClick(g, { clientX: 300, clientY: 300 }); return true; };
+  api._bgCount = function () { const o = {}; bgPick.forEach(g => { o[g.userData.bgx] = (o[g.userData.bgx] || 0) + 1; }); return o; };
   function setHover(up) {
     if (hovered === up) return;
     if (hovered && hl[hovered]) hl[hovered].forEach(m => m.emissive.setHex(m.userData.base || 0));
@@ -1958,6 +1979,7 @@ const World = (function () {
       if (fpT) { const id = fpPick(e); if (id && B.onFp) B.onFp(id); return; }
       if (!labOn && !synOn && !micOn) { const rd = decorHit(e); if (rd && rd.userData.decorId === 'radio' && B.onRadio) { dismissHint(); B.onRadio(); return; } }
       const h = pick(e); dismissHint();
+      if (!h && !synOn && !micOn && !labOn) { const bg = bgPickAt(e); if (bg) { bgClick(bg, e); return; } }
       if (synOn) { if (h && h.site && B.onSynSite) B.onSynSite(h.site); return; }
       if (micOn) { if (h && h.micSite && B.onMicSite) B.onMicSite(h.micSite); else if (h && h.micDish && B.onMicDish) B.onMicDish(h.micDish); else if (h && h.micPaper && B.onMicPaper) { const pa = api.micPaperAt(e.clientX, e.clientY); if (pa) B.onMicPaper(pa.id, pa.row); } return; }
       if (h && h.bin) { if (B.onBin) B.onBin(); return; }
@@ -2488,7 +2510,7 @@ const World = (function () {
     if (notesStar) { notesStar.position.y = 0.8 + Math.sin(time * 2) * 0.08; notesStar.rotation.y += dt * 2; }
     if (robotRef) { robotRef.head.rotation.y = Math.sin(time * 0.9) * 0.5; robotRef.arms[0].rotation.x = Math.sin(time * 2) * 0.6; robotRef.arms[1].rotation.x = -Math.sin(time * 2) * 0.6; }
     ghosts.forEach(g => { g.material.opacity = 0.1 + (Math.sin(time * 3) * 0.5 + 0.5) * 0.18 + (hovered === g.userData.up ? 0.25 : 0); });
-    clouds.forEach((c, i) => { const u = c.userData; if (u.r) { u.a += dt * (0.004 + i * 0.0006); c.position.x = Math.sin(u.a) * u.r; c.position.z = Math.cos(u.a) * u.r; } else { c.position.x += dt * (0.35 + i * 0.05); if (c.position.x > 20) c.position.x = -20; } });
+    clouds.forEach((c, i) => { const u = c.userData; if (u.pop > 0) { u.pop -= dt; c.scale.copy(u.s0).multiplyScalar(1 + (u.pop > 0 ? 0.35 * Math.sin(u.pop / 0.5 * PI) : 0)); } if (u.r) { u.a += dt * (0.004 + i * 0.0006); c.position.x = Math.sin(u.a) * u.r; c.position.z = Math.cos(u.a) * u.r; } else { c.position.x += dt * (0.35 + i * 0.05); if (c.position.x > 20) c.position.x = -20; } });
     // particles & tweens
     coins.forEach(c => { if (c.life <= 0) return; c.life -= dt; c.v.y -= 11 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 6; if (c.m.position.y < 0.2) { c.m.position.y = 0.2; c.v.y *= -0.35; c.v.x *= 0.6; c.v.z *= 0.6; } c.m.material.opacity = Math.min(1, c.life * 2); if (c.life <= 0) c.m.visible = false; });
     for (let i = extras.length - 1; i >= 0; i--) {

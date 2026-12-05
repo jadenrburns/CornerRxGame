@@ -1128,6 +1128,7 @@
   }
   function tabletTake() {
     buffUntil = Date.now() + BUFF_MS; buffSlips = 2;
+    { const n = Date.now(); S.tabLog = (S.tabLog || []).filter(t => n - t < 600000); S.tabLog.push(n); if (S.tabLog.length >= 3) achGrant('tablets'); }
     if (!document.querySelector('.tripfx')) { const f = document.createElement('div'); f.className = 'tripfx'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
     document.body.classList.add('trip');
     if (!buffEl) { buffEl = document.createElement('div'); buffEl.className = 'buffpill'; buffEl.setAttribute('role', 'status'); document.body.appendChild(buffEl); }
@@ -1469,6 +1470,15 @@ const ACH = [
   { id: 'karen5', e: '💅', n: 'Manager Slayer', d: 'Five Karens answered correctly and sent home without the manager. Somewhere, a strongly worded email is being drafted about you.' },
   { id: 'karen3L', e: '📉', n: 'The Customer Is Always Right', d: 'Three Karens have won. The System has sent her a fruit basket and you a form to fill out.' },
   { id: 'jim5', e: '💦', n: 'Dry Cleaning Not Included', d: 'Five Jittery Jims talked down from the ledge. Their sweat is now your problem. The floor is also your problem.' },
+  { id: 'sepsis', e: '\uD83E\uDDA0', n: 'Sepsis, Now With Extra Bacteria', d: 'You put five wrong microbes on one patient. He was already unwell. He is now a petri dish with opinions. The System has notified his family, who were not surprised.' },
+  { id: 'microbes', e: '\uD83E\uDDEB', n: 'Microbes Are Living Creatures Too', d: 'One hundred correct matches of bugs and the drugs that end them. Each of those bugs had a name, a family and a modest biofilm. The System admires your efficiency and is a little worried about it.' },
+  { id: 'tablets', e: '\uD83D\uDC8A', n: 'Occupational Hazard', d: 'Three tablets in ten minutes, on shift. The System is not a doctor, but even it can count. Please sit down.' },
+  { id: 'daydream', e: '\u2601\uFE0F', n: 'Elsewhere, Mentally', d: 'Five minutes with no input. The patients waited. The System waited. You were somewhere nicer, presumably. Welcome back.' },
+  { id: 'bgcar', e: '\uD83D\uDE95', n: 'Honk If You Exist', d: 'You poked a stranger\'s car and it honked. The driver has no idea who you are, and neither does the System.' },
+  { id: 'bgped', e: '\uD83D\uDC4B', n: 'Making Friends the Hard Way', d: 'You waved at a stranger on the sidewalk. They waved back. This is the most social interaction ever recorded in this pharmacy.' },
+  { id: 'bgcloud', e: '\uD83C\uDF25\uFE0F', n: 'Cloud Poker', d: 'You poked a cloud and it puffed. Nobody asked the cloud.' },
+  { id: 'bghyd', e: '\uD83D\uDE92', n: 'Hydrant Enthusiast', d: 'You opened a fire hydrant. This is, strictly speaking, not allowed. The System saw nothing.' },
+  { id: 'bgall', e: '\uD83C\uDFD8\uFE0F', n: 'The Whole Neighborhood', d: 'You found every hidden thing outside: the car, the stranger, the cloud and the hydrant. The System is concerned by how much time you spend looking out the window.' },
   { id: 'bin15', e: '🗑️', n: 'Garbage Enthusiast', d: 'You have poked the trash can fifteen times. It is not a button. It is, however, thoroughly poked.' }
 ];
 const ACH_BY = {}; ACH.forEach(a => { ACH_BY[a.id] = a; });
@@ -1494,6 +1504,7 @@ function achTick() {
   if ((S.jimWin || 0) >= 5) achGrant('jim5');
   const k = S.kills || 0; if (k >= 1) achGrant('kill1'); if (k >= 5) achGrant('kill5'); if (k >= 15) achGrant('kill15');
   if ((S.binClicks || 0) >= 15) achGrant('bin15');
+  if ((S.micOK || 0) >= 100) achGrant('microbes');
   if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant('block');
 }
 const CHIP_LINES = [
@@ -1540,3 +1551,18 @@ function achHTML() {
   return `<details class="crs" data-ach><summary>🎖️ Chip badges ${done.length}/${ids.length}</summary><div class="achlist">${chips}</div></details>` +
     `<div class="grp"><b>Hidden achievements ${got.length}/${ACH.length}</b><div class="achlist">${hid || '<small class="awnote">None found yet. The System has not decided whether to tell you where to look.</small>'}</div></div>`;
 }
+
+/* background mini interactions (tap a car, a stranger, a cloud or the hydrant) and the daydream check */
+const BG_SAY = { car: ['BEEP BEEP!', 'HONK!', 'Beep!'], ped: ['Hi there!', 'Nice shop!', 'Is it open?', 'Hello!'], cloud: ['Poof!', 'Puff!', 'Hey!'], hyd: ['SPLASH!', 'Psssh!'] };
+const BG_ACH = { car: 'bgcar', ped: 'bgped', cloud: 'bgcloud', hyd: 'bghyd' };
+function bgFound(k, x, y) {
+  S.bg = S.bg || {}; S.bg[k] = (S.bg[k] || 0) + 1;
+  const a = BG_SAY[k] || ['!'], el = document.createElement('div'); el.className = 'bgpop'; el.textContent = a[Math.floor(Math.random() * a.length)];
+  el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 1100);
+  try { SFX.play('ok'); } catch (e2) { /* sound */ }
+  save();
+  if (BG_ACH[k]) achGrant(BG_ACH[k]);
+  if (S.bg.car && S.bg.ped && S.bg.cloud && S.bg.hyd) achGrant('bgall');
+}
+let lastInput = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { const n = Date.now(); if (n - lastInput >= 300000 && S && S.set) achGrant('daydream'); lastInput = n; }, { passive: true, capture: true }));

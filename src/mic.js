@@ -155,8 +155,8 @@ const micLab3 = () => !!(World.ok && World.setMic);
     const R = micR; if (!R || !R.sort || R.done || !dishId) return; const ch = R.chips[chipId]; if (!ch || ch.used) return; R.sel = null; R.shake = null;
     const dish = R.kind === 'site' ? { id: dishId, label: (micGrp(MICSETS[0], dishId) || { name: dishId }).name } : R.dishes.find(d => d.id === dishId); if (!dish) return;
     const fill = (ok) => { try { if (R.kind === 'part') { World.micSiteFill(dishId, ok); } else if (R.kind === 'board') World.micPaperFill(dishId, ok); else if (R.kind === 'site') World.micSiteFill(dishId, ok); else World.micDishFill(dishId, ok); } catch (e) { /* decor */ } };
-    if (ch.valid.indexOf(dishId) >= 0) { ch.used = true; R.placed[dishId] = (R.placed[dishId] || 0) + 1; (R.items[dishId] = R.items[dishId] || []).push(ch.t); R.msg = ''; fill(true); SFX.play('ok'); if (R.chips.every(c => c.used || (R.kind === 'part' && !c.valid.length))) { micFinish(false); return; } }
-    else { R.mist++; R.shake = chipId; R.msg = ch.t + ((R.kind === 'site' || R.kind === 'part') ? ' does not usually infect the ' : ' does not belong in the ') + dish.label.toLowerCase() + (R.kind === 'dish' ? ' dish.' : '.'); fill(false); SFX.play('bad'); }
+    if (ch.valid.indexOf(dishId) >= 0) { ch.used = true; S.micOK = (S.micOK || 0) + 1; R.placed[dishId] = (R.placed[dishId] || 0) + 1; (R.items[dishId] = R.items[dishId] || []).push(ch.t); R.msg = ''; fill(true); SFX.play('ok'); if (R.chips.every(c => c.used || (R.kind === 'part' && !c.valid.length))) { micFinish(false); return; } }
+    else { R.mist++; if ((R.kind === 'part' || R.kind === 'site') && R.mist >= 5) achGrant('sepsis'); R.shake = chipId; R.msg = ch.t + ((R.kind === 'site' || R.kind === 'part') ? ' does not usually infect the ' : ' does not belong in the ') + dish.label.toLowerCase() + (R.kind === 'dish' ? ' dish.' : '.'); fill(false); SFX.play('bad'); }
     renderPanel();
   }
   function micSiteClick(id) {
