@@ -1452,3 +1452,91 @@
       <details class="grp"><summary><b>Site guide</b> <small>tap a name to see what it does</small></summary><ul class="synguide">${guide}</ul></details>
       <div class="btnrow"><button type="button" class="btn go" data-act="back">Back to the pharmacy</button></div></div>`;
   }
+
+/* ---- chip badges and hidden achievements (the System speaks) ---- */
+const ACH = [
+  { id: 'night', e: '🌙', n: 'Burning the Midnight Oil', d: 'It is past 11 PM and you are still filling prescriptions for patients who do not exist. The System is not judging. The System is taking notes.' },
+  { id: 'dawn', e: '🐓', n: 'Rooster Protocol', d: 'It is between 4 and 5 in the morning. Either you woke up early or you never went to bed. The System will not ask which.' },
+  { id: 'marathon', e: '⏳', n: 'Two Hours Well Spent (Probably)', d: 'Two hours of actual play time. Please drink some water. This is not a suggestion, it is a liability disclaimer.' },
+  { id: 'block', e: '🚧', n: 'Fire Marshal Nightmare', d: 'You blocked the entrance with your own decorations. The patients can see the pharmacy. The pharmacy cannot be reached. Bold design choice.' },
+  { id: 'throw', e: '🥎', n: 'Pets Are Not Projectiles', d: 'You picked up a pet, flung it, and let go. The pet has filed a complaint. The System filed it where it files everything.' },
+  { id: 'counterpet', e: '🐾', n: 'Health Code Violation', d: 'There is an animal on the pharmacy counter. The System can neither confirm nor deny that this is allowed.' },
+  { id: 'kill1', e: '☠️', n: 'Wrong Bottle, Wrong Day', d: 'A patient went down after you picked the wrong bottle. Cause of death: your confidence. The System has marked it as a learning opportunity.' },
+  { id: 'kill5', e: '⚰️', n: 'Repeat Offender', d: 'Five patients have fallen to your bottle choices. The System has started referring to you as a statistic generator.' },
+  { id: 'kill15', e: '🪦', n: 'Angel of Something', d: 'Fifteen. The police know your first name. The chalk outline company sends you a holiday card.' },
+  { id: 'streak25', e: '🔥', n: 'Suspiciously Competent', d: 'Twenty-five correct answers in a row. The System checked for cheating and was disappointed to find none.' },
+  { id: 'miss10', e: '🧱', n: 'Participation Trophy', d: 'Ten wrong answers in a row. Impressive in its own way. The System had to double check that the odds allowed it.' },
+  { id: 'karen5', e: '💅', n: 'Manager Slayer', d: 'Five Karens answered correctly and sent home without the manager. Somewhere, a strongly worded email is being drafted about you.' },
+  { id: 'karen3L', e: '📉', n: 'The Customer Is Always Right', d: 'Three Karens have won. The System has sent her a fruit basket and you a form to fill out.' },
+  { id: 'jim5', e: '💦', n: 'Dry Cleaning Not Included', d: 'Five Jittery Jims talked down from the ledge. Their sweat is now your problem. The floor is also your problem.' },
+  { id: 'bin15', e: '🗑️', n: 'Garbage Enthusiast', d: 'You have poked the trash can fifteen times. It is not a button. It is, however, thoroughly poked.' }
+];
+const ACH_BY = {}; ACH.forEach(a => { ACH_BY[a.id] = a; });
+function achGrant(id) {
+  const a = ACH_BY[id]; if (!a) return;
+  S.ach = S.ach || {}; if (S.ach[id]) return;
+  S.ach[id] = Date.now();
+  const pay = evtPay(3); S.cash += pay; S.earned += pay; save(); try { renderStats(); } catch (e) { /* stats */ }
+  showUnlock({ emoji: a.e, title: 'Achievement: ' + a.n, sub: a.d + ' Reward: ' + money(pay) + '.', land: () => { if (view === 'awards') renderPanel(); } });
+}
+let achAt = 0;
+function achTick() {
+  const n = Date.now(); if (n - achAt < 2000) return; achAt = n;
+  if (!S.set || S.tutDone === false) return;
+  const h = new Date().getHours();
+  if (h >= 23 || h < 4) achGrant('night');
+  if (h === 4) achGrant('dawn');
+  if ((S.playSec || 0) >= 7200) achGrant('marathon');
+  if ((S.best || 0) >= 25) achGrant('streak25');
+  if ((S.missBest || 0) >= 10) achGrant('miss10');
+  if ((S.karenWin || 0) >= 5) achGrant('karen5');
+  if ((S.karenLoss || 0) >= 3) achGrant('karen3L');
+  if ((S.jimWin || 0) >= 5) achGrant('jim5');
+  const k = S.kills || 0; if (k >= 1) achGrant('kill1'); if (k >= 5) achGrant('kill5'); if (k >= 15) achGrant('kill15');
+  if ((S.binClicks || 0) >= 15) achGrant('bin15');
+  if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant('block');
+}
+const CHIP_LINES = [
+  'The System has reviewed your work and, against expectations, approves.',
+  'Mastery confirmed. The System is as surprised as you are.',
+  'You have learned a thing. The System is logging it for later use against you.',
+  'This topic is now yours. The patients remain unconvinced.',
+  'Studying detected. The System did not think you had it in you.',
+  'Another topic down. The System has briefly run out of sarcastic remarks.',
+  'Congratulations, pharmacist. This will look lovely on a wall nobody visits.',
+  'Knowledge acquired. Please stop looking so pleased with yourself.',
+  'Badge issued. Please do not try to eat it.',
+  'The System is mildly impressed. Do not let it go to your head.',
+  'Every question in this chip now fears you. A little.',
+  'Noted. Filed. Quietly resented.'
+], CHIP_EMO = ['🎖️', '🏅', '📜', '🧪', '💊', '🧠', '📚', '🔬'];
+const chipHash = (c) => { let h = 0; for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0; return h; };
+const chipEmoji = (c) => CHIP_EMO[chipHash(c) % CHIP_EMO.length];
+const chipLine = (c) => CHIP_LINES[chipHash(c + 'x') % CHIP_LINES.length];
+/* one pass over the bank: per chip, how many questions are mastered; a chip is mastered at 90% (the gold tier) */
+function chipStats() {
+  const st = {};
+  BANK.forEach(q => { if (!catTotals[q.c] || q.c === 'CALC') return; const o = st[q.c] || (st[q.c] = { done: 0, total: catTotals[q.c] }); const m = S.mastery[q.k]; if (m && m.box >= 2) o.done++; });
+  return st;
+}
+const chipNeed = (total) => Math.max(1, Math.ceil(total * 0.9));
+function chipCheck(silent) {
+  S.awards.chipB = S.awards.chipB || null;
+  const first = !S.awards.chipB; if (first) S.awards.chipB = [];
+  const st = chipStats(), have = S.awards.chipB, fresh = [];
+  CATS.forEach(c => { const id = c[0], o = st[id]; if (!o || o.total < 5 || have.indexOf(id) >= 0) return; if (o.done >= chipNeed(o.total)) { have.push(id); fresh.push(id); } });
+  if (!fresh.length) { if (first) save(); return; }
+  save();
+  if (silent || first) return;
+  fresh.forEach(id => showUnlock({ emoji: chipEmoji(id), title: 'Chip mastered: ' + (CHIP[id] || CATNAME[id]), sub: chipLine(id), land: () => { if (view === 'awards') renderPanel(); } }));
+}
+function achHTML() {
+  const st = chipStats(), have = S.awards.chipB || [], ids = CATS.map(c => c[0]).filter(id => st[id] && st[id].total >= 5);
+  const done = ids.filter(id => have.indexOf(id) >= 0), todo = ids.filter(id => have.indexOf(id) < 0);
+  const chips = done.map(id => `<div class="achrow on"><span aria-hidden="true">${chipEmoji(id)}</span><div><b>${esc(CHIP[id] || CATNAME[id])}</b><small>${esc(chipLine(id))}</small></div></div>`).join('') +
+    todo.map(id => { const o = st[id]; return `<div class="achrow"><span aria-hidden="true">🔒</span><div><b>${esc(CHIP[id] || CATNAME[id])}</b><small>${o.done}/${chipNeed(o.total)} mastered</small></div></div>`; }).join('');
+  const got = ACH.filter(a => (S.ach || {})[a.id]);
+  const hid = got.map(a => `<div class="achrow on"><span aria-hidden="true">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join('');
+  return `<details class="crs" data-ach><summary>🎖️ Chip badges ${done.length}/${ids.length}</summary><div class="achlist">${chips}</div></details>` +
+    `<div class="grp"><b>Hidden achievements ${got.length}/${ACH.length}</b><div class="achlist">${hid || '<small class="awnote">None found yet. The System has not decided whether to tell you where to look.</small>'}</div></div>`;
+}

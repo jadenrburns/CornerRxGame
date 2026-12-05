@@ -1907,6 +1907,7 @@ const World = (function () {
       if (md === 'counter') g.position.set(clamp(x, -9.0, 4.0), 1.26, clamp(z, -0.4, 0.85)); else g.position.set(clamp(x, -8.8, 9.0), 0, clamp(z, -6.0, 6.2));
       const ob = decorObst[id], nb = decorObstFor(id, g); if (ob && nb) { ob.x0 = nb.x0; ob.x1 = nb.x1; ob.z0 = nb.z0; ob.z1 = nb.z1; }
     };
+    const carryTr = [];
     const setDown = () => { if (!carry) return; const p = carry; carry = null; p.carried = false; p.g.rotation.z = 0; p.wp = []; p.idle = 2 + Math.random() * 2; p.counter = !!p.cy; if (p.counter) { p.g.position.y = 1.26; } else p.g.position.y = 0; p.cy = 0; say(p, p.kind === 'orange' ? '✨' : '❤️', 'emo'); canvas.classList.remove('carrying'); if (B.onPetMove) B.onPetMove(p.kind, p.counter ? [Math.round(p.g.position.x * 100) / 100, Math.round(p.g.position.z * 100) / 100] : null); };
     canvas.addEventListener('pointerdown', e => {
       if (fpT || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -1926,7 +1927,7 @@ const World = (function () {
       if (!drag) return;
       if (dcarry) { decorTo(dcarry, e); noClick = true; return; }
       if (decCand && !drag.on && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { if (Date.now() - decCand.t >= 260) { dcarry = decCand.g; decCand = null; drag.on = true; canvas.classList.add('carrying'); dismissHint(); setHover(null); decorTo(dcarry, e); noClick = true; return; } decCand = null; }
-      if (carry) { const c = counterAt(e); if (c) { carry.cy = 1.26; carry.g.position.x = c.x; carry.g.position.z = c.z; } else { carry.cy = 0; const f = floorAt(e); if (f) { carry.g.position.x = f.x; carry.g.position.z = f.z; } } noClick = true; return; }
+      if (carry) { const tn = performance.now(); carryTr.push([e.clientX, e.clientY, tn]); while (carryTr.length > 1 && tn - carryTr[0][2] > 160) carryTr.shift(); const c = counterAt(e); if (c) { carry.cy = 1.26; carry.g.position.x = c.x; carry.g.position.z = c.z; } else { carry.cy = 0; const f = floorAt(e); if (f) { carry.g.position.x = f.x; carry.g.position.z = f.z; } } noClick = true; return; }
       if (!drag.on && carryCand && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { carry = carryCand; carryCand = null; carry.carried = true; carry.wp = []; carry.fx = null; drag.on = true; canvas.classList.add('carrying'); dismissHint(); setHover(null); say(carry, '!', ''); return; }
       if (!drag.on && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.on = true; canvas.classList.add('grabbing'); dismissHint(); setHover(null); }
       if (drag.on) {
@@ -1940,7 +1941,7 @@ const World = (function () {
       if (!ptrs.has(e.pointerId)) return;
       ptrs.delete(e.pointerId);
       if (ptrs.size < 2) pinch = null;
-      if (ptrs.size === 0) { if (dcarry) { const g = dcarry; dcarry = null; canvas.classList.remove('carrying'); if (B.onDecorMove) B.onDecorMove(g.userData.decorId, [g.position.x, g.position.y, g.position.z]); } decCand = null; if (carry) setDown(); carryCand = null; if (drag && drag.on) noClick = true; drag = null; canvas.classList.remove('grabbing'); setTimeout(() => { noClick = false; }, 350); }
+      if (ptrs.size === 0) { if (dcarry) { const g = dcarry; dcarry = null; canvas.classList.remove('carrying'); if (B.onDecorMove) B.onDecorMove(g.userData.decorId, [g.position.x, g.position.y, g.position.z]); } decCand = null; if (carry) { const tr = carryTr, tn = performance.now(); if (tr.length > 1 && tn - tr[tr.length - 1][2] < 120) { const f = tr[0], l = tr[tr.length - 1], dt = Math.max(16, l[2] - f[2]); if (Math.hypot(l[0] - f[0], l[1] - f[1]) / dt * 1000 > 1300 && B.onPetThrow) B.onPetThrow(); } carryTr.length = 0; setDown(); } carryCand = null; if (drag && drag.on) noClick = true; drag = null; canvas.classList.remove('grabbing'); setTimeout(() => { noClick = false; }, 350); }
     };
     canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
     canvas.addEventListener('wheel', e => { if (fpT) return; e.preventDefault(); grad = clamp(grad + Math.sign(e.deltaY) * 1.5, baseRad * 0.55, baseRad * 1.3); dismissHint(); }, { passive: false });
@@ -2264,6 +2265,20 @@ const World = (function () {
       [-1, 1].forEach(sg => { const m = new T.Mesh(new T.BoxGeometry(0.17, 0.035, 0.035), P.dark); m.position.set(e.position.x, e.position.y, e.position.z + 0.02); m.rotation.z = sg * PI / 4; e.parent.add(m); });
     });
   }
+  /* true when nobody can walk from the front door to the line at the counter (grid flood fill over the obstacle boxes, shoulder margin 0.35) */
+  api.doorBlocked = function () {
+    const M = 0.35, X0 = -8.8, X1 = 9.0, Z0 = -5.8, Z1 = 6.4, S = 0.25, nx = Math.ceil((X1 - X0) / S), nz = Math.ceil((Z1 - Z0) / S);
+    const free = (i, j) => { const x = X0 + i * S, z = Z0 + j * S; for (let k = 0; k < OBST.length; k++) { const o = OBST[k]; if (x > o.x0 - M && x < o.x1 + M && z > o.z0 - M && z < o.z1 + M) return false; } return true; };
+    const si = Math.round((EX - X0) / S), sj = Math.round((6.2 - Z0) / S);
+    if (!free(si, sj)) return true;
+    const seen = new Uint8Array(nx * nz), st = [[si, sj]]; seen[sj * nx + si] = 1;
+    const goalJ = Math.round((3.3 - Z0) / S);
+    while (st.length) {
+      const c = st.pop(); if (c[1] <= goalJ) return false;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => { const i = c[0] + d[0], j = c[1] + d[1]; if (i < 0 || j < 0 || i >= nx || j >= nz || seen[j * nx + i] || !free(i, j)) return; seen[j * nx + i] = 1; st.push([i, j]); });
+    }
+    return true;
+  };
   api.ragdoll = function () {
     if (!api.ok || copJob) return false;
     while (queue.length < 2) queue.push(spawnCustomer(true, queue.length));

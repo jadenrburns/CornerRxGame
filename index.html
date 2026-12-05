@@ -1399,6 +1399,7 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 #rxload .ltxt{margin-top:12px;color:#fff;font-weight:800;font-size:clamp(18px,3vh,26px);letter-spacing:.02em;text-shadow:0 2px 0 rgba(7,81,75,.55),0 0 12px rgba(7,81,75,.35)}
 @media (max-aspect-ratio:1/1){#rxload{background-size:100% auto;background-position:center 42%}}
 @media (prefers-reduced-motion:reduce){#rxload .lfill{animation-duration:30s}#rxload{transition:none}}
+.achlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.achrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line,#cfe3e1);border-radius:10px;opacity:.62}.achrow.on{opacity:1;background:rgba(43,166,160,.09)}.achrow>span{font-size:22px;line-height:1.1}.achrow b{display:block;font-size:13px}.achrow small{display:block;font-size:12px;opacity:.85}
 </style>
 <div id="rxload" role="status" aria-live="polite"><div class="lbar"><div class="lfill"></div></div><div class="ltxt">Loading...</div></div>
 <script>
@@ -12483,6 +12484,7 @@ My notes:
           ob.z1 = nb.z1;
         }
       };
+      const carryTr = [];
       const setDown = () => {
         if (!carry) return;
         const p = carry;
@@ -12558,6 +12560,9 @@ My notes:
           decCand = null;
         }
         if (carry) {
+          const tn = performance.now();
+          carryTr.push([e.clientX, e.clientY, tn]);
+          while (carryTr.length > 1 && tn - carryTr[0][2] > 160) carryTr.shift();
           const c = counterAt(e);
           if (c) {
             carry.cy = 1.26;
@@ -12613,7 +12618,15 @@ My notes:
             if (B.onDecorMove) B.onDecorMove(g.userData.decorId, [g.position.x, g.position.y, g.position.z]);
           }
           decCand = null;
-          if (carry) setDown();
+          if (carry) {
+            const tr = carryTr, tn = performance.now();
+            if (tr.length > 1 && tn - tr[tr.length - 1][2] < 120) {
+              const f = tr[0], l = tr[tr.length - 1], dt = Math.max(16, l[2] - f[2]);
+              if (Math.hypot(l[0] - f[0], l[1] - f[1]) / dt * 1e3 > 1300 && B.onPetThrow) B.onPetThrow();
+            }
+            carryTr.length = 0;
+            setDown();
+          }
           carryCand = null;
           if (drag && drag.on) noClick = true;
           drag = null;
@@ -13362,6 +13375,33 @@ My notes:
         });
       });
     }
+    api.doorBlocked = function() {
+      const M = 0.35, X0 = -8.8, X1 = 9, Z0 = -5.8, Z1 = 6.4, S2 = 0.25, nx = Math.ceil((X1 - X0) / S2), nz = Math.ceil((Z1 - Z0) / S2);
+      const free = (i, j) => {
+        const x = X0 + i * S2, z = Z0 + j * S2;
+        for (let k = 0; k < OBST.length; k++) {
+          const o = OBST[k];
+          if (x > o.x0 - M && x < o.x1 + M && z > o.z0 - M && z < o.z1 + M) return false;
+        }
+        return true;
+      };
+      const si = Math.round((EX - X0) / S2), sj = Math.round((6.2 - Z0) / S2);
+      if (!free(si, sj)) return true;
+      const seen = new Uint8Array(nx * nz), st = [[si, sj]];
+      seen[sj * nx + si] = 1;
+      const goalJ = Math.round((3.3 - Z0) / S2);
+      while (st.length) {
+        const c = st.pop();
+        if (c[1] <= goalJ) return false;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d) => {
+          const i = c[0] + d[0], j = c[1] + d[1];
+          if (i < 0 || j < 0 || i >= nx || j >= nz || seen[j * nx + i] || !free(i, j)) return;
+          seen[j * nx + i] = 1;
+          st.push([i, j]);
+        });
+      }
+      return true;
+    };
     api.ragdoll = function() {
       if (!api.ok || copJob) return false;
       while (queue.length < 2) queue.push(spawnCustomer(true, queue.length));
@@ -18666,6 +18706,15 @@ My notes:
   var GB_ECL;
   var GB_THR;
   var gbEpsp;
+  var ACH;
+  var ACH_BY;
+  var achAt;
+  var CHIP_LINES;
+  var CHIP_EMO;
+  var chipHash;
+  var chipEmoji;
+  var chipLine;
+  var chipNeed;
   function musLabel() {
     const on = S.music !== false, l = $("#muslab"), b = $("#musbtn"), has = ((S.store || {}).deco || []).indexOf("radio") >= 0;
     if (l) l.textContent = "Radio: " + (on ? "on" : "off");
@@ -20947,6 +20996,89 @@ My notes:
       <details class="grp"><summary><b>Site guide</b> <small>tap a name to see what it does</small></summary><ul class="synguide">${guide}</ul></details>
       <div class="btnrow"><button type="button" class="btn go" data-act="back">Back to the pharmacy</button></div></div>`;
   }
+  function achGrant(id) {
+    const a = ACH_BY[id];
+    if (!a) return;
+    S.ach = S.ach || {};
+    if (S.ach[id]) return;
+    S.ach[id] = Date.now();
+    const pay = evtPay(3);
+    S.cash += pay;
+    S.earned += pay;
+    save();
+    try {
+      renderStats();
+    } catch (e) {
+    }
+    showUnlock({ emoji: a.e, title: "Achievement: " + a.n, sub: a.d + " Reward: " + money(pay) + ".", land: () => {
+      if (view === "awards") renderPanel();
+    } });
+  }
+  function achTick() {
+    const n = Date.now();
+    if (n - achAt < 2e3) return;
+    achAt = n;
+    if (!S.set || S.tutDone === false) return;
+    const h = (/* @__PURE__ */ new Date()).getHours();
+    if (h >= 23 || h < 4) achGrant("night");
+    if (h === 4) achGrant("dawn");
+    if ((S.playSec || 0) >= 7200) achGrant("marathon");
+    if ((S.best || 0) >= 25) achGrant("streak25");
+    if ((S.missBest || 0) >= 10) achGrant("miss10");
+    if ((S.karenWin || 0) >= 5) achGrant("karen5");
+    if ((S.karenLoss || 0) >= 3) achGrant("karen3L");
+    if ((S.jimWin || 0) >= 5) achGrant("jim5");
+    const k = S.kills || 0;
+    if (k >= 1) achGrant("kill1");
+    if (k >= 5) achGrant("kill5");
+    if (k >= 15) achGrant("kill15");
+    if ((S.binClicks || 0) >= 15) achGrant("bin15");
+    if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant("block");
+  }
+  function chipStats() {
+    const st = {};
+    BANK.forEach((q) => {
+      if (!catTotals[q.c] || q.c === "CALC") return;
+      const o = st[q.c] || (st[q.c] = { done: 0, total: catTotals[q.c] });
+      const m = S.mastery[q.k];
+      if (m && m.box >= 2) o.done++;
+    });
+    return st;
+  }
+  function chipCheck(silent) {
+    S.awards.chipB = S.awards.chipB || null;
+    const first = !S.awards.chipB;
+    if (first) S.awards.chipB = [];
+    const st = chipStats(), have = S.awards.chipB, fresh = [];
+    CATS.forEach((c) => {
+      const id = c[0], o = st[id];
+      if (!o || o.total < 5 || have.indexOf(id) >= 0) return;
+      if (o.done >= chipNeed(o.total)) {
+        have.push(id);
+        fresh.push(id);
+      }
+    });
+    if (!fresh.length) {
+      if (first) save();
+      return;
+    }
+    save();
+    if (silent || first) return;
+    fresh.forEach((id) => showUnlock({ emoji: chipEmoji(id), title: "Chip mastered: " + (CHIP[id] || CATNAME[id]), sub: chipLine(id), land: () => {
+      if (view === "awards") renderPanel();
+    } }));
+  }
+  function achHTML() {
+    const st = chipStats(), have = S.awards.chipB || [], ids = CATS.map((c) => c[0]).filter((id) => st[id] && st[id].total >= 5);
+    const done = ids.filter((id) => have.indexOf(id) >= 0), todo = ids.filter((id) => have.indexOf(id) < 0);
+    const chips = done.map((id) => `<div class="achrow on"><span aria-hidden="true">${chipEmoji(id)}</span><div><b>${esc(CHIP[id] || CATNAME[id])}</b><small>${esc(chipLine(id))}</small></div></div>`).join("") + todo.map((id) => {
+      const o = st[id];
+      return `<div class="achrow"><span aria-hidden="true">🔒</span><div><b>${esc(CHIP[id] || CATNAME[id])}</b><small>${o.done}/${chipNeed(o.total)} mastered</small></div></div>`;
+    }).join("");
+    const got = ACH.filter((a) => (S.ach || {})[a.id]);
+    const hid = got.map((a) => `<div class="achrow on"><span aria-hidden="true">${a.e}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small></div></div>`).join("");
+    return `<details class="crs" data-ach><summary>🎖️ Chip badges ${done.length}/${ids.length}</summary><div class="achlist">${chips}</div></details><div class="grp"><b>Hidden achievements ${got.length}/${ACH.length}</b><div class="achlist">${hid || '<small class="awnote">None found yet. The System has not decided whether to tell you where to look.</small>'}</div></div>`;
+  }
   function init() {
     SFX = /* @__PURE__ */ (function() {
       let ctx = null;
@@ -21633,6 +21765,51 @@ My notes:
       const x = t - t0;
       return x <= 0 ? 0 : A * 1.87 * (Math.exp(-x / 0.5) - Math.exp(-x / 0.1));
     };
+    ACH = [
+      { id: "night", e: "🌙", n: "Burning the Midnight Oil", d: "It is past 11 PM and you are still filling prescriptions for patients who do not exist. The System is not judging. The System is taking notes." },
+      { id: "dawn", e: "🐓", n: "Rooster Protocol", d: "It is between 4 and 5 in the morning. Either you woke up early or you never went to bed. The System will not ask which." },
+      { id: "marathon", e: "⏳", n: "Two Hours Well Spent (Probably)", d: "Two hours of actual play time. Please drink some water. This is not a suggestion, it is a liability disclaimer." },
+      { id: "block", e: "🚧", n: "Fire Marshal Nightmare", d: "You blocked the entrance with your own decorations. The patients can see the pharmacy. The pharmacy cannot be reached. Bold design choice." },
+      { id: "throw", e: "🥎", n: "Pets Are Not Projectiles", d: "You picked up a pet, flung it, and let go. The pet has filed a complaint. The System filed it where it files everything." },
+      { id: "counterpet", e: "🐾", n: "Health Code Violation", d: "There is an animal on the pharmacy counter. The System can neither confirm nor deny that this is allowed." },
+      { id: "kill1", e: "☠️", n: "Wrong Bottle, Wrong Day", d: "A patient went down after you picked the wrong bottle. Cause of death: your confidence. The System has marked it as a learning opportunity." },
+      { id: "kill5", e: "⚰️", n: "Repeat Offender", d: "Five patients have fallen to your bottle choices. The System has started referring to you as a statistic generator." },
+      { id: "kill15", e: "🪦", n: "Angel of Something", d: "Fifteen. The police know your first name. The chalk outline company sends you a holiday card." },
+      { id: "streak25", e: "🔥", n: "Suspiciously Competent", d: "Twenty-five correct answers in a row. The System checked for cheating and was disappointed to find none." },
+      { id: "miss10", e: "🧱", n: "Participation Trophy", d: "Ten wrong answers in a row. Impressive in its own way. The System had to double check that the odds allowed it." },
+      { id: "karen5", e: "💅", n: "Manager Slayer", d: "Five Karens answered correctly and sent home without the manager. Somewhere, a strongly worded email is being drafted about you." },
+      { id: "karen3L", e: "📉", n: "The Customer Is Always Right", d: "Three Karens have won. The System has sent her a fruit basket and you a form to fill out." },
+      { id: "jim5", e: "💦", n: "Dry Cleaning Not Included", d: "Five Jittery Jims talked down from the ledge. Their sweat is now your problem. The floor is also your problem." },
+      { id: "bin15", e: "🗑️", n: "Garbage Enthusiast", d: "You have poked the trash can fifteen times. It is not a button. It is, however, thoroughly poked." }
+    ];
+    ACH_BY = {};
+    ACH.forEach((a) => {
+      ACH_BY[a.id] = a;
+    });
+    achAt = 0;
+    CHIP_LINES = [
+      "The System has reviewed your work and, against expectations, approves.",
+      "Mastery confirmed. The System is as surprised as you are.",
+      "You have learned a thing. The System is logging it for later use against you.",
+      "This topic is now yours. The patients remain unconvinced.",
+      "Studying detected. The System did not think you had it in you.",
+      "Another topic down. The System has briefly run out of sarcastic remarks.",
+      "Congratulations, pharmacist. This will look lovely on a wall nobody visits.",
+      "Knowledge acquired. Please stop looking so pleased with yourself.",
+      "Badge issued. Please do not try to eat it.",
+      "The System is mildly impressed. Do not let it go to your head.",
+      "Every question in this chip now fears you. A little.",
+      "Noted. Filed. Quietly resented."
+    ];
+    CHIP_EMO = ["🎖️", "🏅", "📜", "🧪", "💊", "🧠", "📚", "🔬"];
+    chipHash = (c) => {
+      let h = 0;
+      for (let i = 0; i < c.length; i++) h = h * 31 + c.charCodeAt(i) >>> 0;
+      return h;
+    };
+    chipEmoji = (c) => CHIP_EMO[chipHash(c) % CHIP_EMO.length];
+    chipLine = (c) => CHIP_LINES[chipHash(c + "x") % CHIP_LINES.length];
+    chipNeed = (total) => Math.max(1, Math.ceil(total * 0.9));
   }
   function set_forceSp(v) {
     forceSp = v;
@@ -21648,6 +21825,10 @@ My notes:
   }
   function set_forceEvt(v) {
     forceEvt = v;
+    return v;
+  }
+  function set_achAt(v) {
+    achAt = v;
     return v;
   }
 
@@ -23580,7 +23761,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 185;
+    GAME_VERSION = 186;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -23789,6 +23970,7 @@ My notes:
       const rb = $("#retirebtn");
       if (rb) rb.disabled = S.cash < RETIRE_AT;
       if (!document.hidden && !tourEl) S.playSec = (S.playSec || 0) + Math.min(1, tickDt);
+      achTick();
       World.setSlow(learning());
       World.refreshTags();
       phoneTick();
@@ -23837,16 +24019,21 @@ My notes:
       const sc = $("#savecard");
       if (sc) sc.innerHTML = saveBoxHTML();
     }
-    World.init({ host: $("#stage"), getS: () => S, onPetMove: (k, pos) => {
+    World.init({ host: $("#stage"), getS: () => S, onPetThrow: () => achGrant("throw"), onPetMove: (k, pos) => {
       S.store.petOn = S.store.petOn || {};
-      if (pos) S.store.petOn[k] = pos;
-      else delete S.store.petOn[k];
+      if (pos) {
+        S.store.petOn[k] = pos;
+        achGrant("counterpet");
+      } else delete S.store.petOn[k];
       save();
     }, onRadio: () => MUS.tap(), onDecorMove: (id, p) => {
       S.store.pos = S.store.pos || {};
       S.store.pos[id] = p.map((v) => Math.round(v * 100) / 100);
       save();
+      set_achAt(0);
+      achTick();
     }, specialRoll, tagInfo, onBuy: buyUp, onNotes: () => openView("studies"), onBin: () => {
+      S.binClicks = (S.binClicks || 0) + 1;
       set_micR(null);
       openView("mic");
     }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
@@ -23857,7 +24044,9 @@ My notes:
     }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: (id) => {
       set_micSelG(id);
       renderPanel();
-    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save, postOpen, renderPanel });
+    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save, postOpen, renderPanel, chipCheck, achGrant, achTick, achHTML, achReset: () => {
+      set_achAt(0);
+    } });
     if (!World.ok) $("#stage").classList.add("flat");
     else {
       document.body.classList.add("fx");
@@ -24706,6 +24895,7 @@ My notes:
     let head = "", extra = "";
     if (ok) {
       S.streak++;
+      S.missRun = 0;
       S.best = Math.max(S.best, S.streak);
       S.correct++;
       holCorrect();
@@ -24748,6 +24938,8 @@ My notes:
     } else {
       const kept = buffKeep();
       if (!kept) S.streak = 0;
+      S.missRun = (S.missRun || 0) + 1;
+      S.missBest = Math.max(S.missBest || 0, S.missRun);
       S.wrong++;
       S.rep = Math.max(0, S.rep - (karen ? 10 : 6));
       SFX.play("bad");
@@ -25795,6 +25987,7 @@ My notes:
     checkCal(silent);
     syncRank(silent);
     fcCheck(silent);
+    chipCheck(silent);
     const fresh = [], freshPets = [];
     AW_CATS.forEach((c, ci) => {
       const m = catMastery(c);
@@ -25858,7 +26051,7 @@ My notes:
     const calRow = `<div class="aw"><div class="awh"><b>📅 Weekly drug calendar</b><span>${wm} week${wm === 1 ? "" : "s"} mastered</span></div><div class="awbar"><i style="width:${np ? Math.round(100 * np.done / Math.max(1, np.total)) : 100}%"></i></div><small class="awnote">${nextW ? "Next: master all " + np.total + " questions of week " + nextW.wk + " (" + np.done + "/" + np.total + ")" : "Every open week is mastered."} Each mastered week raises the calendar one level.</small><div class="awt">${CAL_NAMES.map((c, i) => i < ct ? `<span class="tier on">${CAL_ICON[i]} ${c}${i === 3 && wm > 4 ? " x" + (wm - 3) : ""}</span>` : `<span class="tier">🔒 ${i + 1} week${i ? "s" : ""}</span>`).join("")}</div></div>`;
     const accN = S.acc || 0;
     const wardRow = `<div class="aw"><div class="awh"><b>🧥 Pharmacist wardrobe</b><span>${accN}/${ACCS.length}</span></div><div class="awbar"><i style="width:${Math.round(100 * accN / ACCS.length)}%"></i></div><div class="awt">${ACCS.map((a, i) => i < accN ? `<span class="tier on">${a[1]} ${a[0]}</span>` : `<span class="tier">🔒 ${RANKS[i + 1][1]}</span>`).join("")}</div></div>`;
-    return `<div class="pane"><h3>Awards</h3><p class="sub">A question counts as mastered after two correct answers in a row. One slip on a mastered question will not undo it, but two misses in a row will. The top tier of a topic needs 90% of its questions mastered. Each tier hangs a framed photo on the pharmacy wall. Mastering several topics brings in pets. Each rank promotion adds an accessory to your pharmacist.</p>${calRow}${wardRow}${rows}<div class="grp"><b>Pets</b><div class="awps">${pets}${fcPetRow()}</div></div>${seasonHTML()}${capsHTML()}${shareHTML()}<div class="btnrow"><button type="button" class="btn" data-act="flash">Open flashcards</button></div>${saveBoxHTML()}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+    return `<div class="pane"><h3>Awards</h3><p class="sub">A question counts as mastered after two correct answers in a row. One slip on a mastered question will not undo it, but two misses in a row will. The top tier of a topic needs 90% of its questions mastered. Each tier hangs a framed photo on the pharmacy wall. Mastering several topics brings in pets. Each rank promotion adds an accessory to your pharmacist.</p>${calRow}${wardRow}${achHTML()}${rows}<div class="grp"><b>Pets</b><div class="awps">${pets}${fcPetRow()}</div></div>${seasonHTML()}${capsHTML()}${shareHTML()}<div class="btnrow"><button type="button" class="btn" data-act="flash">Open flashcards</button></div>${saveBoxHTML()}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
   function fpEnter(kind, pause) {
     fp.on = true;
@@ -25998,7 +26191,11 @@ My notes:
     setTimeout(() => {
       fpExit();
       if (!ok) setTimeout(() => {
-        if (World.ragdoll()) toast("Wrong bottle! A patient in the waiting area collapsed.");
+        if (World.ragdoll()) {
+          S.kills = (S.kills || 0) + 1;
+          save();
+          toast("Wrong bottle! A patient in the waiting area collapsed.");
+        }
       }, 500);
     }, ok ? 2200 : 2e3);
   }

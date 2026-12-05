@@ -659,7 +659,7 @@
     const unseen = !q.gen && !(S.mastery[q.k] && S.mastery[q.k].seen);
     let pay = 0; const chips = []; let head = '', extra = '';
     if (ok) {
-      S.streak++; S.best = Math.max(S.best, S.streak); S.correct++; holCorrect(); boardPushSoon();
+      S.streak++; S.missRun = 0; S.best = Math.max(S.best, S.streak); S.correct++; holCorrect(); boardPushSoon();
       const base = 10 * [1, 1.6, 2.4][q.d - 1];
       const shelf = 1 + 0.25 * S.up.shelf;
       const speed = timerOn() ? 1 + 0.5 * Math.max(0, 1 - elapsed / (20 + gearBuff().time)) : 1;
@@ -690,7 +690,7 @@
       extra += streakGift(pay); SFX.play('ok'); SFX.play('coin');
       head = karen ? 'Karen is satisfied. Big tip!' : sweaty ? 'Jim mops his brow. Thank you!' : pick(['Order filled!', 'Correct!', 'Nice catch!', 'Spot on!']);
     } else {
-      const kept = buffKeep(); if (!kept) S.streak = 0; S.wrong++; S.rep = Math.max(0, S.rep - (karen ? 10 : 6)); SFX.play('bad');
+      const kept = buffKeep(); if (!kept) S.streak = 0; S.missRun = (S.missRun || 0) + 1; S.missBest = Math.max(S.missBest || 0, S.missRun); S.wrong++; S.rep = Math.max(0, S.rep - (karen ? 10 : 6)); SFX.play('bad');
       chips.push(`<span>reputation -${karen ? 10 : 6}</span>`, kept ? '<span>tablet buff kept your streak</span>' : '<span>streak reset</span>');
       if (idx < 0) chips.push("<span>time ran out</span>");
       if (!q.gen) chips.push('<span>queued for review</span>');
@@ -1419,7 +1419,7 @@
     save();
   }
   function checkAwards(silent) {
-    checkCal(silent); syncRank(silent); fcCheck(silent);
+    checkCal(silent); syncRank(silent); fcCheck(silent); chipCheck(silent);
     const fresh = [], freshPets = [];
     AW_CATS.forEach((c, ci) => { const m = catMastery(c); m.goals.forEach((g, t) => { const idx = ci * 3 + t; if (m.done >= g && S.awards.frames.indexOf(idx) < 0) { S.awards.frames.push(idx); fresh.push({ idx, c, t }); } }); });
     PET_DEFS.forEach(p => { if (S.awards.pets.indexOf(p.id) < 0 && petProgress(p) >= p.n) { S.awards.pets.push(p.id); freshPets.push(p); } });
@@ -1450,7 +1450,7 @@
     const calRow = `<div class="aw"><div class="awh"><b>\uD83D\uDCC5 Weekly drug calendar</b><span>${wm} week${wm === 1 ? '' : 's'} mastered</span></div><div class="awbar"><i style="width:${np ? Math.round(100 * np.done / Math.max(1, np.total)) : 100}%"></i></div><small class="awnote">${nextW ? 'Next: master all ' + np.total + ' questions of week ' + nextW.wk + ' (' + np.done + '/' + np.total + ')' : 'Every open week is mastered.'} Each mastered week raises the calendar one level.</small><div class="awt">${CAL_NAMES.map((c, i) => i < ct ? `<span class="tier on">${CAL_ICON[i]} ${c}${i === 3 && wm > 4 ? ' x' + (wm - 3) : ''}</span>` : `<span class="tier">\uD83D\uDD12 ${i + 1} week${i ? 's' : ''}</span>`).join('')}</div></div>`;
     const accN = S.acc || 0;
     const wardRow = `<div class="aw"><div class="awh"><b>\uD83E\uDDE5 Pharmacist wardrobe</b><span>${accN}/${ACCS.length}</span></div><div class="awbar"><i style="width:${Math.round(100 * accN / ACCS.length)}%"></i></div><div class="awt">${ACCS.map((a, i) => i < accN ? `<span class="tier on">${a[1]} ${a[0]}</span>` : `<span class="tier">\uD83D\uDD12 ${RANKS[i + 1][1]}</span>`).join('')}</div></div>`;
-    return `<div class="pane"><h3>Awards</h3><p class="sub">A question counts as mastered after two correct answers in a row. One slip on a mastered question will not undo it, but two misses in a row will. The top tier of a topic needs 90% of its questions mastered. Each tier hangs a framed photo on the pharmacy wall. Mastering several topics brings in pets. Each rank promotion adds an accessory to your pharmacist.</p>${calRow}${wardRow}${rows}<div class="grp"><b>Pets</b><div class="awps">${pets}${fcPetRow()}</div></div>${seasonHTML()}${capsHTML()}${shareHTML()}<div class="btnrow"><button type="button" class="btn" data-act="flash">Open flashcards</button></div>${saveBoxHTML()}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+    return `<div class="pane"><h3>Awards</h3><p class="sub">A question counts as mastered after two correct answers in a row. One slip on a mastered question will not undo it, but two misses in a row will. The top tier of a topic needs 90% of its questions mastered. Each tier hangs a framed photo on the pharmacy wall. Mastering several topics brings in pets. Each rank promotion adds an accessory to your pharmacist.</p>${calRow}${wardRow}${achHTML()}${rows}<div class="grp"><b>Pets</b><div class="awps">${pets}${fcPetRow()}</div></div>${seasonHTML()}${capsHTML()}${shareHTML()}<div class="btnrow"><button type="button" class="btn" data-act="flash">Open flashcards</button></div>${saveBoxHTML()}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
 
 
@@ -1547,7 +1547,7 @@
     const ok = i === fp.q.ok; fp.done = true; fp.picked = i;
     if (ok) { S.bottleOK = (S.bottleOK || 0) + 1; const pay = evtPay(5); S.cash += pay; S.earned += pay; S.rep = Math.min(100, S.rep + 1); fp.q.pay = pay; renderStats(); } else { S.bottleBad = (S.bottleBad || 0) + 1; World.fpMark('b' + i); }
     World.fpSelect('b' + i); save(); renderFp();
-    setTimeout(() => { fpExit(); if (!ok) setTimeout(() => { if (World.ragdoll()) toast('Wrong bottle! A patient in the waiting area collapsed.'); }, 500); }, ok ? 2200 : 2000);
+    setTimeout(() => { fpExit(); if (!ok) setTimeout(() => { if (World.ragdoll()) { S.kills = (S.kills || 0) + 1; save(); toast('Wrong bottle! A patient in the waiting area collapsed.'); } }, 500); }, ok ? 2200 : 2000);
   }
   function policeCome() {
     S.polLoss = (S.polLoss || 0) + 1;
@@ -2117,7 +2117,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 185;
+  const GAME_VERSION = 186;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -2389,6 +2389,7 @@
     const fb = $('#frbtn'); if (fb) fb.disabled = S.cash < frCost();
     const rb = $('#retirebtn'); if (rb) rb.disabled = S.cash < RETIRE_AT;
     if (!document.hidden && !tourEl) S.playSec = (S.playSec || 0) + Math.min(1, tickDt);
+    achTick();
     World.setSlow(learning());
     World.refreshTags(); phoneTick(); rushTick(); eventTick(); evtExpire(); holSync();
     const uh = document.querySelector('#ups h2 small'); if (uh) uh.textContent = money(S.cash) + ' on hand';
@@ -2409,8 +2410,8 @@
   setInterval(() => { if (window.__rxLoading) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }, 5000);
 
   { const sc = $('#savecard'); if (sc) sc.innerHTML = saveBoxHTML(); }
-  World.init({ host: $('#stage'), getS: () => S, onPetMove: (k, pos) => { S.store.petOn = S.store.petOn || {}; if (pos) S.store.petOn[k] = pos; else delete S.store.petOn[k]; save(); }, onRadio: () => MUS.tap(), onDecorMove: (id, p) => { S.store.pos = S.store.pos || {}; S.store.pos[id] = p.map(v => Math.round(v * 100) / 100); save(); }, specialRoll: specialRoll, tagInfo: tagInfo, onBuy: buyUp, onNotes: () => openView('studies'), onBin: () => { micR = null; openView('mic'); }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll: karenRoll, sweatyRoll: sweatyRoll, elderRoll: elderRoll, eventRoll: eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk: capsuleOk, onCapsule: onCapsule, onBrain: synEnter, onSynSite: onSynSite, onEvt: onEvt, pillOk: pillOk, onPill: onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk: himOk, onHimSpawn: onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless: onHimBless, onFp: fpClick, sign: () => shopName() + '|' + tierName() + ' #' + (S.franchises + 1) });
-  window.__rxDbg = () => ({ openShift: openShift, shiftSnap: shiftSnap, mus: MUS, micDbg: () => ({ get R() { return micR; }, get inLab() { return micIn; }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: id => { micSelG = id; renderPanel(); } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp: fp, S: S, view: view, rush: rush, phoneR: phone.ringing, TOPQ: TOPQ, pool: poolQs, cur: cur, synQ: () => (typeof SYN !== 'undefined' ? SYN.q : null), synTap: id => onSynSite(id), offer: k => offerEvt(k, 'test'), onEvt: onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats: renderStats, passive: passive, techRate: techRate, buyUp: buyUp, openVial: openVial, tabletTake: tabletTake, capsuleOpen: capsuleOpen, buffOn: buffOn, GEAR: GEAR, gearBuff: gearBuff, gearHave: gearHave, CATS: CATS, COURSES: COURSES, CHIP: CHIP, LAB_GENS: LAB_GENS, labKinds: labKinds, labKindOn: labKindOn, timerOn: timerOn, answer: answer, save: save, postOpen: postOpen, renderPanel: renderPanel });
+  World.init({ host: $('#stage'), getS: () => S, onPetThrow: () => achGrant('throw'), onPetMove: (k, pos) => { S.store.petOn = S.store.petOn || {}; if (pos) { S.store.petOn[k] = pos; achGrant('counterpet'); } else delete S.store.petOn[k]; save(); }, onRadio: () => MUS.tap(), onDecorMove: (id, p) => { S.store.pos = S.store.pos || {}; S.store.pos[id] = p.map(v => Math.round(v * 100) / 100); save(); achAt = 0; achTick(); }, specialRoll: specialRoll, tagInfo: tagInfo, onBuy: buyUp, onNotes: () => openView('studies'), onBin: () => { S.binClicks = (S.binClicks || 0) + 1; micR = null; openView('mic'); }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll: karenRoll, sweatyRoll: sweatyRoll, elderRoll: elderRoll, eventRoll: eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk: capsuleOk, onCapsule: onCapsule, onBrain: synEnter, onSynSite: onSynSite, onEvt: onEvt, pillOk: pillOk, onPill: onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk: himOk, onHimSpawn: onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless: onHimBless, onFp: fpClick, sign: () => shopName() + '|' + tierName() + ' #' + (S.franchises + 1) });
+  window.__rxDbg = () => ({ openShift: openShift, shiftSnap: shiftSnap, mus: MUS, micDbg: () => ({ get R() { return micR; }, get inLab() { return micIn; }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: id => { micSelG = id; renderPanel(); } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp: fp, S: S, view: view, rush: rush, phoneR: phone.ringing, TOPQ: TOPQ, pool: poolQs, cur: cur, synQ: () => (typeof SYN !== 'undefined' ? SYN.q : null), synTap: id => onSynSite(id), offer: k => offerEvt(k, 'test'), onEvt: onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats: renderStats, passive: passive, techRate: techRate, buyUp: buyUp, openVial: openVial, tabletTake: tabletTake, capsuleOpen: capsuleOpen, buffOn: buffOn, GEAR: GEAR, gearBuff: gearBuff, gearHave: gearHave, CATS: CATS, COURSES: COURSES, CHIP: CHIP, LAB_GENS: LAB_GENS, labKinds: labKinds, labKindOn: labKindOn, timerOn: timerOn, answer: answer, save: save, postOpen: postOpen, renderPanel: renderPanel, chipCheck: chipCheck, achGrant: achGrant, achTick: achTick, achHTML: achHTML, achReset: () => { achAt = 0; } });
   if (!World.ok) $('#stage').classList.add('flat');
   else { document.body.classList.add('fx'); try { World.setBin(!!S.binBug); } catch (e) { /* decor */ } World.setPharmacist(meSpec()); World.setStore(S.store); World.setStaffLook(uniSpec()); World.setAwards(S.awards); World.setCalendar(Math.min(4, S.awards.calW || 0), false, S.awards.calW || 0); }
   applyFocus(); syncBrand(); sfxLabel(); musLabel(); MUS.arm(); if (S.me.done && !S.shiftProg) shiftSnap();
