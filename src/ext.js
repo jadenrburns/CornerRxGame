@@ -1496,15 +1496,18 @@ function achTick() {
   const h = new Date().getHours();
   if (h >= 23 || h < 4) achGrant('night');
   if (h === 4) achGrant('dawn');
-  if ((S.playSec || 0) >= 7200) achGrant('marathon');
-  if ((S.best || 0) >= 25) achGrant('streak25');
-  if ((S.missBest || 0) >= 10) achGrant('miss10');
-  if ((S.karenWin || 0) >= 5) achGrant('karen5');
-  if ((S.karenLoss || 0) >= 3) achGrant('karen3L');
-  if ((S.jimWin || 0) >= 5) achGrant('jim5');
-  const k = S.kills || 0; if (k >= 1) achGrant('kill1'); if (k >= 5) achGrant('kill5'); if (k >= 15) achGrant('kill15');
-  if ((S.binClicks || 0) >= 15) achGrant('bin15');
-  if ((S.micOK || 0) >= 100) achGrant('microbes');
+  /* counters are measured from the first time this version ran (S.achBase), so old saves are not paid for history */
+  if (!S.achBase) S.achBase = { play: S.playSec || 0, best: S.best || 0, miss: S.missBest || 0, kw: S.karenWin || 0, kl: S.karenLoss || 0, jw: S.jimWin || 0, k: S.kills || 0, bin: S.binClicks || 0, mic: S.micOK || 0 };
+  const B0 = S.achBase;
+  if ((S.playSec || 0) - B0.play >= 7200) achGrant('marathon');
+  if ((S.best || 0) >= 25 && (S.best || 0) > B0.best) achGrant('streak25');
+  if ((S.missBest || 0) >= 10 && (S.missBest || 0) > B0.miss) achGrant('miss10');
+  if ((S.karenWin || 0) - B0.kw >= 5) achGrant('karen5');
+  if ((S.karenLoss || 0) - B0.kl >= 3) achGrant('karen3L');
+  if ((S.jimWin || 0) - B0.jw >= 5) achGrant('jim5');
+  const k = (S.kills || 0) - B0.k; if (k >= 1) achGrant('kill1'); if (k >= 5) achGrant('kill5'); if (k >= 15) achGrant('kill15');
+  if ((S.binClicks || 0) - B0.bin >= 15) achGrant('bin15');
+  if ((S.micOK || 0) - B0.mic >= 100) achGrant('microbes');
   if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant('block');
 }
 const CHIP_LINES = [
