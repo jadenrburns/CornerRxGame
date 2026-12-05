@@ -894,7 +894,100 @@
     eqRender();
     const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', String(EQ.open));
   }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EQ.open) { EQ.open = false; eqRender(); const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', 'false'); } });
+  /* ---- lab posters: the Multiple oral dosing simulator (embedded page) and the target saturation animation ---- */
+  const POST = { open: null, dose: 'low', raf: 0, last: 0, t: 0, hold: 0, paused: false, dots: [], seed: 1 };
+  const POST_URL = 'https://lynn2baie.github.io/Multiple-Oral-Dosing/';
+  const SAT = { T: 20, N: 10, Km: 6, Vm: 4, ke: 0.05, C0: { low: 3, high: 60 } };
+  const satCurve = (c0) => { const a = [c0], dt = 0.05; let c = c0; for (let t = 0; t < SAT.T; t += dt) { c = Math.max(0.02, c - dt * (SAT.Vm * c / (SAT.Km + c) + SAT.ke * c)); a.push(c); } return a; };
+  const SATC = { low: satCurve(SAT.C0.low), high: satCurve(SAT.C0.high) };
+  const satAt = (k, t) => { const a = SATC[k], f = Math.min(a.length - 1, Math.max(0, t / 0.05)), i = Math.floor(f); return a[i] + ((a[Math.min(a.length - 1, i + 1)] - a[i]) * (f - i)); };
+  function postStop() { if (POST.raf) cancelAnimationFrame(POST.raf); POST.raf = 0; }
+  function postRender() {
+    let el = $('#postpane');
+    const show = POST.open && labOn();
+    document.body.classList.toggle('postopen', !!show);
+    if (!show) { if (el) { el.hidden = true; el.innerHTML = ''; } postStop(); return; }
+    if (!el) { el = document.createElement('aside'); el.id = 'postpane'; el.className = 'eqpane postpane'; el.setAttribute('aria-label', 'Lab poster'); document.body.appendChild(el); }
+    el.hidden = false; postStop();
+    if (POST.open === 'dosing') {
+      el.innerHTML = `<div class="eqhead"><b>Multiple oral dosing</b><a class="eqz postlink" href="${POST_URL}" target="_blank" rel="noopener noreferrer">Open in new tab</a><button type="button" class="eqx" data-act="post-close" aria-label="Close poster">&times;</button></div><div class="postbody"><iframe class="postframe" src="${POST_URL}" title="Multiple oral dosing simulator" referrerpolicy="no-referrer" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe></div><div class="postfoot">If the simulator does not show here, use Open in new tab.</div>`;
+    } else {
+      const lo = POST.dose === 'low';
+      el.innerHTML = `<div class="eqhead"><b>Target saturation: low vs high concentration</b><div class="eqtabs" role="tablist"><button type="button" role="tab" class="eqtab" data-act="post-dose" data-v="low" aria-selected="${lo}">Low</button><button type="button" role="tab" class="eqtab" data-act="post-dose" data-v="high" aria-selected="${!lo}">High</button></div><button type="button" class="eqz" data-act="post-replay">Replay</button><button type="button" class="eqz" data-act="post-pause" aria-pressed="${POST.paused}">${POST.paused ? 'Play' : 'Pause'}</button><button type="button" class="eqx" data-act="post-close" aria-label="Close poster">&times;</button></div><div class="postbody satbody"><canvas id="satcv" class="satcv" width="960" height="540" role="img" aria-label="Animation: drug molecules binding to a limited number of targets on a cell, with a concentration over time graph and an effect versus concentration graph"></canvas><div class="satnote" aria-live="polite"><b id="satro"></b><p id="satmsg">${lo
+        ? '<b>Low concentration.</b> There are plenty of free targets, so almost every drug molecule finds one and is pulled out of the blood quickly. The more drug you add, the more effect you get, in a nearly straight line. Because the targets do so much of the clearing, the curve falls fast.'
+        : '<b>High concentration.</b> Every target is busy (saturated). The extra drug has nowhere to bind, so the targets can only clear a fixed amount per minute, and the blood level falls slowly at first. The effect is already at its ceiling, so more drug adds side effects, not benefit.'}</p></div></div>`;
+      POST.t = 0; POST.hold = 0; POST.dots = []; POST.seed = 7; POST.last = 0;
+      const step = (ms) => { if (!POST.open || POST.open !== 'sat' || !labOn()) { POST.raf = 0; return; } const dt = POST.last ? Math.min(0.1, (ms - POST.last) / 1000) : 0; POST.last = ms; satFrame(dt); POST.raf = requestAnimationFrame(step); };
+      POST.raf = requestAnimationFrame(step);
+    }
+  }
+  function satFrame(dt) {
+    const cv = $('#satcv'); if (!cv) return; const c = cv.getContext('2d'); if (!c) return;
+    const k = POST.dose, lo = k === 'low', W = 960, H = 540;
+    if (!POST.paused) { if (POST.hold > 0) { POST.hold -= dt; if (POST.hold <= 0) { POST.t = 0; POST.dots = []; } } else { POST.t += dt; if (POST.t >= (lo ? 9 : SAT.T)) { POST.t = lo ? 9 : SAT.T; POST.hold = 1.6; } } }
+    const C = satAt(k, POST.t), f = C / (SAT.Km + C), nB = Math.round(SAT.N * f), nF = Math.max(0, Math.round(C));
+    const rnd = () => { POST.seed = (POST.seed * 16807) % 2147483647; return POST.seed / 2147483647; };
+    const dots = POST.dots, X0 = 40, X1 = 520, Y0 = 92, Y1 = 300, TY = 322;
+    const tx = (i) => 66 + i * 48.5;
+    while (dots.filter(d => !d.dy).length < nF) dots.push({ x: X0 + rnd() * (X1 - X0), y: Y0 + rnd() * (Y1 - Y0), vx: (rnd() - 0.5) * 60, vy: (rnd() - 0.5) * 60, dy: 0 });
+    let live = dots.filter(d => !d.dy);
+    while (live.length > nF) { const d = live.pop(); d.dy = 0.001; d.ti = Math.floor(rnd() * SAT.N); d.sx = d.x; d.sy = d.y; }
+    if (!POST.paused) dots.forEach(d => {
+      if (d.dy) { d.dy += dt * 1.6; const u = Math.min(1, d.dy); if (u < 0.5) { const e = u * 2; d.x = d.sx + (tx(d.ti) - d.sx) * e; d.y = d.sy + (TY - 10 - d.sy) * e; } else { d.x = tx(d.ti); d.y = TY - 10 + (u - 0.5) * 2 * 90; } return; }
+      d.vx += (rnd() - 0.5) * 220 * dt; d.vy += (rnd() - 0.5) * 220 * dt; const sp = Math.hypot(d.vx, d.vy); if (sp > 70) { d.vx *= 70 / sp; d.vy *= 70 / sp; }
+      d.x += d.vx * dt; d.y += d.vy * dt; if (d.x < X0) { d.x = X0; d.vx = Math.abs(d.vx); } if (d.x > X1) { d.x = X1; d.vx = -Math.abs(d.vx); } if (d.y < Y0) { d.y = Y0; d.vy = Math.abs(d.vy); } if (d.y > Y1) { d.y = Y1; d.vy = -Math.abs(d.vy); }
+    });
+    POST.dots = dots.filter(d => !d.dy || d.dy < 1);
+    c.clearRect(0, 0, W, H); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
+    c.textBaseline = 'alphabetic';
+    const lab = (t, x, y, sz, col, al, bg) => { c.font = '700 ' + sz + 'px system-ui, sans-serif'; c.textAlign = al || 'left'; if (bg) { const w = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(al === 'right' ? x - w - 3 : x - 3, y - sz, w + 6, sz + 5); } c.fillStyle = col || '#10292C'; c.fillText(t, x, y); };
+    // blood and cell
+    c.fillStyle = '#FBE4E0'; c.fillRect(20, 70, 520, 250); lab('Blood', 30, 90, 15, '#B3433A');
+    c.fillStyle = '#E3F1F6'; c.fillRect(20, 346, 520, 150); lab('Inside the cell', 30, 370, 15, '#0E6B7F');
+    c.fillStyle = '#9CC9D8'; c.fillRect(20, 322, 520, 24); c.strokeStyle = '#0E6B7F'; c.lineWidth = 2; c.strokeRect(20, 322, 520, 24);
+    // targets
+    for (let i = 0; i < SAT.N; i++) {
+      const x = tx(i), full = i < nB;
+      c.fillStyle = full ? '#3C6FD0' : '#FFFFFF'; c.strokeStyle = '#1D3F8F'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 17, TY - 22); c.lineTo(x - 17, TY - 6); c.quadraticCurveTo(x, TY + 8, x + 17, TY - 6); c.lineTo(x + 17, TY - 22); c.lineTo(x + 9, TY - 22); c.lineTo(x + 9, TY - 8); c.quadraticCurveTo(x, TY + 0, x - 9, TY - 8); c.lineTo(x - 9, TY - 22); c.closePath(); c.fill(); c.stroke();
+      if (full) { c.fillStyle = '#E26A4A'; c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.arc(x, TY - 14, 9, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    }
+    // drug dots
+    POST.dots.forEach(d => { c.globalAlpha = d.dy ? Math.max(0, 1 - Math.max(0, d.dy - 0.5) * 2) : 1; c.fillStyle = '#E26A4A'; c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.arc(d.x, d.y, 8, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(d.x - 2.5, d.y - 2.5, 2.6, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; });
+    // scene captions
+    lab('Drug molecule', 56, 530, 14, '#E26A4A'); c.fillStyle = '#E26A4A'; c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.arc(40, 525, 8, 0, Math.PI * 2); c.fill(); c.stroke();
+    lab('Bound drug is taken into the cell and destroyed', 530, 530, 14, '#0E6B7F', 'right');
+    lab(lo ? 'LOW concentration' : 'HIGH concentration', 280, 50, 24, lo ? '#2B8F5A' : '#E26A4A', 'center');
+    lab('Targets full: ' + nB + ' of ' + SAT.N + '   (' + Math.round(f * 100) + '% of the maximum effect)', 280, 66, 14, '#10292C', 'center');
+    // plot 1: plasma concentration over time (log scale)
+    const px = 610, py = 70, pw = 320, ph = 170, ly = (v) => py + ph - (Math.log10(Math.max(0.2, v)) + 0.7) / 2.6 * ph, lx = (t) => px + t / SAT.T * pw;
+    lab('Drug in the blood over time', px, py - 20, 15); lab('(log scale)', px + pw, py - 20, 12, '#5B6B70', 'right');
+    c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + ph); c.lineTo(px + pw, py + ph); c.stroke();
+    c.strokeStyle = '#E3EAED'; c.lineWidth = 1; [0.3, 1, 3, 10, 30].forEach(v => { c.beginPath(); c.moveTo(px, ly(v)); c.lineTo(px + pw, ly(v)); c.stroke(); });
+    ['low', 'high'].forEach(kk => { const a = SATC[kk], on = kk === k; c.strokeStyle = kk === 'low' ? '#2B8F5A' : '#E26A4A'; c.globalAlpha = on ? 1 : 0.28; c.lineWidth = on ? 4 : 3; c.beginPath(); for (let i = 0; i < a.length; i += 2) { const t = i * 0.05; if (on && t > POST.t) break; if (i === 0) c.moveTo(lx(t), ly(a[i])); else c.lineTo(lx(t), ly(a[i])); } c.stroke(); c.globalAlpha = 1; });
+    c.fillStyle = lo ? '#2B8F5A' : '#E26A4A'; c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.arc(lx(POST.t), ly(C), 7, 0, Math.PI * 2); c.fill(); c.stroke();
+    lab('Time', px + pw, py + ph + 18, 13, '#5B6B70', 'right');
+    lab('Low: straight, steep fall', px + 8, py + ph - 8, 13, '#2B8F5A', 'left', 1); lab('High: slow at first, then it bends and drops', px + pw - 4, py + 40, 13, '#E26A4A', 'right', 1);
+    // plot 2: effect vs concentration
+    const qx = 610, qy = 310, qw = 320, qh = 160, CM = 70, ex = (v) => qx + v / CM * qw, ey = (v) => qy + qh - v * qh;
+    lab('Effect vs drug concentration', qx, qy - 20, 15);
+    c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx, qy + qh); c.lineTo(qx + qw, qy + qh); c.stroke();
+    c.setLineDash([6, 6]); c.strokeStyle = '#9AA7AC'; c.lineWidth = 2; c.beginPath(); c.moveTo(ex(0), ey(0)); c.lineTo(ex(SAT.Km), ey(1)); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = '#3C6FD0'; c.lineWidth = 4; c.beginPath(); for (let v = 0; v <= CM; v += 1) { const e = v / (SAT.Km + v); if (v === 0) c.moveTo(ex(v), ey(e)); else c.lineTo(ex(v), ey(e)); } c.stroke();
+    c.strokeStyle = '#E26A4A'; c.setLineDash([4, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(qx, ey(1)); c.lineTo(qx + qw, ey(1)); c.stroke(); c.setLineDash([]);
+    lab('maximum effect', qx + qw - 4, ey(1) - 6, 12, '#E26A4A', 'right'); lab('Concentration', qx + qw, qy + qh + 18, 13, '#5B6B70', 'right'); lab('Effect', qx - 6, qy + 4, 13, '#5B6B70', 'right');
+    lab('Low: effect climbs with dose', ex(0) + 8, qy + qh - 10, 13, '#2B8F5A', 'left', 1); lab('High: flat, no extra effect', qx + qw - 4, ey(1) + 34, 13, '#E26A4A', 'right', 1);
+    c.fillStyle = lo ? '#2B8F5A' : '#E26A4A'; c.strokeStyle = '#10292C'; c.lineWidth = 2; c.beginPath(); c.arc(ex(Math.min(CM, C)), ey(f), 8, 0, Math.PI * 2); c.fill(); c.stroke();
+    const ro = $('#satro'); if (ro) { const t = (lo ? 'Low' : 'High') + ' concentration: ' + nB + ' of ' + SAT.N + ' targets full, ' + Math.round(f * 100) + '% of maximum effect'; if (ro.textContent !== t) ro.textContent = t; }
+  }
+  function postOpen(id) { EQ.open = false; eqRender(); POST.open = id; POST.paused = false; postRender(); }
+  function postAct(a, v) {
+    if (a === 'post-close') POST.open = null;
+    else if (a === 'post-dose') { POST.dose = v === 'high' ? 'high' : 'low'; }
+    else if (a === 'post-replay') { POST.t = 0; POST.hold = 0; POST.dots = []; return; }
+    else if (a === 'post-pause') POST.paused = !POST.paused;
+    postRender();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && POST.open) { POST.open = null; postRender(); return; } if (e.key === 'Escape' && EQ.open) { EQ.open = false; eqRender(); const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', 'false'); } });
   function labToolsHTML() {
     if (!cur || !cur.lab) return '';
     const btn = (v, t) => `<button type="button" class="lbtn" data-act="lab-ins" data-v="${esc(v)}">${t}</button>`;
@@ -914,7 +1007,7 @@
   function toggleLab() {
     clearTasks();
     S.lab = !S.lab; save();
-    if (!S.lab) { EQ.open = false; eqRender(); }
+    if (!S.lab) { EQ.open = false; eqRender(); POST.open = null; postRender(); }
     if (World.ok && World.setLab) World.setLab(S.lab);
     syncLab(); SFX.play('bell');
     toast(S.lab ? 'Welcome to the compounding pharmacy. No timer. Tap the equipment to play with it.' : 'Back at your pharmacy.');

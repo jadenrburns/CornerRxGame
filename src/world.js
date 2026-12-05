@@ -2680,6 +2680,41 @@ const World = (function () {
   function weighBoat(p, x, y, z) { bx(p, 0.16, 0.025, 0.1, '#FFFFFF', x, y + 0.013, z); bx(p, 0.1, 0.02, 0.07, '#F2F2F2', x, y + 0.03, z); }
   function spatula(p, x, y, z, r) { const m = bx(p, 0.26, 0.012, 0.03, '#B8C2C6', x, y + 0.007, z); m.rotation.y = r || 0; bx(p, 0.07, 0.012, 0.045, '#B8C2C6', x + Math.cos(r || 0) * 0.15, y + 0.007, z - Math.sin(r || 0) * 0.15).rotation.y = r || 0; }
   function benchTop(p, w, d, x, z) { bx(p, w, 0.95, d, '#E7EEF0', x, 0.475, z); for (let i = 0; i < Math.floor(w / 0.9); i++) bx(p, 0.82, 0.55, 0.03, '#D3E0E5', x - w / 2 + 0.55 + i * 0.9, 0.5, z + d / 2 + 0.005); bx(p, w + 0.1, 0.07, d + 0.1, '#39474D', x, 0.985, z); }
+  /* poster art for the compounding lab wall (canvas textures) */
+  function labPosterTex(kind) {
+    const W = 512, H = 704, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    if (c) {
+      c.fillStyle = '#F7FBFC'; c.fillRect(0, 0, W, H); c.fillStyle = '#0E6B7F'; c.fillRect(0, 0, W, 150);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.font = '800 54px system-ui, sans-serif';
+      const t1 = kind === 'dosing' ? 'MULTIPLE' : 'TARGET', t2 = kind === 'dosing' ? 'ORAL DOSING' : 'SATURATION';
+      c.fillText(t1, W / 2, 52); c.fillText(t2, W / 2, 110);
+      const gx = 60, gy = 210, gw = 392, gh = 300;
+      c.strokeStyle = '#10292C'; c.lineWidth = 5; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx, gy + gh); c.lineTo(gx + gw, gy + gh); c.stroke();
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      if (kind === 'dosing') {
+        c.strokeStyle = '#E26A4A'; c.lineWidth = 6; c.beginPath();
+        let first = true, k = 0.55, cc = 0;
+        for (let d = 0; d < 6; d++) {
+          cc += 1; for (let i = 0; i <= 12; i++) { const tt = i / 12; const v = cc * Math.exp(-k * tt * 1.6); const x = gx + 14 + (d + tt) * (gw - 40) / 6, y = gy + gh - 16 - v * 56; if (first) { c.moveTo(x, y); first = false; } else c.lineTo(x, y); }
+          cc = cc * Math.exp(-k * 1.6);
+        }
+        c.stroke(); c.setLineDash([12, 10]); c.strokeStyle = '#2B8F5A'; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 10, gy + 70); c.lineTo(gx + gw - 8, gy + 70); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#2B8F5A'; c.font = '700 26px system-ui, sans-serif'; c.textAlign = 'right'; c.fillText('steady state', gx + gw - 10, gy + 48);
+      } else {
+        c.strokeStyle = '#3C6FD0'; c.lineWidth = 7; c.beginPath();
+        for (let i = 0; i <= 40; i++) { const u = i / 40, x = gx + 8 + u * (gw - 24), y = gy + gh - 8 - (u * 6 / (0.35 + u * 6)) * (gh - 60) * 1.0; if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); }
+        c.stroke(); c.setLineDash([12, 10]); c.strokeStyle = '#E26A4A'; c.lineWidth = 4; c.beginPath(); c.moveTo(gx + 6, gy + 56); c.lineTo(gx + gw - 6, gy + 56); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#E26A4A'; c.font = '700 26px system-ui, sans-serif'; c.textAlign = 'right'; c.fillText('all targets full', gx + gw - 10, gy + 34);
+        const dot = (u, col) => { const x = gx + 8 + u * (gw - 24), y = gy + gh - 8 - (u * 6 / (0.35 + u * 6)) * (gh - 60); c.fillStyle = col; c.beginPath(); c.arc(x, y, 14, 0, PI * 2); c.fill(); c.strokeStyle = '#10292C'; c.lineWidth = 4; c.stroke(); };
+        dot(0.08, '#2B8F5A'); dot(0.9, '#E26A4A');
+      }
+      c.fillStyle = '#10292C'; c.textAlign = 'center'; c.font = '700 30px system-ui, sans-serif';
+      c.fillText(kind === 'dosing' ? 'Dose after dose, levels climb' : 'Low vs high concentration', W / 2, 568);
+      c.fillStyle = '#0E6B7F'; c.beginPath(); const bx0 = 96, bw = 320, by0 = 604, bh = 64, r = 32; c.moveTo(bx0 + r, by0); c.lineTo(bx0 + bw - r, by0); c.arc(bx0 + bw - r, by0 + r, r, -PI / 2, PI / 2); c.lineTo(bx0 + r, by0 + bh); c.arc(bx0 + r, by0 + r, r, PI / 2, PI * 1.5); c.fill();
+      c.fillStyle = '#FFFFFF'; c.font = '800 30px system-ui, sans-serif'; c.fillText(kind === 'dosing' ? 'Tap to open' : 'Tap to watch', W / 2, by0 + 34);
+    }
+    return new T.CanvasTexture(cv);
+  }
   function buildLab(g) {
     const px = 0.5;
     bx(g, 15, 0.7, 12.4, '#BFCACE', px, -0.35, -0.2);
@@ -2696,6 +2731,12 @@ const World = (function () {
     if (c2) { c2.fillStyle = '#FFFFFF'; c2.fillRect(0, 0, 1024, 192); c2.fillStyle = '#0E6B7F'; c2.fillRect(0, 0, 1024, 14); c2.fillRect(0, 178, 1024, 14); c2.textAlign = 'center'; c2.textBaseline = 'middle'; let fs = 100; do { c2.font = '800 ' + fs + 'px system-ui, sans-serif'; fs -= 4; } while (c2.measureText && c2.measureText('COMPOUNDING PHARMACY').width > 900 && fs > 30); c2.fillText('COMPOUNDING PHARMACY', 512, 98); }
     const sg = new T.Mesh(new T.PlaneGeometry(4.2, 0.79), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv) })); sg.position.set(-3.8, 4.4, -6.12); g.add(sg);
     bx(g, 4.4, 0.98, 0.06, '#0E6B7F', -3.8, 4.4, -6.17);
+    // clickable posters on the back wall (open the dosing simulator and the target saturation animation)
+    [[4.05, 'dosing'], [6.15, 'sat']].forEach(pp => {
+      const G = lg(g, pp[0], 4.95, -6.14, 'poster'); G.userData.poster = pp[1];
+      bx(G, 1.8, 2.4, 0.06, '#0E6B7F', 0, 0, -0.02); bx(G, 1.68, 2.28, 0.02, '#FFFFFF', 0, 0, 0.02);
+      const pm = new T.Mesh(new T.PlaneGeometry(1.6, 2.2), new T.MeshBasicMaterial({ map: labPosterTex(pp[1]) })); pm.position.set(0, 0, 0.035); G.add(pm);
+    });
     // hood bench
     benchTop(g, 13.4, 1.7, px, -5.2);
     const h = new T.Group(); h.position.set(px, 1.02, -5.2); g.add(h);
@@ -2792,6 +2833,9 @@ const World = (function () {
       anim(G, 3.2, (t, u) => { ring.material.color.setRGB(0.42 + (1 - t) * 0.5 * Math.min(1, t * 6), 0.48, 0.5); ring.material.emissive.setRGB(0.9 * (1 - t), 0.25 * (1 - t), 0); if (u > n * 0.25) { n++; emitPuff(w.x + (Math.random() - 0.5) * 0.15, w.y + 0.75, w.z + (Math.random() - 0.5) * 0.15); } }, () => { ring.material.emissive.setRGB(0, 0, 0); recolor(G, '#7FD4E8'); });
     } else if (k === 'ext') {
       anim(G, 1.0, (t) => { G.rotation.z = wob(t) * 0.18; G.rotation.x = wob(t) * 0.06; }, () => { G.rotation.z = 0; G.rotation.x = 0; });
+    } else if (k === 'poster') {
+      const y0 = G.position.y; anim(G, 0.5, (t) => { G.rotation.z = wob(t) * 0.06; G.position.y = y0 + Math.sin(t * PI) * 0.05; }, () => { G.rotation.z = 0; G.position.y = y0; });
+      if (B.onPoster) B.onPoster(U.poster);
     } else if (k === 'pharm' && labPerson) {
       const P = G.userData.P;
       anim(G, 1.6, (t, u) => { if (P) { P.arms[1].rotation.x = -2.5 + Math.sin(u * 12) * 0.35; } G.position.y = Math.abs(Math.sin(t * PI * 2)) * 0.12; }, () => { if (P) P.arms[1].rotation.x = 0; G.position.y = 0; });

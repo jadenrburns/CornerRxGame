@@ -1349,6 +1349,14 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqrow .eqbtn[aria-pressed="true"] { background: #0E6B7F; color: #fff; border-color: #0E6B7F; }
 .eqpane { position: fixed; z-index: 30; left: max(12px, env(safe-area-inset-left, 0px)); right: calc(min(470px, 46vw) + 24px); top: calc(var(--tb, 56px) + 8px); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
 .eqpane[hidden] { display: none; }
+.postbody { flex: 1; min-height: 0; background: #fff; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; }
+.postframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+.postfoot { padding: 6px 10px; font: 600 12px/1.3 var(--f-body, inherit); color: #44575C; background: #F3F8F9; border-top: 1px solid #D5E1E5; }
+.postlink { text-decoration: none; display: inline-flex; align-items: center; }
+.satcv { display: block; width: 100%; height: auto; background: #fff; }
+.satnote { padding: 8px 12px 12px; font: 500 14px/1.45 var(--f-body, inherit); color: #10292C; }
+.satnote p { margin: 6px 0 0; }
+
 .eqhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #0E6B7F; color: #fff; }
 .eqhead b { font: 800 14px/1.2 var(--f-body, inherit); margin-right: auto; }
 .eqtabs { display: flex; gap: 4px; }
@@ -1360,7 +1368,7 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 .eqimg.big { width: 170%; max-width: none; }
 @media (max-width: 900px) {
   .eqpane { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
-  body.fx.eqopen .qpanel { display: none; }
+  body.fx.eqopen .qpanel, body.fx.postopen .qpanel { display: none; }
 }
 .labpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.labpick b{font-size:.8rem;opacity:.75}.labpick .chips{display:flex;flex-wrap:wrap;gap:6px}
 .xpbox{display:flex;flex-direction:column;gap:8px;margin:10px 0}
@@ -14265,6 +14273,118 @@ My notes:
       for (let i = 0; i < Math.floor(w / 0.9); i++) bx(p, 0.82, 0.55, 0.03, "#D3E0E5", x - w / 2 + 0.55 + i * 0.9, 0.5, z + d / 2 + 5e-3);
       bx(p, w + 0.1, 0.07, d + 0.1, "#39474D", x, 0.985, z);
     }
+    function labPosterTex(kind) {
+      const W = 512, H = 704, cv = document.createElement("canvas");
+      cv.width = W;
+      cv.height = H;
+      const c = cv.getContext("2d");
+      if (c) {
+        c.fillStyle = "#F7FBFC";
+        c.fillRect(0, 0, W, H);
+        c.fillStyle = "#0E6B7F";
+        c.fillRect(0, 0, W, 150);
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillStyle = "#FFFFFF";
+        c.font = "800 54px system-ui, sans-serif";
+        const t1 = kind === "dosing" ? "MULTIPLE" : "TARGET", t2 = kind === "dosing" ? "ORAL DOSING" : "SATURATION";
+        c.fillText(t1, W / 2, 52);
+        c.fillText(t2, W / 2, 110);
+        const gx = 60, gy = 210, gw = 392, gh = 300;
+        c.strokeStyle = "#10292C";
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(gx, gy);
+        c.lineTo(gx, gy + gh);
+        c.lineTo(gx + gw, gy + gh);
+        c.stroke();
+        c.lineJoin = "round";
+        c.lineCap = "round";
+        if (kind === "dosing") {
+          c.strokeStyle = "#E26A4A";
+          c.lineWidth = 6;
+          c.beginPath();
+          let first = true, k = 0.55, cc = 0;
+          for (let d = 0; d < 6; d++) {
+            cc += 1;
+            for (let i = 0; i <= 12; i++) {
+              const tt = i / 12;
+              const v = cc * Math.exp(-k * tt * 1.6);
+              const x = gx + 14 + (d + tt) * (gw - 40) / 6, y = gy + gh - 16 - v * 56;
+              if (first) {
+                c.moveTo(x, y);
+                first = false;
+              } else c.lineTo(x, y);
+            }
+            cc = cc * Math.exp(-k * 1.6);
+          }
+          c.stroke();
+          c.setLineDash([12, 10]);
+          c.strokeStyle = "#2B8F5A";
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(gx + 10, gy + 70);
+          c.lineTo(gx + gw - 8, gy + 70);
+          c.stroke();
+          c.setLineDash([]);
+          c.fillStyle = "#2B8F5A";
+          c.font = "700 26px system-ui, sans-serif";
+          c.textAlign = "right";
+          c.fillText("steady state", gx + gw - 10, gy + 48);
+        } else {
+          c.strokeStyle = "#3C6FD0";
+          c.lineWidth = 7;
+          c.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const u = i / 40, x = gx + 8 + u * (gw - 24), y = gy + gh - 8 - u * 6 / (0.35 + u * 6) * (gh - 60) * 1;
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          c.stroke();
+          c.setLineDash([12, 10]);
+          c.strokeStyle = "#E26A4A";
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(gx + 6, gy + 56);
+          c.lineTo(gx + gw - 6, gy + 56);
+          c.stroke();
+          c.setLineDash([]);
+          c.fillStyle = "#E26A4A";
+          c.font = "700 26px system-ui, sans-serif";
+          c.textAlign = "right";
+          c.fillText("all targets full", gx + gw - 10, gy + 34);
+          const dot = (u, col) => {
+            const x = gx + 8 + u * (gw - 24), y = gy + gh - 8 - u * 6 / (0.35 + u * 6) * (gh - 60);
+            c.fillStyle = col;
+            c.beginPath();
+            c.arc(x, y, 14, 0, PI * 2);
+            c.fill();
+            c.strokeStyle = "#10292C";
+            c.lineWidth = 4;
+            c.stroke();
+          };
+          dot(0.08, "#2B8F5A");
+          dot(0.9, "#E26A4A");
+        }
+        c.fillStyle = "#10292C";
+        c.textAlign = "center";
+        c.font = "700 30px system-ui, sans-serif";
+        c.fillText(kind === "dosing" ? "Dose after dose, levels climb" : "Low vs high concentration", W / 2, 568);
+        c.fillStyle = "#0E6B7F";
+        c.beginPath();
+        const bx0 = 96, bw = 320, by0 = 604, bh = 64, r = 32;
+        c.moveTo(bx0 + r, by0);
+        c.lineTo(bx0 + bw - r, by0);
+        c.arc(bx0 + bw - r, by0 + r, r, -PI / 2, PI / 2);
+        c.lineTo(bx0 + r, by0 + bh);
+        c.arc(bx0 + r, by0 + r, r, PI / 2, PI * 1.5);
+        c.fill();
+        c.fillStyle = "#FFFFFF";
+        c.font = "800 30px system-ui, sans-serif";
+        c.fillText(kind === "dosing" ? "Tap to open" : "Tap to watch", W / 2, by0 + 34);
+      }
+      return new T2.CanvasTexture(cv);
+    }
     function buildLab(g) {
       const px = 0.5;
       bx(g, 15, 0.7, 12.4, "#BFCACE", px, -0.35, -0.2);
@@ -14305,6 +14425,15 @@ My notes:
       sg.position.set(-3.8, 4.4, -6.12);
       g.add(sg);
       bx(g, 4.4, 0.98, 0.06, "#0E6B7F", -3.8, 4.4, -6.17);
+      [[4.05, "dosing"], [6.15, "sat"]].forEach((pp) => {
+        const G = lg(g, pp[0], 4.95, -6.14, "poster");
+        G.userData.poster = pp[1];
+        bx(G, 1.8, 2.4, 0.06, "#0E6B7F", 0, 0, -0.02);
+        bx(G, 1.68, 2.28, 0.02, "#FFFFFF", 0, 0, 0.02);
+        const pm = new T2.Mesh(new T2.PlaneGeometry(1.6, 2.2), new T2.MeshBasicMaterial({ map: labPosterTex(pp[1]) }));
+        pm.position.set(0, 0, 0.035);
+        G.add(pm);
+      });
       benchTop(g, 13.4, 1.7, px, -5.2);
       const h = new T2.Group();
       h.position.set(px, 1.02, -5.2);
@@ -14606,6 +14735,16 @@ My notes:
           G.rotation.z = 0;
           G.rotation.x = 0;
         });
+      } else if (k === "poster") {
+        const y0 = G.position.y;
+        anim(G, 0.5, (t) => {
+          G.rotation.z = wob(t) * 0.06;
+          G.position.y = y0 + Math.sin(t * PI) * 0.05;
+        }, () => {
+          G.rotation.z = 0;
+          G.position.y = y0;
+        });
+        if (B.onPoster) B.onPoster(U.poster);
       } else if (k === "pharm" && labPerson) {
         const P2 = G.userData.P;
         anim(G, 1.6, (t, u) => {
@@ -18471,6 +18610,12 @@ My notes:
   var LABCALC;
   var EQ;
   var eqSheetFor;
+  var POST;
+  var POST_URL;
+  var SAT;
+  var satCurve;
+  var SATC;
+  var satAt;
   var CAPS;
   var CAPC;
   var capSvg;
@@ -19735,6 +19880,325 @@ My notes:
     const bt = document.querySelector(".eqbtn");
     if (bt) bt.setAttribute("aria-pressed", String(EQ.open));
   }
+  function postStop() {
+    if (POST.raf) cancelAnimationFrame(POST.raf);
+    POST.raf = 0;
+  }
+  function postRender() {
+    let el = $("#postpane");
+    const show = POST.open && labOn();
+    document.body.classList.toggle("postopen", !!show);
+    if (!show) {
+      if (el) {
+        el.hidden = true;
+        el.innerHTML = "";
+      }
+      postStop();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("aside");
+      el.id = "postpane";
+      el.className = "eqpane postpane";
+      el.setAttribute("aria-label", "Lab poster");
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    postStop();
+    if (POST.open === "dosing") {
+      el.innerHTML = `<div class="eqhead"><b>Multiple oral dosing</b><a class="eqz postlink" href="${POST_URL}" target="_blank" rel="noopener noreferrer">Open in new tab</a><button type="button" class="eqx" data-act="post-close" aria-label="Close poster">&times;</button></div><div class="postbody"><iframe class="postframe" src="${POST_URL}" title="Multiple oral dosing simulator" referrerpolicy="no-referrer" allow="fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe></div><div class="postfoot">If the simulator does not show here, use Open in new tab.</div>`;
+    } else {
+      const lo = POST.dose === "low";
+      el.innerHTML = `<div class="eqhead"><b>Target saturation: low vs high concentration</b><div class="eqtabs" role="tablist"><button type="button" role="tab" class="eqtab" data-act="post-dose" data-v="low" aria-selected="${lo}">Low</button><button type="button" role="tab" class="eqtab" data-act="post-dose" data-v="high" aria-selected="${!lo}">High</button></div><button type="button" class="eqz" data-act="post-replay">Replay</button><button type="button" class="eqz" data-act="post-pause" aria-pressed="${POST.paused}">${POST.paused ? "Play" : "Pause"}</button><button type="button" class="eqx" data-act="post-close" aria-label="Close poster">&times;</button></div><div class="postbody satbody"><canvas id="satcv" class="satcv" width="960" height="540" role="img" aria-label="Animation: drug molecules binding to a limited number of targets on a cell, with a concentration over time graph and an effect versus concentration graph"></canvas><div class="satnote" aria-live="polite"><b id="satro"></b><p id="satmsg">${lo ? "<b>Low concentration.</b> There are plenty of free targets, so almost every drug molecule finds one and is pulled out of the blood quickly. The more drug you add, the more effect you get, in a nearly straight line. Because the targets do so much of the clearing, the curve falls fast." : "<b>High concentration.</b> Every target is busy (saturated). The extra drug has nowhere to bind, so the targets can only clear a fixed amount per minute, and the blood level falls slowly at first. The effect is already at its ceiling, so more drug adds side effects, not benefit."}</p></div></div>`;
+      POST.t = 0;
+      POST.hold = 0;
+      POST.dots = [];
+      POST.seed = 7;
+      POST.last = 0;
+      const step = (ms) => {
+        if (!POST.open || POST.open !== "sat" || !labOn()) {
+          POST.raf = 0;
+          return;
+        }
+        const dt = POST.last ? Math.min(0.1, (ms - POST.last) / 1e3) : 0;
+        POST.last = ms;
+        satFrame(dt);
+        POST.raf = requestAnimationFrame(step);
+      };
+      POST.raf = requestAnimationFrame(step);
+    }
+  }
+  function satFrame(dt) {
+    const cv = $("#satcv");
+    if (!cv) return;
+    const c = cv.getContext("2d");
+    if (!c) return;
+    const k = POST.dose, lo = k === "low", W = 960, H = 540;
+    if (!POST.paused) {
+      if (POST.hold > 0) {
+        POST.hold -= dt;
+        if (POST.hold <= 0) {
+          POST.t = 0;
+          POST.dots = [];
+        }
+      } else {
+        POST.t += dt;
+        if (POST.t >= (lo ? 9 : SAT.T)) {
+          POST.t = lo ? 9 : SAT.T;
+          POST.hold = 1.6;
+        }
+      }
+    }
+    const C = satAt(k, POST.t), f = C / (SAT.Km + C), nB = Math.round(SAT.N * f), nF = Math.max(0, Math.round(C));
+    const rnd = () => {
+      POST.seed = POST.seed * 16807 % 2147483647;
+      return POST.seed / 2147483647;
+    };
+    const dots = POST.dots, X0 = 40, X1 = 520, Y0 = 92, Y1 = 300, TY = 322;
+    const tx = (i) => 66 + i * 48.5;
+    while (dots.filter((d) => !d.dy).length < nF) dots.push({ x: X0 + rnd() * (X1 - X0), y: Y0 + rnd() * (Y1 - Y0), vx: (rnd() - 0.5) * 60, vy: (rnd() - 0.5) * 60, dy: 0 });
+    let live = dots.filter((d) => !d.dy);
+    while (live.length > nF) {
+      const d = live.pop();
+      d.dy = 1e-3;
+      d.ti = Math.floor(rnd() * SAT.N);
+      d.sx = d.x;
+      d.sy = d.y;
+    }
+    if (!POST.paused) dots.forEach((d) => {
+      if (d.dy) {
+        d.dy += dt * 1.6;
+        const u = Math.min(1, d.dy);
+        if (u < 0.5) {
+          const e = u * 2;
+          d.x = d.sx + (tx(d.ti) - d.sx) * e;
+          d.y = d.sy + (TY - 10 - d.sy) * e;
+        } else {
+          d.x = tx(d.ti);
+          d.y = TY - 10 + (u - 0.5) * 2 * 90;
+        }
+        return;
+      }
+      d.vx += (rnd() - 0.5) * 220 * dt;
+      d.vy += (rnd() - 0.5) * 220 * dt;
+      const sp = Math.hypot(d.vx, d.vy);
+      if (sp > 70) {
+        d.vx *= 70 / sp;
+        d.vy *= 70 / sp;
+      }
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.x < X0) {
+        d.x = X0;
+        d.vx = Math.abs(d.vx);
+      }
+      if (d.x > X1) {
+        d.x = X1;
+        d.vx = -Math.abs(d.vx);
+      }
+      if (d.y < Y0) {
+        d.y = Y0;
+        d.vy = Math.abs(d.vy);
+      }
+      if (d.y > Y1) {
+        d.y = Y1;
+        d.vy = -Math.abs(d.vy);
+      }
+    });
+    POST.dots = dots.filter((d) => !d.dy || d.dy < 1);
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = "#FFFFFF";
+    c.fillRect(0, 0, W, H);
+    c.textBaseline = "alphabetic";
+    const lab = (t, x, y, sz, col, al, bg) => {
+      c.font = "700 " + sz + "px system-ui, sans-serif";
+      c.textAlign = al || "left";
+      if (bg) {
+        const w = c.measureText(t).width;
+        c.fillStyle = "rgba(255,255,255,.88)";
+        c.fillRect(al === "right" ? x - w - 3 : x - 3, y - sz, w + 6, sz + 5);
+      }
+      c.fillStyle = col || "#10292C";
+      c.fillText(t, x, y);
+    };
+    c.fillStyle = "#FBE4E0";
+    c.fillRect(20, 70, 520, 250);
+    lab("Blood", 30, 90, 15, "#B3433A");
+    c.fillStyle = "#E3F1F6";
+    c.fillRect(20, 346, 520, 150);
+    lab("Inside the cell", 30, 370, 15, "#0E6B7F");
+    c.fillStyle = "#9CC9D8";
+    c.fillRect(20, 322, 520, 24);
+    c.strokeStyle = "#0E6B7F";
+    c.lineWidth = 2;
+    c.strokeRect(20, 322, 520, 24);
+    for (let i = 0; i < SAT.N; i++) {
+      const x = tx(i), full = i < nB;
+      c.fillStyle = full ? "#3C6FD0" : "#FFFFFF";
+      c.strokeStyle = "#1D3F8F";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(x - 17, TY - 22);
+      c.lineTo(x - 17, TY - 6);
+      c.quadraticCurveTo(x, TY + 8, x + 17, TY - 6);
+      c.lineTo(x + 17, TY - 22);
+      c.lineTo(x + 9, TY - 22);
+      c.lineTo(x + 9, TY - 8);
+      c.quadraticCurveTo(x, TY + 0, x - 9, TY - 8);
+      c.lineTo(x - 9, TY - 22);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      if (full) {
+        c.fillStyle = "#E26A4A";
+        c.strokeStyle = "#10292C";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(x, TY - 14, 9, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+    }
+    POST.dots.forEach((d) => {
+      c.globalAlpha = d.dy ? Math.max(0, 1 - Math.max(0, d.dy - 0.5) * 2) : 1;
+      c.fillStyle = "#E26A4A";
+      c.strokeStyle = "#10292C";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(d.x, d.y, 8, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "rgba(255,255,255,.55)";
+      c.beginPath();
+      c.arc(d.x - 2.5, d.y - 2.5, 2.6, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+    });
+    lab("Drug molecule", 56, 530, 14, "#E26A4A");
+    c.fillStyle = "#E26A4A";
+    c.strokeStyle = "#10292C";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(40, 525, 8, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    lab("Bound drug is taken into the cell and destroyed", 530, 530, 14, "#0E6B7F", "right");
+    lab(lo ? "LOW concentration" : "HIGH concentration", 280, 50, 24, lo ? "#2B8F5A" : "#E26A4A", "center");
+    lab("Targets full: " + nB + " of " + SAT.N + "   (" + Math.round(f * 100) + "% of the maximum effect)", 280, 66, 14, "#10292C", "center");
+    const px = 610, py = 70, pw = 320, ph = 170, ly = (v) => py + ph - (Math.log10(Math.max(0.2, v)) + 0.7) / 2.6 * ph, lx = (t) => px + t / SAT.T * pw;
+    lab("Drug in the blood over time", px, py - 20, 15);
+    lab("(log scale)", px + pw, py - 20, 12, "#5B6B70", "right");
+    c.strokeStyle = "#10292C";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(px, py);
+    c.lineTo(px, py + ph);
+    c.lineTo(px + pw, py + ph);
+    c.stroke();
+    c.strokeStyle = "#E3EAED";
+    c.lineWidth = 1;
+    [0.3, 1, 3, 10, 30].forEach((v) => {
+      c.beginPath();
+      c.moveTo(px, ly(v));
+      c.lineTo(px + pw, ly(v));
+      c.stroke();
+    });
+    ["low", "high"].forEach((kk) => {
+      const a = SATC[kk], on = kk === k;
+      c.strokeStyle = kk === "low" ? "#2B8F5A" : "#E26A4A";
+      c.globalAlpha = on ? 1 : 0.28;
+      c.lineWidth = on ? 4 : 3;
+      c.beginPath();
+      for (let i = 0; i < a.length; i += 2) {
+        const t = i * 0.05;
+        if (on && t > POST.t) break;
+        if (i === 0) c.moveTo(lx(t), ly(a[i]));
+        else c.lineTo(lx(t), ly(a[i]));
+      }
+      c.stroke();
+      c.globalAlpha = 1;
+    });
+    c.fillStyle = lo ? "#2B8F5A" : "#E26A4A";
+    c.strokeStyle = "#10292C";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(lx(POST.t), ly(C), 7, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    lab("Time", px + pw, py + ph + 18, 13, "#5B6B70", "right");
+    lab("Low: straight, steep fall", px + 8, py + ph - 8, 13, "#2B8F5A", "left", 1);
+    lab("High: slow at first, then it bends and drops", px + pw - 4, py + 40, 13, "#E26A4A", "right", 1);
+    const qx = 610, qy = 310, qw = 320, qh = 160, CM = 70, ex = (v) => qx + v / CM * qw, ey = (v) => qy + qh - v * qh;
+    lab("Effect vs drug concentration", qx, qy - 20, 15);
+    c.strokeStyle = "#10292C";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(qx, qy);
+    c.lineTo(qx, qy + qh);
+    c.lineTo(qx + qw, qy + qh);
+    c.stroke();
+    c.setLineDash([6, 6]);
+    c.strokeStyle = "#9AA7AC";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(ex(0), ey(0));
+    c.lineTo(ex(SAT.Km), ey(1));
+    c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = "#3C6FD0";
+    c.lineWidth = 4;
+    c.beginPath();
+    for (let v = 0; v <= CM; v += 1) {
+      const e = v / (SAT.Km + v);
+      if (v === 0) c.moveTo(ex(v), ey(e));
+      else c.lineTo(ex(v), ey(e));
+    }
+    c.stroke();
+    c.strokeStyle = "#E26A4A";
+    c.setLineDash([4, 5]);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(qx, ey(1));
+    c.lineTo(qx + qw, ey(1));
+    c.stroke();
+    c.setLineDash([]);
+    lab("maximum effect", qx + qw - 4, ey(1) - 6, 12, "#E26A4A", "right");
+    lab("Concentration", qx + qw, qy + qh + 18, 13, "#5B6B70", "right");
+    lab("Effect", qx - 6, qy + 4, 13, "#5B6B70", "right");
+    lab("Low: effect climbs with dose", ex(0) + 8, qy + qh - 10, 13, "#2B8F5A", "left", 1);
+    lab("High: flat, no extra effect", qx + qw - 4, ey(1) + 34, 13, "#E26A4A", "right", 1);
+    c.fillStyle = lo ? "#2B8F5A" : "#E26A4A";
+    c.strokeStyle = "#10292C";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(ex(Math.min(CM, C)), ey(f), 8, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    const ro = $("#satro");
+    if (ro) {
+      const t = (lo ? "Low" : "High") + " concentration: " + nB + " of " + SAT.N + " targets full, " + Math.round(f * 100) + "% of maximum effect";
+      if (ro.textContent !== t) ro.textContent = t;
+    }
+  }
+  function postOpen(id) {
+    EQ.open = false;
+    eqRender();
+    POST.open = id;
+    POST.paused = false;
+    postRender();
+  }
+  function postAct(a, v) {
+    if (a === "post-close") POST.open = null;
+    else if (a === "post-dose") {
+      POST.dose = v === "high" ? "high" : "low";
+    } else if (a === "post-replay") {
+      POST.t = 0;
+      POST.hold = 0;
+      POST.dots = [];
+      return;
+    } else if (a === "post-pause") POST.paused = !POST.paused;
+    postRender();
+  }
   function labToolsHTML() {
     if (!cur || !cur.lab) return "";
     const btn = (v, t) => `<button type="button" class="lbtn" data-act="lab-ins" data-v="${esc(v)}">${t}</button>`;
@@ -19761,6 +20225,8 @@ My notes:
     if (!S.lab) {
       EQ.open = false;
       eqRender();
+      POST.open = null;
+      postRender();
     }
     if (World.ok && World.setLab) World.setLab(S.lab);
     syncLab();
@@ -20934,7 +21400,29 @@ My notes:
       const m = cur && cur.q && /Exam (\d)/.exec(cur.q.exam || "");
       return m ? +m[1] : EQ.sheet;
     };
+    POST = { open: null, dose: "low", raf: 0, last: 0, t: 0, hold: 0, paused: false, dots: [], seed: 1 };
+    POST_URL = "https://lynn2baie.github.io/Multiple-Oral-Dosing/";
+    SAT = { T: 20, N: 10, Km: 6, Vm: 4, ke: 0.05, C0: { low: 3, high: 60 } };
+    satCurve = (c0) => {
+      const a = [c0], dt = 0.05;
+      let c = c0;
+      for (let t = 0; t < SAT.T; t += dt) {
+        c = Math.max(0.02, c - dt * (SAT.Vm * c / (SAT.Km + c) + SAT.ke * c));
+        a.push(c);
+      }
+      return a;
+    };
+    SATC = { low: satCurve(SAT.C0.low), high: satCurve(SAT.C0.high) };
+    satAt = (k, t) => {
+      const a = SATC[k], f = Math.min(a.length - 1, Math.max(0, t / 0.05)), i = Math.floor(f);
+      return a[i] + (a[Math.min(a.length - 1, i + 1)] - a[i]) * (f - i);
+    };
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && POST.open) {
+        POST.open = null;
+        postRender();
+        return;
+      }
       if (e.key === "Escape" && EQ.open) {
         EQ.open = false;
         eqRender();
@@ -22575,6 +23063,12 @@ My notes:
       case "eq-zoom":
         eqAct(a, v);
         return;
+      case "post-close":
+      case "post-dose":
+      case "post-replay":
+      case "post-pause":
+        postAct(a, v);
+        return;
       case "lab-clr": {
         LABCALC.expr = "";
         const el = $("#labexpr");
@@ -23081,7 +23575,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 182;
+    GAME_VERSION = 183;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -23350,7 +23844,7 @@ My notes:
     }, specialRoll, tagInfo, onBuy: buyUp, onNotes: () => openView("studies"), onBin: () => {
       set_micR(null);
       openView("mic");
-    }, onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
+    }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
     window.__rxDbg = () => ({ openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
       return micR;
     }, get inLab() {
@@ -23358,7 +23852,7 @@ My notes:
     }, drop: micDrop, paper: micPaperClick, part: micStartPart, startSort: micStartSort, sel: (id) => {
       set_micSelG(id);
       renderPanel();
-    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save });
+    } }), sr: srUpdate, nc: newCard, sp: specialRoll, fp, S, view, rush, phoneR: phone.ringing, TOPQ, pool: poolQs, cur, synQ: () => typeof SYN !== "undefined" ? SYN.q : null, synTap: (id) => onSynSite(id), offer: (k) => offerEvt(k, "test"), onEvt, holiday: () => holNow(), holN: () => holCount(), renderStats, passive, techRate, buyUp, openVial, tabletTake, capsuleOpen, buffOn, GEAR, gearBuff, gearHave, CATS, COURSES, CHIP, LAB_GENS, labKinds, labKindOn, timerOn, answer, save, postOpen });
     if (!World.ok) $("#stage").classList.add("flat");
     else {
       document.body.classList.add("fx");
