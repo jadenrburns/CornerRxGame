@@ -471,3 +471,6 @@ Two kinds of badges, both in `ext.js` (end of file) and shown by `achHTML()` in 
 
 ## Achievement baseline (v188)
 `achTick` measures the counter achievements from `S.achBase`, a snapshot of the lifetime counters (`playSec, best, missBest, karenWin, karenLoss, jimWin, kills, binClicks, micOK`) taken the first time it runs on a save. Old saves are not paid for history: marathon, karen5, karen3L, jim5, kill1/5/15, bin15 and microbes need the gain since the baseline; streak25 and miss10 need a new record above the baseline. Night, dawn and door-block are about the present moment and are unchanged. Test: `te79` (`hist` must stay empty).
+
+## Placed bacteria are small (v189)
+In a body-part round (`api.micSiteFill`, world.js) each correct bug is a tiny rod or round bacterium (radius 0.017 m, one eye) a few centimeters from the pin, not the old 2.6x icosahedron. The pin group is scaled by the hover/select pulse, so `micTick` cancels that scale on every `userData.bug` child (sizes are world meters) and wobbles them slightly. While zoomed the pin dot is 0.4x. Check with the real three.js: enter the lab, `micDbg().part(id)`, `drop` the matching chips, screenshot.

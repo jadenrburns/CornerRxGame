@@ -3387,7 +3387,15 @@ const World = (function () {
   api.micSiteHot = function (id) { micHoverId = id || null; };
   api.micSiteFill = function (id, ok) {
     const m = micPinMap[id]; if (!m) return; m.flash = 0.8; m.flashOk = !!ok;
-    if (ok) { const cols = ['#8BE04A', '#B26BE0', '#E8C23A', '#38C9B0', '#F0804B']; const c = new T.Mesh(new T.IcosahedronGeometry(0.05, 0), mat(cols[Math.floor(Math.random() * 5)], null, { emissive: new T.Color(0x224400), emissiveIntensity: 0.3 })); c.position.set((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.12, 0.06); if (micZoomId) { c.scale.set(2.6, 2.6, 2.6); c.position.set((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, 0.1); } m.g.add(c); }
+    if (ok) {
+      const cols = ['#8BE04A', '#B26BE0', '#E8C23A', '#38C9B0', '#F0804B'], col = cols[Math.floor(Math.random() * 5)], rod = Math.random() < 0.6;
+      const c = new T.Group(), em = { emissive: new T.Color(col), emissiveIntensity: 0.25 };
+      const body = new T.Mesh(new T.SphereGeometry(0.017, 8, 6), mat(col, null, em)); if (rod) body.scale.set(1.7, 0.8, 0.8); c.add(body);
+      const eye = new T.Mesh(new T.SphereGeometry(0.005, 6, 5), mat('#FFFFFF')); eye.position.set(rod ? 0.019 : 0.011, 0.006, 0.012); c.add(eye);
+      const sp = 0.05 + (micZoomId ? 0.025 : 0); /* sizes are in world meters, tick() cancels the pin's own scale */
+      c.userData.bug = { x: (Math.random() - 0.5) * sp * 2, y: (Math.random() - 0.5) * sp * 2, z: 0.03, ph: Math.random() * 6.28, rz: Math.random() * 3.14 };
+      c.rotation.z = c.userData.bug.rz; m.g.add(c);
+    }
   };
   api.micDishHot = function (id) { micHot = id || null; };
   api.micDishFill = function (id, ok) {
@@ -3401,7 +3409,8 @@ const World = (function () {
     if (micEcg && micG && micG.visible) { micEcg.acc = (micEcg.acc || 0) + dt; if (micEcg.acc > 0.04) { micEcgDraw(micEcg.acc); micEcg.acc = 0; } }
     if (micPatFn && micManG && micManG.visible) { try { micPatFn(micPatSg, micTt % 6); } catch (e) { micPatFn = null; } }
     scene.children.forEach(c => { if (c !== micG && c !== hemi && c !== sun && c.visible && !(c.userData && c.userData.fx)) { c.visible = false; if (micHid.indexOf(c) < 0) micHid.push(c); } });
-    Object.keys(micPinMap).forEach(id => { const m = micPinMap[id], on = id === micSel, hv = id === micHoverId, s = (on ? 1.5 + Math.sin(micTt * 6) * 0.15 : hv ? 1.3 : 1) * (m.ster ? 1 : 1); m.g.scale.set(s, s, s); if (on) m.dot.material.color.setHex(0xE04F3A); if (m.flash > 0) { m.flash -= dt; m.dot.material.color.setHex(m.flashOk ? 0x2FD07F : 0xE23B2E); m.g.scale.set(s * 1.6, s * 1.6, s * 1.6); } });
+    Object.keys(micPinMap).forEach(id => { const m = micPinMap[id], on = id === micSel, hv = id === micHoverId, s = (on ? 1.5 + Math.sin(micTt * 6) * 0.15 : hv ? 1.3 : 1) * (m.ster ? 1 : 1); const zk = micZoomId === id ? 0.4 : 1; m.g.scale.set(s * zk, s * zk, s * zk); if (on) m.dot.material.color.setHex(0xE04F3A); if (m.flash > 0) { m.flash -= dt; m.dot.material.color.setHex(m.flashOk ? 0x2FD07F : 0xE23B2E); m.g.scale.set(s * 1.6 * zk, s * 1.6 * zk, s * 1.6 * zk); } });
+    Object.keys(micPinMap).forEach(id => { const m = micPinMap[id], fs = m.g.scale.x || 1; m.g.children.forEach(c => { const u = c.userData && c.userData.bug; if (!u) return; const w = Math.sin(micTt * 2 + u.ph); c.scale.setScalar(1 / fs); c.position.set((u.x + w * 0.004) / fs, (u.y + Math.cos(micTt * 1.7 + u.ph) * 0.004) / fs, u.z / fs); c.rotation.z = u.rz + w * 0.5; }); });
     Object.keys(micPaperMap).forEach(id => { const p = micPaperMap[id]; if (p.t < 0.4) { p.t += dt; const k = Math.max(0.001, Math.min(1, p.t / 0.35)), e = 1 - Math.pow(1 - k, 3) * (1 + (1 - k) * 0.4); p.g.scale.set(e, e, e); } if (p.flash > 0) { p.flash -= dt; if (p.flash <= 0) api.micPaperSet(id, { flash: null }); } });
     Object.keys(micPaperMap).forEach(k => { const ic = micPaperMap[k].icon; if (ic) { ic.rotation.y = Math.sin(micTt * 1.1) * 0.55; ic.position.y = 0.8 + Math.sin(micTt * 2) * 0.05; } });
     Object.keys(micOrg).forEach(id => { const k = id === micSel ? 0.5 + Math.sin(micTt * 6) * 0.15 : id === micHoverId ? 0.35 : 0; micOrg[id].forEach(m => m.material.emissive.setRGB(k * 0.6, k * 0.5, k * 0.2)); });
