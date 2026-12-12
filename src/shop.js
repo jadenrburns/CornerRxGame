@@ -85,7 +85,9 @@ const SHOP_TAPES = [
   ['t2', 'Night Shift', 250, 'Minor chords with a rolling arpeggio. For the late hours.'],
   ['t3', 'Corner Cafe', 400, 'Jazzy chords with swing and little piano stabs.'],
   ['t4', 'Warm Light', 500, 'A hummed vocal melody over warm, slow chords.'],
-  ['t5', 'Sunday Morning', 650, 'Bright and easy, a bit faster.']
+  ['t5', 'Sunday Morning', 650, 'Bright and easy, a bit faster.'],
+  ['t6', 'Midnight Study', 0, 'Slow and dreamy. Quest reward.', 1],
+  ['t7', 'Golden Hour', 0, 'Warm, bright and a little quicker. Quest reward.', 1]
 ];
 /* extra pharmacist hairstyles: [id, name, style number in world.js, price] */
 const SHOP_HAIR = [

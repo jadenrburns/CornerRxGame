@@ -52,6 +52,8 @@
     t4: { bpm: 80, ch: [{ b: 41, n: [60, 64, 67, 69, 72] }, { b: 40, n: [59, 62, 66, 67, 71] }, { b: 38, n: [60, 65, 69, 72, 76] }, { b: 43, n: [59, 64, 65, 69, 74] }], pen: [67, 69, 72, 74, 76, 79], kick: [0, 5], snare: 4, sw: 0.18, mel: 0, lp: 3400, rel: 2.4, pad: 0.035, arp: [0, 1, 2, 1, 3, 2, 1, 0], voice: { vowel: 'aah', vol: 0.07, ph: [[0, 72, 3], [3, 76, 2], [5, 74, 3], [8, 71, 4], [13, 74, 3], [16, 69, 3], [19, 72, 2], [21, 74, 3], [24, 74, 4], [29, 71, 3]] } },
     t5: { bpm: 88, ch: [{ b: 41, n: [57, 60, 64, 65, 69] }, { b: 43, n: [59, 62, 64, 67, 69] }, { b: 40, n: [59, 62, 64, 67, 71] }, { b: 45, n: [57, 60, 64, 67, 72] }], pen: [69, 72, 74, 76, 77, 81, 84, 86], kick: [0, 4], snare: 2, sw: 0.12, mel: 0.55, lp: 5200 }
   };
+  MUS_TAPES.t6 = Object.assign({}, MUS_TAPES.t2, { bpm: 70, ch: [{ b: 45, n: [57, 60, 64, 67, 71] }, { b: 41, n: [57, 60, 65, 69, 72] }, { b: 48, n: [60, 64, 67, 71, 74] }, { b: 43, n: [59, 62, 67, 69, 74] }], mel: 0.5, lp: 3200 });
+  MUS_TAPES.t7 = Object.assign({}, MUS_TAPES.t5, { bpm: 96, ch: [{ b: 48, n: [60, 64, 67, 71, 74] }, { b: 45, n: [57, 60, 64, 67, 71] }, { b: 41, n: [60, 65, 69, 72, 76] }, { b: 43, n: [59, 62, 67, 69, 74] }] });
   const MUS = (() => {
     let a = null, bus = null, lp = null, nz = null, timer = null, nextT = 0, step = 0, bar = 0, mi = 2, started = false, ready = false, active = false;
     const tp = () => MUS_TAPES[(S.store || {}).tape] || MUS_TAPES.t1, sp = () => 60 / tp().bpm / 2, mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -434,6 +436,81 @@
       <div class="grp"><b>Patients who come back</b><p class="note">${(S.recall || []).length ? 'Recall: ' + S.recall.length + ' patient' + (S.recall.length === 1 ? '' : 's') + ' will return with a question you missed.' : 'Recall: miss a question and that patient may come back a day later with it.'}</p><p class="note">${Object.keys(S.reg || {}).length ? 'Regulars (' + Object.keys(S.reg).length + '): ' + Object.values(S.reg).map(g => esc(g.name) + (g.visits ? ' x' + g.visits : '')).join(', ') + '.' : 'Regulars: master every question in a week to unlock one and add a jar to the mastery shelf.'}</p></div>
       <p class="note">Each goal pays ${money(pay)}. Finishing all three pays ${money(2 * pay)} more and a free power-up. A longer day streak raises the payout (up to +50%).</p>
       <div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+  }
+
+
+  /* ---- study quests (v196): short stories with study steps and a reward; data in questdata.js ---- */
+  const QSTEP = {
+    right: { t: n => 'Answer ' + n + ' questions correctly', ic: '✅' }, streak: { t: n => 'Reach a streak of ' + n + ' in a row', ic: '🔥' },
+    fresh: { t: n => 'Meet ' + n + ' questions you have never seen', ic: '✨' }, hard: { t: n => 'Get ' + n + ' level 3 questions right', ic: '🧠' },
+    lab: { t: n => 'Solve ' + n + ' problems at the compounding bench', ic: '⚗️' }, mic: { t: n => 'Place ' + n + ' bugs or drugs correctly in the microbe lab', ic: '🦠' },
+    days: { t: n => 'Study on ' + n + ' different days (5 right answers each day)', ic: '📆' }
+  };
+  function qState() { if (!S.quest) S.quest = { on: {}, done: {}, seen: [] }; S.quest.on = S.quest.on || {}; S.quest.done = S.quest.done || {}; S.quest.seen = S.quest.seen || []; return S.quest; }
+  const questById = id => QUESTS.find(q => q.id === id);
+  const questOpen = q => { const st = qState(); return !st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate; };
+  function questAccept(id) {
+    const q = questById(id), st = qState(); if (!q || !questOpen(q)) return;
+    st.on[id] = { i: 0, n: 0, b: S.micOK || 0, dd: {} }; save(); questBadge(); if (view === 'quests') renderPanel();
+    toast('Quest started: ' + q.name + '.');
+  }
+  function questGrant(r) {
+    const st = S.store;
+    if (r.k === 'gear' || r.k === 'pet') { const g = gearById(r.id); if (!g) return; if (g.src === 'shop') { if (st.own.indexOf(g.id) < 0) st.own.push(g.id); } else gearGrant(g, false); }
+    else if (r.k === 'deco') { if (st.own.indexOf(r.id) < 0) st.own.push(r.id); if (st.deco.indexOf(r.id) < 0) { st.deco.push(r.id); applyShop(); } }
+    else if (r.k === 'tape') { if (st.own.indexOf(r.id) < 0) st.own.push(r.id); if (st.deco.indexOf('radio') >= 0) { st.tape = r.id; S.music = true; try { MUS.tape(); } catch (e) { /* ignore */ } } }
+    else if (r.k === 'uni') { if (st.own.indexOf(r.id) < 0) st.own.push(r.id); }
+    else if (r.k === 'buff') { S.qbuff = S.qbuff || {}; Object.keys(r.b).forEach(k => { S.qbuff[k] = (S.qbuff[k] || 0) + r.b[k]; }); }
+  }
+  function questFinish(q) {
+    const st = qState(); delete st.on[q.id]; st.done[q.id] = Date.now();
+    q.rw.forEach(questGrant);
+    const pay = Math.round(evtPay(30)); S.cash += pay; S.earned += pay;
+    SFX.play('unlock'); showUnlock({ emoji: q.e, title: 'Quest complete: ' + q.name, sub: q.outro + ' Reward: ' + q.rwText + '. +' + money(pay) + '.' });
+    save(); renderStats(); questBadge(); if (view === 'quests' || view === 'create') renderPanel();
+  }
+  function questTick(ev) {
+    const st = qState(); let ch = false;
+    QUESTS.forEach(q => { if (questOpen(q) && st.seen.indexOf(q.id) < 0) { st.seen.push(q.id); ch = true; if (S.tutDone !== false && (S.served || 0) > 3) toast('New quest: ' + q.name + '. Open Quests in the menu.'); } });
+    QUESTS.forEach(q => {
+      const s = st.on[q.id]; if (!s) return;
+      for (let guard = 0; guard < 6 && st.on[q.id]; guard++) {
+        const sp = q.steps[s.i], need = sp.n;
+        if (ev && ev.ok) {
+          if (sp.k === 'right') s.n++;
+          else if (sp.k === 'streak') s.n = Math.max(s.n, S.streak);
+          else if (sp.k === 'hard' && ev.q && ev.q.d === 3) s.n++;
+          else if (sp.k === 'lab' && ev.lab) s.n++;
+          else if (sp.k === 'days') { const d = dayStr(); s.dd[d] = (s.dd[d] || 0) + 1; s.n = Object.keys(s.dd).filter(k => s.dd[k] >= 5).length; }
+        }
+        if (ev && sp.k === 'fresh' && ev.unseen) s.n++;
+        if (sp.k === 'mic') s.n = Math.max(0, (S.micOK || 0) - (s.b || 0));
+        if (s.n !== undefined && ch === false && ev === null) { /* poll only */ }
+        if (s.n >= need) {
+          ch = true; s.i++; s.n = 0; s.b = S.micOK || 0; s.dd = {}; ev = ev ? { ok: false, unseen: false, q: ev.q } : ev;
+          if (s.i >= q.steps.length) { questFinish(q); break; }
+          toast('Quest step done: ' + QSTEP[sp.k].t(need) + '. Next step is in the Quests menu.');
+        } else { ch = ch || false; break; }
+      }
+    });
+    if (ch) { save(); questBadge(); if (view === 'quests') renderPanel(); }
+    else if (ev) questBadge();
+  }
+  function questBadge() { const b = $('#questbadge'); if (!b) return; const st = qState(), open = QUESTS.filter(questOpen).length, act = Object.keys(st.on).length; b.textContent = open ? 'new ' + open : act ? act + ' active' : ''; b.hidden = !b.textContent; }
+  function questHTML() {
+    const st = qState(), done = Object.keys(st.done).length;
+    const stepLi = (q, s, j) => { const sp = q.steps[j], past = j < s.i, now = j === s.i, n = past ? sp.n : now ? s.n : 0; return `<li class="${past ? 'done' : ''}"><span class="dgic" aria-hidden="true">${past ? '✔️' : QSTEP[sp.k].ic}</span><div><b>${esc(QSTEP[sp.k].t(sp.n))}</b><div class="dgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${sp.n}" aria-valuenow="${n}"><i style="width:${Math.round(100 * n / sp.n)}%"></i></div></div><small>${n}/${sp.n}</small></li>`; };
+    const card = q => {
+      const s = st.on[q.id], fin = st.done[q.id], open = questOpen(q);
+      let body;
+      if (fin) body = `<p class="note">Finished. ${esc(q.outro)}</p><p class="qrew">Reward kept: ${esc(q.rwText)}</p>`;
+      else if (s) body = `<ol class="dglist">${q.steps.map((_, j) => stepLi(q, s, j)).join('')}</ol><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      else if (open) body = `<p class="note">${esc(q.intro)}</p><p class="qrew">Reward: ${esc(q.rwText)}</p><div class="btnrow"><button type="button" class="btn go" data-act="quest-go" data-v="${q.id}">Start quest</button></div>`;
+      else body = `<p class="note">Answer ${Math.max(0, q.gate - (S.correct || 0))} more questions correctly to unlock this quest.</p><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      return `<section class="qcard${fin ? ' done' : s ? ' on' : open ? ' open' : ' lock'}"><h4><span aria-hidden="true">${fin ? '✔️' : open || s ? q.e : '🔒'}</span> ${esc(q.name)}</h4>${body}</section>`;
+    };
+    const order = QUESTS.slice().sort((a, b) => (st.on[b.id] ? 1 : 0) - (st.on[a.id] ? 1 : 0) || (questOpen(b) ? 1 : 0) - (questOpen(a) ? 1 : 0) || (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0));
+    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} of ${QUESTS.length} finished. Each quest is a short story with study steps. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join('')}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
 
   /* ---- recall patients and regulars ----
@@ -1065,6 +1142,7 @@
   function gearBuff() {
     const t = { pay: 0, tech: 0, time: 0, rep: 0, pills: 0, streak: 0 };
     GEAR.forEach(g => { if (gearOn(g.id)) Object.keys(g.buff || {}).forEach(k => { t[k] += g.buff[k]; }); });
+    const qb = S.qbuff || {}; Object.keys(qb).forEach(k => { if (k in t) t[k] += qb[k]; });
     return t;
   }
   /* what the 3D pharmacist wears: rank gear travels as accOn (world.js draws it by rank number), the rest as cosm by slot */
@@ -1510,6 +1588,7 @@ function achTick() {
   const k = (S.kills || 0) - B0.k; if (k >= 1) achGrant('kill1'); if (k >= 5) achGrant('kill5'); if (k >= 15) achGrant('kill15');
   if ((S.binClicks || 0) - B0.bin >= 15) achGrant('bin15');
   if ((S.micOK || 0) - B0.mic >= 100) achGrant('microbes');
+  questTick(null);
   if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant('block');
 }
 const CHIP_LINES = [

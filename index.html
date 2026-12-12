@@ -1041,6 +1041,13 @@ body.trip .stats .stat { animation: tripbob 1.4s ease-in-out infinite; }
 .dglist li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; }
 .dglist li.done { border-color: var(--teal); background: var(--teal-soft); }
 .dglist small { text-align: right; color: var(--muted); font: 700 11px/1.3 var(--f-mono); }
+.questpane { max-width: 640px; }
+.qcard { border: 1.5px solid var(--line); border-radius: 14px; background: #fff; padding: 12px 14px; display: grid; gap: 8px; }
+.qcard h4 { margin: 0; font-size: 16px; }
+.qcard.on { border-color: var(--amber); }
+.qcard.done { border-color: var(--teal); background: var(--teal-soft); }
+.qcard.lock { opacity: .75; }
+.qrew { margin: 0; font: 700 12px/1.4 var(--f-mono); color: var(--muted); }
 .dgic { font-size: 22px; text-align: center; }
 .dgbar { height: 8px; border-radius: 99px; background: var(--surface2); margin-top: 6px; overflow: hidden; }
 .dgbar i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .3s; }
@@ -1452,6 +1459,7 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
   <nav class="menu" id="menu" aria-label="Game menu">
     <button type="button" data-act="sheet-ups"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><span>Upgrades</span></button>
     <button type="button" data-act="sheet-prog"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8"/></svg></i><span>Progress &amp; awards</span></button>
+    <button type="button" data-act="quests"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 11h6M9 15h6"/></svg></i><span>Quests <em id="questbadge" class="dgbadge" hidden></em></span></button>
     <button type="button" data-act="daily"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l5-5"/></svg></i><span>Daily goals <em id="dailybadge" class="dgbadge"></em></span></button>
     <button type="button" data-act="mic"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.6"/><circle cx="14.5" cy="9" r="1"/><circle cx="14" cy="14" r="2"/></svg></i><span>Microbe lab <em id="micbadge" class="dgbadge"></em></span></button>
     <button type="button" data-act="board"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg></i><span>Leaderboard</span></button>
@@ -6843,6 +6851,102 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
     { d: "Gabapentin", i: "postherpetic neuralgia (shingles nerve pain)", g: "neur", ex: [] }
   ];
 
+  // esm/questdata.js
+  var questdata_exports = {};
+  __export(questdata_exports, {
+    QUESTS: () => QUESTS
+  });
+  var QUESTS = [
+    {
+      id: "q_midnight",
+      e: "🌙",
+      name: "Midnight Study Group",
+      gate: 20,
+      intro: "The pharmacy is quiet after closing. A few students want to cram together and someone left a cassette player on the counter.",
+      steps: [{ k: "right", n: 15 }, { k: "streak", n: 5 }, { k: "fresh", n: 5 }],
+      rw: [{ k: "deco", id: "radio" }, { k: "tape", id: "t6" }],
+      rwText: 'A Tape radio and the "Midnight Study" tape',
+      outro: "The group passes the night with soft keys and flashcards. The tape is yours to keep."
+    },
+    {
+      id: "q_bunny",
+      e: "🐰",
+      name: "The Lost Bunny",
+      gate: 60,
+      intro: "A fluffy bunny hopped in during the lunch rush and hid behind the shelves. It will only come out for a calm, accurate pharmacist.",
+      steps: [{ k: "right", n: 25 }, { k: "hard", n: 4 }, { k: "streak", n: 6 }],
+      rw: [{ k: "pet", id: "bunnyx" }],
+      rwText: "The Chubby bunny, a pet that nudges lost pills out of hiding",
+      outro: "The bunny hops onto the counter and decides to stay."
+    },
+    {
+      id: "q_bird",
+      e: "🌅",
+      name: "Early Bird Club",
+      gate: 80,
+      intro: "The regulars started a club for people who study a little every day. Show up on three different days to get the jacket.",
+      steps: [{ k: "days", n: 3 }],
+      rw: [{ k: "gear", id: "hoodie" }],
+      rwText: "The Pharmacy hoodie (more patience from patients)",
+      outro: "A small habit beats a big cram. Welcome to the club."
+    },
+    {
+      id: "q_garden",
+      e: "🪴",
+      name: "Grand Reopening",
+      gate: 120,
+      intro: "The landlord is judging the corner shop for a neighborhood prize. A few plants and lights would help, and good answers earn the budget.",
+      steps: [{ k: "right", n: 30 }, { k: "fresh", n: 10 }, { k: "streak", n: 8 }],
+      rw: [{ k: "deco", id: "fernpot" }, { k: "deco", id: "flowerpot" }, { k: "deco", id: "lights" }],
+      rwText: "A potted fern, a flower pot and string lights, placed for you",
+      outro: 'The shop wins "Friendliest Corner". The plants are already in place.'
+    },
+    {
+      id: "q_science",
+      e: "🧪",
+      name: "Mad Scientist Week",
+      gate: 150,
+      intro: "The hospital sent over a rush of compounding orders and a mystery culture from the lab. Time to visit both back rooms.",
+      steps: [{ k: "lab", n: 5 }, { k: "mic", n: 8 }],
+      rw: [{ k: "gear", id: "goggles" }, { k: "uni", id: "u5" }],
+      rwText: "Lab goggles and Space suit uniforms for your techs",
+      outro: "The lab team signs your coat. Your techs get the full mission control look."
+    },
+    {
+      id: "q_streak",
+      e: "🔥",
+      name: "Hot Streak Hero",
+      gate: 200,
+      intro: "A local radio host dares you to answer a whole line of patients without one slip. Every step asks for a longer run.",
+      steps: [{ k: "streak", n: 8 }, { k: "streak", n: 12 }, { k: "streak", n: 16 }],
+      rw: [{ k: "gear", id: "halo" }],
+      rwText: "The Golden halo (legendary hat)",
+      outro: "The town cheers. A little glow follows you around the counter."
+    },
+    {
+      id: "q_gold",
+      e: "☀️",
+      name: "Golden Hour Rush",
+      gate: 250,
+      intro: "Every evening at sunset the shop fills with people on the way home. Handle the rush and the owner will upgrade the crew.",
+      steps: [{ k: "right", n: 50 }, { k: "hard", n: 10 }, { k: "streak", n: 10 }],
+      rw: [{ k: "tape", id: "t7" }, { k: "uni", id: "u4" }],
+      rwText: 'The "Golden Hour" tape and Chef whites for your techs',
+      outro: "The sun sets, the line clears, and the crew wears fresh whites."
+    },
+    {
+      id: "q_exam",
+      e: "🎓",
+      name: "The Big Exam",
+      gate: 400,
+      intro: "The Board of Pharmacy is visiting. This is the hardest quest: volume, tough questions, new material and a clean run.",
+      steps: [{ k: "right", n: 40 }, { k: "hard", n: 12 }, { k: "fresh", n: 15 }, { k: "streak", n: 10 }],
+      rw: [{ k: "gear", id: "crown" }, { k: "buff", b: { pay: 0.05 } }],
+      rwText: "The Gold crown and a permanent +5% pay",
+      outro: "You pass with honors. A plaque goes on the wall and your pay goes up for good."
+    }
+  ];
+
   // esm/drugs.js
   var drugs_exports = {};
   __export(drugs_exports, {
@@ -6945,7 +7049,9 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
     ["t2", "Night Shift", 250, "Minor chords with a rolling arpeggio. For the late hours."],
     ["t3", "Corner Cafe", 400, "Jazzy chords with swing and little piano stabs."],
     ["t4", "Warm Light", 500, "A hummed vocal melody over warm, slow chords."],
-    ["t5", "Sunday Morning", 650, "Bright and easy, a bit faster."]
+    ["t5", "Sunday Morning", 650, "Bright and easy, a bit faster."],
+    ["t6", "Midnight Study", 0, "Slow and dreamy. Quest reward.", 1],
+    ["t7", "Golden Hour", 0, "Warm, bright and a little quicker. Quest reward.", 1]
   ];
   var SHOP_HAIR = [
     ["hmo", "Mohawk", 9, 250],
@@ -19476,6 +19582,9 @@ My notes:
   var dayStreak;
   var incomeLevel;
   var dailyPay;
+  var QSTEP;
+  var questById;
+  var questOpen;
   var RC_DELAY;
   var RC_MAX;
   var RC_LINES;
@@ -20091,6 +20200,149 @@ My notes:
       <div class="grp"><b>Patients who come back</b><p class="note">${(S.recall || []).length ? "Recall: " + S.recall.length + " patient" + (S.recall.length === 1 ? "" : "s") + " will return with a question you missed." : "Recall: miss a question and that patient may come back a day later with it."}</p><p class="note">${Object.keys(S.reg || {}).length ? "Regulars (" + Object.keys(S.reg).length + "): " + Object.values(S.reg).map((g) => esc(g.name) + (g.visits ? " x" + g.visits : "")).join(", ") + "." : "Regulars: master every question in a week to unlock one and add a jar to the mastery shelf."}</p></div>
       <p class="note">Each goal pays ${money(pay)}. Finishing all three pays ${money(2 * pay)} more and a free power-up. A longer day streak raises the payout (up to +50%).</p>
       <div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+  }
+  function qState() {
+    if (!S.quest) S.quest = { on: {}, done: {}, seen: [] };
+    S.quest.on = S.quest.on || {};
+    S.quest.done = S.quest.done || {};
+    S.quest.seen = S.quest.seen || [];
+    return S.quest;
+  }
+  function questAccept(id) {
+    const q = questById(id), st = qState();
+    if (!q || !questOpen(q)) return;
+    st.on[id] = { i: 0, n: 0, b: S.micOK || 0, dd: {} };
+    save();
+    questBadge();
+    if (view === "quests") renderPanel();
+    toast("Quest started: " + q.name + ".");
+  }
+  function questGrant(r) {
+    const st = S.store;
+    if (r.k === "gear" || r.k === "pet") {
+      const g = gearById(r.id);
+      if (!g) return;
+      if (g.src === "shop") {
+        if (st.own.indexOf(g.id) < 0) st.own.push(g.id);
+      } else gearGrant(g, false);
+    } else if (r.k === "deco") {
+      if (st.own.indexOf(r.id) < 0) st.own.push(r.id);
+      if (st.deco.indexOf(r.id) < 0) {
+        st.deco.push(r.id);
+        applyShop();
+      }
+    } else if (r.k === "tape") {
+      if (st.own.indexOf(r.id) < 0) st.own.push(r.id);
+      if (st.deco.indexOf("radio") >= 0) {
+        st.tape = r.id;
+        S.music = true;
+        try {
+          MUS.tape();
+        } catch (e) {
+        }
+      }
+    } else if (r.k === "uni") {
+      if (st.own.indexOf(r.id) < 0) st.own.push(r.id);
+    } else if (r.k === "buff") {
+      S.qbuff = S.qbuff || {};
+      Object.keys(r.b).forEach((k) => {
+        S.qbuff[k] = (S.qbuff[k] || 0) + r.b[k];
+      });
+    }
+  }
+  function questFinish(q) {
+    const st = qState();
+    delete st.on[q.id];
+    st.done[q.id] = Date.now();
+    q.rw.forEach(questGrant);
+    const pay = Math.round(evtPay(30));
+    S.cash += pay;
+    S.earned += pay;
+    SFX.play("unlock");
+    showUnlock({ emoji: q.e, title: "Quest complete: " + q.name, sub: q.outro + " Reward: " + q.rwText + ". +" + money(pay) + "." });
+    save();
+    renderStats();
+    questBadge();
+    if (view === "quests" || view === "create") renderPanel();
+  }
+  function questTick(ev) {
+    const st = qState();
+    let ch = false;
+    QUESTS.forEach((q) => {
+      if (questOpen(q) && st.seen.indexOf(q.id) < 0) {
+        st.seen.push(q.id);
+        ch = true;
+        if (S.tutDone !== false && (S.served || 0) > 3) toast("New quest: " + q.name + ". Open Quests in the menu.");
+      }
+    });
+    QUESTS.forEach((q) => {
+      const s = st.on[q.id];
+      if (!s) return;
+      for (let guard = 0; guard < 6 && st.on[q.id]; guard++) {
+        const sp = q.steps[s.i], need = sp.n;
+        if (ev && ev.ok) {
+          if (sp.k === "right") s.n++;
+          else if (sp.k === "streak") s.n = Math.max(s.n, S.streak);
+          else if (sp.k === "hard" && ev.q && ev.q.d === 3) s.n++;
+          else if (sp.k === "lab" && ev.lab) s.n++;
+          else if (sp.k === "days") {
+            const d = dayStr();
+            s.dd[d] = (s.dd[d] || 0) + 1;
+            s.n = Object.keys(s.dd).filter((k) => s.dd[k] >= 5).length;
+          }
+        }
+        if (ev && sp.k === "fresh" && ev.unseen) s.n++;
+        if (sp.k === "mic") s.n = Math.max(0, (S.micOK || 0) - (s.b || 0));
+        if (s.n !== void 0 && ch === false && ev === null) {
+        }
+        if (s.n >= need) {
+          ch = true;
+          s.i++;
+          s.n = 0;
+          s.b = S.micOK || 0;
+          s.dd = {};
+          ev = ev ? { ok: false, unseen: false, q: ev.q } : ev;
+          if (s.i >= q.steps.length) {
+            questFinish(q);
+            break;
+          }
+          toast("Quest step done: " + QSTEP[sp.k].t(need) + ". Next step is in the Quests menu.");
+        } else {
+          ch = ch || false;
+          break;
+        }
+      }
+    });
+    if (ch) {
+      save();
+      questBadge();
+      if (view === "quests") renderPanel();
+    } else if (ev) questBadge();
+  }
+  function questBadge() {
+    const b = $("#questbadge");
+    if (!b) return;
+    const st = qState(), open = QUESTS.filter(questOpen).length, act2 = Object.keys(st.on).length;
+    b.textContent = open ? "new " + open : act2 ? act2 + " active" : "";
+    b.hidden = !b.textContent;
+  }
+  function questHTML() {
+    const st = qState(), done = Object.keys(st.done).length;
+    const stepLi = (q, s, j) => {
+      const sp = q.steps[j], past = j < s.i, now = j === s.i, n = past ? sp.n : now ? s.n : 0;
+      return `<li class="${past ? "done" : ""}"><span class="dgic" aria-hidden="true">${past ? "✔️" : QSTEP[sp.k].ic}</span><div><b>${esc(QSTEP[sp.k].t(sp.n))}</b><div class="dgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${sp.n}" aria-valuenow="${n}"><i style="width:${Math.round(100 * n / sp.n)}%"></i></div></div><small>${n}/${sp.n}</small></li>`;
+    };
+    const card = (q) => {
+      const s = st.on[q.id], fin = st.done[q.id], open = questOpen(q);
+      let body;
+      if (fin) body = `<p class="note">Finished. ${esc(q.outro)}</p><p class="qrew">Reward kept: ${esc(q.rwText)}</p>`;
+      else if (s) body = `<ol class="dglist">${q.steps.map((_, j) => stepLi(q, s, j)).join("")}</ol><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      else if (open) body = `<p class="note">${esc(q.intro)}</p><p class="qrew">Reward: ${esc(q.rwText)}</p><div class="btnrow"><button type="button" class="btn go" data-act="quest-go" data-v="${q.id}">Start quest</button></div>`;
+      else body = `<p class="note">Answer ${Math.max(0, q.gate - (S.correct || 0))} more questions correctly to unlock this quest.</p><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      return `<section class="qcard${fin ? " done" : s ? " on" : open ? " open" : " lock"}"><h4><span aria-hidden="true">${fin ? "✔️" : open || s ? q.e : "🔒"}</span> ${esc(q.name)}</h4>${body}</section>`;
+    };
+    const order = QUESTS.slice().sort((a, b) => (st.on[b.id] ? 1 : 0) - (st.on[a.id] ? 1 : 0) || (questOpen(b) ? 1 : 0) - (questOpen(a) ? 1 : 0) || (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0));
+    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} of ${QUESTS.length} finished. Each quest is a short story with study steps. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join("")}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
   function specialRoll() {
     if (forceSp) return null;
@@ -21193,6 +21445,10 @@ My notes:
         t[k] += g.buff[k];
       });
     });
+    const qb = S.qbuff || {};
+    Object.keys(qb).forEach((k) => {
+      if (k in t) t[k] += qb[k];
+    });
     return t;
   }
   function cosmSpec() {
@@ -21918,6 +22174,7 @@ My notes:
     if (k >= 15) achGrant("kill15");
     if ((S.binClicks || 0) - B0.bin >= 15) achGrant("bin15");
     if ((S.micOK || 0) - B0.mic >= 100) achGrant("microbes");
+    questTick(null);
     if (!(S.ach || {}).block && World.ok && World.doorBlocked && World.doorBlocked()) achGrant("block");
   }
   function chipStats() {
@@ -22048,6 +22305,8 @@ My notes:
       t4: { bpm: 80, ch: [{ b: 41, n: [60, 64, 67, 69, 72] }, { b: 40, n: [59, 62, 66, 67, 71] }, { b: 38, n: [60, 65, 69, 72, 76] }, { b: 43, n: [59, 64, 65, 69, 74] }], pen: [67, 69, 72, 74, 76, 79], kick: [0, 5], snare: 4, sw: 0.18, mel: 0, lp: 3400, rel: 2.4, pad: 0.035, arp: [0, 1, 2, 1, 3, 2, 1, 0], voice: { vowel: "aah", vol: 0.07, ph: [[0, 72, 3], [3, 76, 2], [5, 74, 3], [8, 71, 4], [13, 74, 3], [16, 69, 3], [19, 72, 2], [21, 74, 3], [24, 74, 4], [29, 71, 3]] } },
       t5: { bpm: 88, ch: [{ b: 41, n: [57, 60, 64, 65, 69] }, { b: 43, n: [59, 62, 64, 67, 69] }, { b: 40, n: [59, 62, 64, 67, 71] }, { b: 45, n: [57, 60, 64, 67, 72] }], pen: [69, 72, 74, 76, 77, 81, 84, 86], kick: [0, 4], snare: 2, sw: 0.12, mel: 0.55, lp: 5200 }
     };
+    MUS_TAPES.t6 = Object.assign({}, MUS_TAPES.t2, { bpm: 70, ch: [{ b: 45, n: [57, 60, 64, 67, 71] }, { b: 41, n: [57, 60, 65, 69, 72] }, { b: 48, n: [60, 64, 67, 71, 74] }, { b: 43, n: [59, 62, 67, 69, 74] }], mel: 0.5, lp: 3200 });
+    MUS_TAPES.t7 = Object.assign({}, MUS_TAPES.t5, { bpm: 96, ch: [{ b: 48, n: [60, 64, 67, 71, 74] }, { b: 45, n: [57, 60, 64, 67, 71] }, { b: 41, n: [60, 65, 69, 72, 76] }, { b: 43, n: [59, 62, 67, 69, 74] }] });
     MUS = /* @__PURE__ */ (() => {
       let a = null, bus = null, lp = null, nz = null, timer = null, nextT = 0, step = 0, bar = 0, mi = 2, started = false, ready = false, active = false;
       const tp = () => MUS_TAPES[(S.store || {}).tape] || MUS_TAPES.t1, sp = () => 60 / tp().bpm / 2, mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -22326,6 +22585,20 @@ My notes:
     };
     incomeLevel = () => 16 * (1 + 0.25 * S.up.shelf) * franchiseMult() * buffPay();
     dailyPay = () => Math.max(100, Math.round(6 * incomeLevel() * (1 + Math.min(5, dayStreak()) * 0.1)));
+    QSTEP = {
+      right: { t: (n) => "Answer " + n + " questions correctly", ic: "✅" },
+      streak: { t: (n) => "Reach a streak of " + n + " in a row", ic: "🔥" },
+      fresh: { t: (n) => "Meet " + n + " questions you have never seen", ic: "✨" },
+      hard: { t: (n) => "Get " + n + " level 3 questions right", ic: "🧠" },
+      lab: { t: (n) => "Solve " + n + " problems at the compounding bench", ic: "⚗️" },
+      mic: { t: (n) => "Place " + n + " bugs or drugs correctly in the microbe lab", ic: "🦠" },
+      days: { t: (n) => "Study on " + n + " different days (5 right answers each day)", ic: "📆" }
+    };
+    questById = (id) => QUESTS.find((q) => q.id === id);
+    questOpen = (q) => {
+      const st = qState();
+      return !st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate;
+    };
     RC_DELAY = 864e5;
     RC_MAX = 10;
     RC_LINES = ["Hi again! I came in a while back and the answer did not stick. Can we go over it?", "Remember me? I still have the same question from last time.", "I am back. I wrote the question on my hand so I would not forget it."];
@@ -24332,6 +24605,16 @@ My notes:
       case "mic-hint":
       case "mic-reveal":
         return micAct(a, v);
+      case "quests":
+        openView(view === "quests" ? "q" : "quests");
+        if (view === "q") {
+          resumeTimers();
+          renderPanel();
+        }
+        return;
+      case "quest-go":
+        questAccept(v);
+        return;
       case "daily":
         openView(view === "daily" ? "q" : "daily");
         if (view === "q") {
@@ -24689,7 +24972,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 195;
+    GAME_VERSION = 196;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -24965,7 +25248,7 @@ My notes:
       set_micR(null);
       openView("mic");
     }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
-    window.__rxDbg = () => ({ semOfDate, curSem, openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
+    window.__rxDbg = () => ({ QUESTS, questTick, questAccept, questOpen, questHTML, semOfDate, curSem, openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
       return micR;
     }, get inLab() {
       return micIn;
@@ -25022,6 +25305,7 @@ My notes:
     gearMigrate();
     checkAwards(true);
     dailyBadge();
+    questBadge();
     if (World.ok && World.setMastery) World.setMastery(masteryList());
     checkRegulars();
     if (blessOn()) blessStart(false);
@@ -25263,6 +25547,7 @@ My notes:
       franchises: 0,
       pw: { hint: 0, second: 0, binder: 0 },
       daily: null,
+      quest: { on: {}, done: {}, seen: [] },
       recall: [],
       reg: {},
       calcOK: 0,
@@ -25950,6 +26235,7 @@ My notes:
     regularDone(ok && !cur.secUsed);
     checkRegulars();
     dailyTick({ ok: ok && !cur.secUsed, q, unseen, recall: !!cur.recall, regular: !!cur.regular });
+    questTick({ ok: ok && !cur.secUsed, q, unseen, lab: !!cur.lab });
     shiftNote(q, ok, pay, ok || idx < 0 ? "" : q.ms ? cur.opts.filter((x, i) => cur.sel[i]).map((x) => x.t).join(" · ") : o.t);
     save();
     checkAwards();
@@ -26683,7 +26969,7 @@ My notes:
     if (cat === "floors") return SHOP_FLOORS.map((f) => ({ id: f[0], name: f[1], price: f[4], free: !f[4], on: st.floor === f[0], sw: [f[2], f[3]], note: "" }));
     if (cat === "uni") return [{ id: "", name: "Standard coats", price: 0, free: true, on: !st.uni, sw: ["#F4FAFA", "#27384F"], note: "No bonus." }].concat(SHOP_UNI.map((u) => ({ id: u[0], name: u[1], price: u[6], on: st.uni === u[0], sw: [u[2], u[3]], note: buffText(u[5]) + ". " + u[7] })));
     if (cat === "deco") return SHOP_DECOR.map((d) => ({ id: d[0], name: d[1], price: d[2], on: (st.deco || []).indexOf(d[0]) >= 0, emoji: d[4], note: d[3], toggle: true }));
-    if (cat === "tape") return SHOP_TAPES.map((t) => ({ id: t[0], name: t[1], price: t[2], free: !t[2], on: (st.tape || "t1") === t[0], emoji: "📼", note: t[3] }));
+    if (cat === "tape") return SHOP_TAPES.filter((t) => !t[4] || shopOwn(t[0])).map((t) => ({ id: t[0], name: t[1], price: t[2], free: !t[2], on: (st.tape || "t1") === t[0], emoji: "📼", note: t[3] }));
     if (cat === "pow") return Object.keys(PW).map((k) => ({ id: k, name: PW[k].name, price: pwCost(k), emoji: PW[k].emoji, note: PW[k].note, stack: true, count: S.pw[k] || 0 }));
     return GEAR.filter((g) => g.src === "shop").map((g) => ({ id: g.id, name: g.name, price: g.price, on: gearOn(g.id), emoji: g.e, r: g.r, note: SLOT_NAME[g.slot] + (buffText2(g.buff) ? " · " + buffText2(g.buff) : "") + (g.d ? ". " + g.d : "") }));
   }
@@ -27623,7 +27909,7 @@ My notes:
     if (!pn) return;
     pn.classList.toggle("karen", !!(cur && cur.karen && !cur.done && view === "q"));
     pn.classList.toggle("wide", !!(view === "q" && cur && cur.q && cur.q.place));
-    const body = view === "create" ? createHTML() : view === "awards" ? awardsHTML() : view === "phone" ? phoneHTML() : view === "fp" || view === "him" ? "" : view === "shift" ? shiftHTML() : view === "daily" ? dailyHTML() : view === "mic" ? micHTML() : view === "board" ? boardHTML() : view === "flags" ? flagsHTML() : view === "flash" ? fcHTML() : view === "syn" ? synHTML() : view === "ref" ? refHTML() : view === "retire" ? retireHTML() : view === "set" ? settingsHTML() : view === "opts" ? optionsHTML() : view === "studies" ? studiesHTML() : cur ? cardHTML() : "";
+    const body = view === "create" ? createHTML() : view === "awards" ? awardsHTML() : view === "phone" ? phoneHTML() : view === "fp" || view === "him" ? "" : view === "shift" ? shiftHTML() : view === "daily" ? dailyHTML() : view === "quests" ? questHTML() : view === "mic" ? micHTML() : view === "board" ? boardHTML() : view === "flags" ? flagsHTML() : view === "flash" ? fcHTML() : view === "syn" ? synHTML() : view === "ref" ? refHTML() : view === "retire" ? retireHTML() : view === "set" ? settingsHTML() : view === "opts" ? optionsHTML() : view === "studies" ? studiesHTML() : cur ? cardHTML() : "";
     $("#counter").innerHTML = qbar() + body;
     const nb = document.querySelector(".nbk");
     if (nb) {
@@ -29109,7 +29395,7 @@ My notes:
   }
 
   // esm/main.js
-  Object.assign(window, net_exports, bank_exports, pt3_exports, pt3b_exports, pt3c_exports, pt3d_exports, pt4_exports, pt4q_exports, pt4s_exports, bio1_exports, bio4x_exports, bio4p_exports, ptsg_exports, cycle_exports, mol_exports, mc3_exports, mc3x_exports, mcf_exports, micdata_exports, th3_exports, th3c_exports, ger_exports, th553_exports, him_exports, lab_exports, exgraphs_exports, kin_exports, ph331_exports, eqdata_exports, ind_exports, drugs_exports, shop_exports, gear_exports, blpharm_exports, syhairdata_exports, syhair_exports, crdata_exports, gendata_exports, propdata_exports, props_exports, crglb_exports, syheavy_exports, synty_exports, deck_exports, crowd_exports, labposter_exports, chalkimg_exports, world_exports);
+  Object.assign(window, net_exports, bank_exports, pt3_exports, pt3b_exports, pt3c_exports, pt3d_exports, pt4_exports, pt4q_exports, pt4s_exports, bio1_exports, bio4x_exports, bio4p_exports, ptsg_exports, cycle_exports, mol_exports, mc3_exports, mc3x_exports, mcf_exports, micdata_exports, th3_exports, th3c_exports, ger_exports, th553_exports, him_exports, lab_exports, exgraphs_exports, kin_exports, ph331_exports, eqdata_exports, ind_exports, questdata_exports, drugs_exports, shop_exports, gear_exports, blpharm_exports, syhairdata_exports, syhair_exports, crdata_exports, gendata_exports, propdata_exports, props_exports, crglb_exports, syheavy_exports, synty_exports, deck_exports, crowd_exports, labposter_exports, chalkimg_exports, world_exports);
   init4();
   init();
   init2();

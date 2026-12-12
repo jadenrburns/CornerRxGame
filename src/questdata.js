@@ -1,0 +1,47 @@
+/* Study quests (v196). Each quest is a short story with 2 to 4 study steps and a reward.
+   gate: lifetime correct answers needed before the quest is offered.
+   step kinds: right, streak, fresh, hard, lab, mic, days (see QSTEP in ext.js).
+   reward kinds (rw): gear / pet (an id from gear.js), deco (SHOP_DECOR id, placed at once), tape (SHOP_TAPES id), uni (SHOP_UNI id), buff ({pay:0.05} on S.qbuff).
+   Never rename a shipped quest id. */
+const QUESTS = [
+  { id: 'q_midnight', e: '🌙', name: 'Midnight Study Group', gate: 20,
+    intro: 'The pharmacy is quiet after closing. A few students want to cram together and someone left a cassette player on the counter.',
+    steps: [{ k: 'right', n: 15 }, { k: 'streak', n: 5 }, { k: 'fresh', n: 5 }],
+    rw: [{ k: 'deco', id: 'radio' }, { k: 'tape', id: 't6' }], rwText: 'A Tape radio and the "Midnight Study" tape',
+    outro: 'The group passes the night with soft keys and flashcards. The tape is yours to keep.' },
+  { id: 'q_bunny', e: '🐰', name: 'The Lost Bunny', gate: 60,
+    intro: 'A fluffy bunny hopped in during the lunch rush and hid behind the shelves. It will only come out for a calm, accurate pharmacist.',
+    steps: [{ k: 'right', n: 25 }, { k: 'hard', n: 4 }, { k: 'streak', n: 6 }],
+    rw: [{ k: 'pet', id: 'bunnyx' }], rwText: 'The Chubby bunny, a pet that nudges lost pills out of hiding',
+    outro: 'The bunny hops onto the counter and decides to stay.' },
+  { id: 'q_bird', e: '🌅', name: 'Early Bird Club', gate: 80,
+    intro: 'The regulars started a club for people who study a little every day. Show up on three different days to get the jacket.',
+    steps: [{ k: 'days', n: 3 }],
+    rw: [{ k: 'gear', id: 'hoodie' }], rwText: 'The Pharmacy hoodie (more patience from patients)',
+    outro: 'A small habit beats a big cram. Welcome to the club.' },
+  { id: 'q_garden', e: '🪴', name: 'Grand Reopening', gate: 120,
+    intro: 'The landlord is judging the corner shop for a neighborhood prize. A few plants and lights would help, and good answers earn the budget.',
+    steps: [{ k: 'right', n: 30 }, { k: 'fresh', n: 10 }, { k: 'streak', n: 8 }],
+    rw: [{ k: 'deco', id: 'fernpot' }, { k: 'deco', id: 'flowerpot' }, { k: 'deco', id: 'lights' }], rwText: 'A potted fern, a flower pot and string lights, placed for you',
+    outro: 'The shop wins "Friendliest Corner". The plants are already in place.' },
+  { id: 'q_science', e: '🧪', name: 'Mad Scientist Week', gate: 150,
+    intro: 'The hospital sent over a rush of compounding orders and a mystery culture from the lab. Time to visit both back rooms.',
+    steps: [{ k: 'lab', n: 5 }, { k: 'mic', n: 8 }],
+    rw: [{ k: 'gear', id: 'goggles' }, { k: 'uni', id: 'u5' }], rwText: 'Lab goggles and Space suit uniforms for your techs',
+    outro: 'The lab team signs your coat. Your techs get the full mission control look.' },
+  { id: 'q_streak', e: '🔥', name: 'Hot Streak Hero', gate: 200,
+    intro: 'A local radio host dares you to answer a whole line of patients without one slip. Every step asks for a longer run.',
+    steps: [{ k: 'streak', n: 8 }, { k: 'streak', n: 12 }, { k: 'streak', n: 16 }],
+    rw: [{ k: 'gear', id: 'halo' }], rwText: 'The Golden halo (legendary hat)',
+    outro: 'The town cheers. A little glow follows you around the counter.' },
+  { id: 'q_gold', e: '☀️', name: 'Golden Hour Rush', gate: 250,
+    intro: 'Every evening at sunset the shop fills with people on the way home. Handle the rush and the owner will upgrade the crew.',
+    steps: [{ k: 'right', n: 50 }, { k: 'hard', n: 10 }, { k: 'streak', n: 10 }],
+    rw: [{ k: 'tape', id: 't7' }, { k: 'uni', id: 'u4' }], rwText: 'The "Golden Hour" tape and Chef whites for your techs',
+    outro: 'The sun sets, the line clears, and the crew wears fresh whites.' },
+  { id: 'q_exam', e: '🎓', name: 'The Big Exam', gate: 400,
+    intro: 'The Board of Pharmacy is visiting. This is the hardest quest: volume, tough questions, new material and a clean run.',
+    steps: [{ k: 'right', n: 40 }, { k: 'hard', n: 12 }, { k: 'fresh', n: 15 }, { k: 'streak', n: 10 }],
+    rw: [{ k: 'gear', id: 'crown' }, { k: 'buff', b: { pay: 0.05 } }], rwText: 'The Gold crown and a permanent +5% pay',
+    outro: 'You pass with honors. A plaque goes on the wall and your pay goes up for good.' }
+];
