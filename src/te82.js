@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
   c = await cards(); if (c !== 'p2top,core') fail.push('spring P2 ' + c);
   const sp = await p.evaluate(() => ({ b: !!document.querySelector('[data-v="p2:first15"]') || !!document.querySelector('[data-v="p2:final"]'), w16: !!document.querySelector('[data-v="p2:16"]'), w1: !!document.querySelector('[data-v="p2:1"]'), code: document.querySelector('[data-crs=p2top] small').textContent, pressed: [...document.querySelectorAll('.semb')].map(e => e.getAttribute('aria-pressed')).join() }));
   if (sp.b || !sp.w16 || sp.w1 || !/PHAR 444/.test(sp.code) || sp.pressed !== 'false,true') fail.push('spring schedule ' + JSON.stringify(sp));
-  await act('year', 'P1'); c = await cards(); if (c !== 'p1top,core') fail.push('spring P1 ' + c);
+  await act('year', 'P1'); c = await cards(); if (c !== 'p1mm,p1path,p1pcs,p1prac,p1top,core') fail.push('spring P1 ' + c);
   await act('year', 'P3'); c = await cards(); if (c !== 'core') fail.push('spring P3 ' + c);
   const emp = await p.evaluate(() => /Spring 2027/.test(document.querySelector('.crsl').textContent));
   if (!emp) fail.push('spring P3 empty note');

@@ -19,6 +19,10 @@
     { id: 'p432', name: 'Clinical Pharmacokinetics', code: 'PHAR 432', tag: 'P2', year: 'P2', sem: 'F26', cats: ['KIN'], note: 'Review questions: select-all-that-apply and true/false questions, no timer. The math problems from the same exams are in the compounding lab (menu > Switch to compounding, then Settings > Compounding pharmacy > Exam math), where you can open the exam equation sheets beside the bench.' },
     { id: 'p2top', name: 'Weekly drugs', code: 'PHAR 443', tag: 'P2', year: 'P2', sem: 'both', cats: ['TOP'], sched: 'p2', nochip: 1, note: 'Weekly drug sheets for PharmTox, one set per week.' },
     { id: 'p1bio', name: 'Biochemistry', tag: 'P1', year: 'P1', sem: 'F26', cats: ['B4D', 'B4PD', 'B4C', 'B4PC', 'B4E', 'B4PE', 'B4G', 'B4PG', 'BIOG', 'BIO4', 'B4X'], groups: [['Digestion and energy carriers', ['B4D', 'B4PD']], ['Citric acid cycle', ['B4C', 'B4PC']], ['Electron transport', ['B4E', 'B4PE']], ['Gluconeogenesis', ['B4G', 'B4PG']], ['Genes and metabolism', ['BIOG', 'BIO4']], ['Review sets', ['B4X']]], note: 'Biochemistry by pathway: digestion, citric acid cycle, electron transport and gluconeogenesis (questions plus drag-and-place pathway cards), then gene expression, metabolism and DNA replication.' },
+    { id: 'p1mm', name: 'Microbes and Medicines', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
+    { id: 'p1path', name: 'Pathophysiology II', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
+    { id: 'p1pcs', name: 'Pharmaceutics', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
+    { id: 'p1prac', name: 'Pharmacy Practice', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
     { id: 'p1top', name: 'Top 300 weekly drugs', short: 'Top 300', tag: 'P1', year: 'P1', sem: 'S27', cats: ['TP1'], sched: 'p1', note: 'Brand, generic and indication for the Top 300, most prescribed first. Starts Jan 12: top 20, 35, 50, 65, 80, 90, 100 and on to 300. Each week adds new drugs and the earlier weeks stay on for review.' },
     { id: 'p3top', name: 'Top 300 weekly drugs', short: 'Top 300', tag: 'P3', year: 'P3', sem: 'F26', cats: ['TP3'], sched: 'p3', note: 'Drug list sheets by system, one set per week.' },
     { id: 'p553', name: 'Therapeutics III', code: 'PHAR 553', tag: 'P3', year: 'P3', sem: 'F26', cats: ['T553'], note: 'Syllabus topics: asthma, COPD, renal, diabetes, gout, migraine, RA and SLE, thyroid, liver, hepatitis, blood pressure, lipids, pain, nutrition, fluids and electrolytes.' },
@@ -1104,7 +1108,7 @@
       return h;
     };
     const card = (c) => {
-      const cats = courseCats(c); if (!cats.length) return '';
+      const cats = courseCats(c); if (!cats.length) return c.soon ? `<div class="crs soon" data-crs="${c.id}"><div class="crsn"><b>${esc(c.name)}</b><small>${esc(c.tag)} · ${esc(semInfo(sem).name)}</small></div><p class="crsnote">${esc(c.note)} Add your own cards in My studies in the meantime.</p></div>` : '';
       const on = cats.filter(k => st.topics[k]).length, open = !(st.cclose || {})[c.id];
       let n = 0, sn = 0; cats.forEach(k => { const m = ms[k]; if (m) { n += m.n; sn += m.s; } });
       const status = on === 0 ? 'off' : on === cats.length ? (cats.length === 1 ? 'on' : 'all ' + cats.length + ' on') : on + ' of ' + cats.length + ' on';
@@ -1112,7 +1116,7 @@
         <div class="crsb"><div class="crsr"><span class="note">${esc(c.note)}</span><span class="grpr"><button type="button" class="link" data-act="course-all" data-v="${c.id}">All</button> &middot; <button type="button" class="link" data-act="course-none" data-v="${c.id}">None</button> &middot; <button type="button" class="link${courseOnly(c) ? ' arm' : ''}" data-act="course-only" data-v="${c.id}">${courseOnly(c) ? 'Only this (tap to undo)' : 'Only this'}</button></span></div>
         ${c.nochip ? '' : chipBlock(c, cats)}${c.sched ? wkSchedHTML(c.sched, c.sched === 'p3' ? 'Weekly schedule' : 'Weekly schedule') : ''}</div></details>`;
     };
-    const sem = curSem(), yr = curYear(), inY = COURSES.filter(c => c.year === yr && courseIn(c, sem) && courseCats(c).length).concat(COURSES.filter(c => c.year === 'all' && courseIn(c, sem) && courseCats(c).length)), sched = inY.find(c => c.sched); // this year's courses first, shared ones (Core skills, My studies) after
+    const sem = curSem(), yr = curYear(), inY = COURSES.filter(c => c.year === yr && courseIn(c, sem) && (courseCats(c).length || c.soon)).concat(COURSES.filter(c => c.year === 'all' && courseIn(c, sem) && courseCats(c).length)), sched = inY.find(c => c.sched); // this year's courses first, shared ones (Core skills, My studies) after
     const quick = [`<button type="button" class="chip" data-act="year-only" data-v="${yr}" aria-pressed="${yearOnly(yr)}">Only ${yr} ${esc(semInfo(sem).short)} topics</button>`]
       .concat(sched ? [`<button type="button" class="chip" data-act="week-only" data-v="${sched.sched}" aria-pressed="${weekOnly(sched.sched)}">This week’s drugs only</button>`] : [])
       .concat(inY.filter(c => c.id !== 'my' && c.id !== 'core').map(c => `<button type="button" class="chip" data-act="course-only" data-v="${c.id}" aria-pressed="${courseOnly(c)}">Only ${esc(c.short || c.name)}</button>`)).join('');
@@ -2144,7 +2148,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 192;
+  const GAME_VERSION = 193;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
