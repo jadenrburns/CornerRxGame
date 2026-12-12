@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     [].concat(f, s).forEach(q => { if (!q.s || !/PHAR 421 Exam [123] \(2026\), question/.test(q.s)) bad.push('source ' + q.q.slice(0, 30)); if (/—/.test(q.q + q.a + q.w.join('') + q.e)) bad.push('dash ' + q.q.slice(0, 30)); if (new Set([q.a].concat(q.w)).size !== (q.fixed ? 2 : 4)) bad.push('options ' + q.q.slice(0, 30)); if (!q.e) bad.push('no explanation ' + q.q.slice(0, 30)); });
     const long = (a) => { const m = a.filter(q => !q.fixed); return m.filter(q => q.a.length > Math.max.apply(null, q.w.map(x => x.length))).length / m.length; };
     const inCard = window.__rxDbg().COURSES.find(c => c.id === 'p421').cats;
-    return { f: f.length, s: s.length, tf: f.filter(q => q.fixed).length, meta: s.filter(q => q.meta).length, bad, lf: long(f), ls: long(s), inCard: inCard.slice(0, 2), chip: !!window.__rxDbg().CHIP.MCF && !!window.__rxDbg().CHIP.MCS };
+    return { f: f.length, s: s.length, tf: f.filter(q => q.fixed).length, meta: s.filter(q => q.meta).length, bad, lf: long(f), ls: long(s), inCard: ['MCF', 'MCS'].filter(k => inCard.indexOf(k) >= 0), chip: !!window.__rxDbg().CHIP.MCF && !!window.__rxDbg().CHIP.MCS };
   });
   console.log(JSON.stringify(data));
   if (data.bad.length) fail.push(data.bad.join('; '));

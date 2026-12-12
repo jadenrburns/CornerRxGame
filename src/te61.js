@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   if (r.n < 120 || !r.uniq || r.bad || r.opts || r.meta < 5 || !r.cat) fail.push('bank ' + JSON.stringify(r));
   await p.evaluate(() => document.querySelectorAll('.tour,.unlock').forEach(e => e.remove()));
   await p.evaluate(() => { const el = document.querySelector('[data-act="settings"]'); if (el) el.click(); }); await p.waitForTimeout(400);
-  const chip = await p.evaluate(() => { const c = document.querySelector('[data-crs="p421"]'); return c ? c.textContent.includes('Exam 3 cram') : false; });
+  const chip = await p.evaluate(() => { const c = document.querySelector('[data-crs="p421"]'); return c ? c.textContent.includes('cram set') : false; });
   if (!chip) fail.push('no cram chip');
   console.log('errs', errs); console.log(fail.length || errs.length ? 'FAIL ' + fail : 'PASS'); await b.close();
 })();

@@ -26,7 +26,7 @@ await p.evaluate(()=>{const e=document.querySelector('[data-act="settings"]');e&
 const ui=await p.evaluate(()=>({chip:!!document.querySelector('[data-v="PT4Q"]'),txt:(document.querySelector('[data-v="PT4Q"]')||{}).textContent}));
 console.log(JSON.stringify(ui));if(!ui.chip)fail.push('PT4Q chip missing');
 // year P1 shows the card with the schedule
-await p.evaluate(()=>{const e=document.querySelector('[data-act="year"][data-v="P1"]');e&&e.click()});await p.waitForTimeout(300);
+await p.evaluate(()=>{const e=document.querySelector('[data-act="year"][data-v="P1"]');e&&e.click()});await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('[data-act="sem"][data-v="S27"]');e&&e.click()});await p.waitForTimeout(300);
 const p1=await p.evaluate(()=>({card:/Top 300 weekly drugs/.test(document.querySelector('.crsl').textContent),rows:document.querySelectorAll('[data-v^="p1:2"]').length,chip:!!document.querySelector('[data-v="TP1"]')}));
 console.log(JSON.stringify(p1));if(!p1.card||p1.rows<16||!p1.chip)fail.push('P1 card '+JSON.stringify(p1));
 // study ahead week 1 and week 7: pool only has TP1 for picked weeks

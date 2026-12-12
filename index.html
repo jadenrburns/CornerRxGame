@@ -1401,6 +1401,17 @@ body.fx .qpanel .petri, body.fx .qpanel .pchip, body.fx .qpanel .cycsvg { touch-
 @media (prefers-reduced-motion:reduce){#rxload .lfill{animation-duration:30s}#rxload{transition:none}}
 .achlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.achrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line,#cfe3e1);border-radius:10px;opacity:.62}.achrow.on{opacity:1;background:rgba(43,166,160,.09)}.achrow>span{font-size:22px;line-height:1.1}.achrow b{display:block;font-size:13px}.achrow small{display:block;font-size:12px;opacity:.85}
 .bgpop{position:fixed;z-index:60;transform:translate(-50%,-50%);padding:4px 10px;border-radius:999px;background:#fff;color:#16302f;font:700 13px/1 system-ui,sans-serif;border:2px solid #2BA6A0;pointer-events:none;animation:bgpop 1.1s ease-out forwards}@keyframes bgpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+
+/* semester toggle and chip groups (v192) */
+.semtog { display: flex; gap: 0; margin: 4px 4px 10px; padding: 3px; border: 2px solid #8F6E22; border-radius: 999px; background: #F3E8C2; }
+.semb { flex: 1; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #5A4313; font: 800 14px/1 var(--f-display); letter-spacing: .04em; cursor: pointer; }
+.semb:hover:not([aria-pressed="true"]) { background: rgba(255,253,244,.6); }
+.semb[aria-pressed="true"] { background: #FFFDF4; color: #3E2F0B; box-shadow: 0 1px 0 #C79B3E, 0 0 0 1.5px #8F6E22; }
+.semb:focus-visible { outline: 3px solid #2B6BD6; outline-offset: 2px; }
+.chgrp { display: grid; gap: 6px; }
+.chgrp + .chgrp { margin-top: 6px; }
+.chgh { font: 800 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.chgrp[hidden] { display: none; }
 </style>
 <div id="rxload" role="status" aria-live="polite"><div class="lbar"><div class="lfill"></div></div><div class="ltxt">Loading...</div></div>
 <script>
@@ -24024,17 +24035,21 @@ My notes:
         st.year = YEARS.indexOf(v) >= 0 ? v : "P2";
         set_findQ("");
         break;
+      case "sem":
+        st.sem = SEMS.some((x) => x.id === v) ? v : curSem();
+        set_findQ("");
+        break;
       case "year-only": {
         if (yearOnly(v)) {
           unsetOnly();
-          toast("The other years are back on.");
+          toast("The other topics are back on.");
         } else {
-          if (!COURSES.some((c) => c.year === v && courseCats(c).length)) {
-            toast(v + " has no courses filed yet.");
+          if (!COURSES.some((c) => c.year === v && courseIn(c, curSem()) && courseCats(c).length)) {
+            toast(v + " has no courses filed for " + semInfo(curSem()).name + " yet.");
             return;
           }
           setOnly(yearCats(v));
-          toast("Only " + v + " topics are on.");
+          toast("Only " + v + " " + semInfo(curSem()).short + " topics are on.");
         }
         break;
       }
@@ -24142,7 +24157,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 191;
+    GAME_VERSION = 192;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -24418,7 +24433,7 @@ My notes:
       set_micR(null);
       openView("mic");
     }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
-    window.__rxDbg = () => ({ openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
+    window.__rxDbg = () => ({ semOfDate, curSem, openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
       return micR;
     }, get inLab() {
       return micIn;
@@ -24495,9 +24510,18 @@ My notes:
   var CATNAME;
   var COURSES;
   var CHIP;
+  var secKwC;
+  var secKw;
   var courseCats;
   var YEARS;
   var curYear;
+  var SEMS;
+  var semOfDate;
+  var curSem;
+  var semInfo;
+  var semHas;
+  var wkInSem;
+  var courseIn;
   var inYear;
   var yearCats;
   var FLAVOR;
@@ -24913,14 +24937,19 @@ My notes:
       }
       st[k + "sel"] = o;
     } else if (a === "all") {
-      const o = {};
-      c.L.forEach((w) => {
+      const o = wkSel(k);
+      c.L.filter((w) => wkInSem(w, curSem())).forEach((w) => {
         o[w.n] = true;
       });
       st[k + "sel"] = o;
       st.topics[c.topic] = true;
-    } else if (a === "none") st[k + "sel"] = {};
-    else if (a === "first15") {
+    } else if (a === "none") {
+      const o = wkSel(k);
+      c.L.filter((w) => wkInSem(w, curSem())).forEach((w) => {
+        delete o[w.n];
+      });
+      st[k + "sel"] = o;
+    } else if (a === "first15") {
       const o = {};
       c.L.slice(0, 15).forEach((w) => {
         o[w.n] = true;
@@ -24965,7 +24994,7 @@ My notes:
     return true;
   }
   function wkSchedHTML(k, title) {
-    const st = S.set, c = WKCFG[k], t = todayStr(), cw = c.cur(), n = c.L.filter((w) => wkOn(k, w.n)).length;
+    const st = S.set, c0 = WKCFG[k], sem = curSem(), L = c0.L.filter((w) => wkInSem(w, sem)), c = Object.assign({}, c0, { L }), t = todayStr(), cw = c.cur(), n = L.filter((w) => wkOn(k, w.n)).length;
     const row = (w) => {
       const on = wkOn(k, w.n), started2 = w.from <= t, cnt = w.ids ? w.ids.length : DRUGS.filter((d) => d.w === w.n).length, lab = (w.t ? "Wk " + w.wk + " · " : "") + w.d;
       return `<li class="${w.n === cw ? "now" : started2 || on ? "" : "lock"}${on ? "" : " off"}${shown(w) ? "" : " upc"}"${shown(w) ? "" : " hidden"} data-find="${esc(("week " + w.wk + " wk " + w.wk + " " + (w.t || "") + " " + w.d + " " + w.topic + (w.n === cw ? " this week now" : "")).toLowerCase())}"><button type="button" data-act="wkpick" data-v="${k}:${w.n}" aria-pressed="${on}" aria-label="${esc(lab)} ${esc(w.topic)}: ${on ? "on" : "off"}"><i class="p3box">${on ? "✓" : ""}</i><b>${esc(lab)}</b><span>${esc(w.topic)}</span><small>${on ? cnt + " drugs" + (w.n === cw ? " · this week" : started2 ? "" : " · upcoming") : "off"}</small></button></li>`;
@@ -24978,15 +25007,14 @@ My notes:
       if (w.t && courses.indexOf(w.t) < 0) courses.push(w.t);
     });
     if (courses.length) courses.forEach((cr) => {
-      const ws = c.L.filter((w) => w.t === cr), vis = ws.filter(shown);
-      if (!vis.length) return;
+      const ws = c.L.filter((w) => w.t === cr);
       const allOn = ws.every((w) => wkOn(k, w.n));
       body += `<div class="crshd"><b>${esc(cr)}</b><span><button type="button" class="link" data-act="wkcourse" data-v="${k}:${esc(cr)}|1">All</button> &middot; <button type="button" class="link" data-act="wkcourse" data-v="${k}:${esc(cr)}|0">None</button></span></div><ol class="p3sched">${ws.map(row).join("")}</ol>`;
     });
     else body = `<ol class="p3sched">${c.L.map(row).join("")}</ol>`;
     const hidden = c.L.filter((w) => !shown(w)).length;
     const more = up.length > 3 ? `<button type="button" class="link upmore" data-act="wkup" data-v="${k}">${st[k + "up"] ? "Hide" : "Show"} upcoming weeks${hidden ? " (" + hidden + " more)" : ""}</button>` : "";
-    return `<div class="grp"><div class="grphd"><button type="button" class="fold" data-act="wkfold" data-v="${k}" aria-expanded="${!st[k + "fold"]}"><i>${st[k + "fold"] ? "▸" : "▾"}</i> ${title}</button><span class="grpr"><button type="button" class="chip sm" data-act="wkpick" data-v="${k}:only" aria-pressed="${wkOnlyNow(k)}">This week only</button>${c.auto ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:sofar">So far</button> &middot; ` : ""}${k === "p2" ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:first15" title="Weeks 1 to 15, the final exam drugs">Weeks 1-15</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:final" aria-pressed="${finalOn()}" title="Only the ${FINAL_IDS.size} drugs on the PHAR 443 final exam list">${finalOn() ? "&#10003; " : ""}Final drugs</button> &middot; ` : ""}<button type="button" class="link" data-act="wkpick" data-v="${k}:all">All</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:none">None</button></span></div>${st[k + "fold"] ? `<p class="note wkfoldnote">${n} of ${c.L.length} weeks on. Tap ${title} to show the schedule.</p>` : ""}<div class="wkbody"${st[k + "fold"] ? " hidden" : ""}>${body + more}<p class="note">${k === "p3" ? weekNote3() : weekNote()}</p></div><div class="chips" aria-label="Weekly question types">${WK_TYPES.map((x) => `<button type="button" class="chip" data-act="wktype" data-v="${x[0]}" aria-pressed="${!(st.wkTypes && st.wkTypes[x[0]] === false)}">${x[1]}</button>`).join("")}</div></div>`;
+    return `<div class="grp"><div class="grphd"><button type="button" class="fold" data-act="wkfold" data-v="${k}" aria-expanded="${!st[k + "fold"]}"><i>${st[k + "fold"] ? "▸" : "▾"}</i> ${title}</button><span class="grpr"><button type="button" class="chip sm" data-act="wkpick" data-v="${k}:only" aria-pressed="${wkOnlyNow(k)}">This week only</button>${c.auto ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:sofar">So far</button> &middot; ` : ""}${k === "p2" && sem === "F26" ? `<button type="button" class="link" data-act="wkpick" data-v="${k}:first15" title="Weeks 1 to 15, the final exam drugs">Weeks 1-15</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:final" aria-pressed="${finalOn()}" title="Only the ${FINAL_IDS.size} drugs on the PHAR 443 final exam list">${finalOn() ? "&#10003; " : ""}Final drugs</button> &middot; ` : ""}<button type="button" class="link" data-act="wkpick" data-v="${k}:all">All</button> &middot; <button type="button" class="link" data-act="wkpick" data-v="${k}:none">None</button></span></div>${st[k + "fold"] ? `<p class="note wkfoldnote">${n} of ${c.L.length} weeks on. Tap ${title} to show the schedule.</p>` : ""}<div class="wkbody"${st[k + "fold"] ? " hidden" : ""}>${body + more}<p class="note">${k === "p3" ? weekNote3() : weekNote()}</p></div><div class="chips" aria-label="Weekly question types">${WK_TYPES.map((x) => `<button type="button" class="chip" data-act="wktype" data-v="${x[0]}" aria-pressed="${!(st.wkTypes && st.wkTypes[x[0]] === false)}">${x[1]}</button>`).join("")}</div></div>`;
   }
   function chooseQ(karen) {
     let qs = poolQs();
@@ -25870,9 +25898,26 @@ My notes:
     };
     const chipOf = (k) => {
       const m = ms[k] || { n: 0, s: 0 };
-      return `<button type="button" class="chip tp" data-act="topic" data-v="${k}" aria-pressed="${!!st.topics[k]}" data-find="${esc((CHIP[k] || CATNAME[k]).toLowerCase())}"><span class="cn">${CHIP[k] || CATNAME[k]}${k === "TOP" && curWeek() ? ' <small class="mc wk">wk ' + curWeek() + "</small>" : ""}${mc[k] ? ` <small class="mc">${mc[k]} missed</small>` : ""}</span>${bar(m.n, m.s)}</button>`;
+      return `<button type="button" class="chip tp" data-act="topic" data-v="${k}" aria-pressed="${!!st.topics[k]}" data-find="${esc(((CHIP[k] || CATNAME[k]) + " " + secKw(k)).toLowerCase())}"><span class="cn">${CHIP[k] || CATNAME[k]}${k === "TOP" && curWeek() ? ' <small class="mc wk">wk ' + curWeek() + "</small>" : ""}${mc[k] ? ` <small class="mc">${mc[k]} missed</small>` : ""}</span>${bar(m.n, m.s)}</button>`;
     };
     const total = CATS.filter((c) => c[0] !== "MY" || S.decks.length).length, onN = CATS.filter((c) => st.topics[c[0]] && (c[0] !== "MY" || S.decks.length)).length;
+    const codeOf = (c) => c.sched === "p2" ? [...new Set(WKCFG.p2.L.filter((w) => wkInSem(w, sem)).map((w) => w.t))].join(" / ") || c.code : c.code;
+    const chipBlock = (c, cats) => {
+      if (!c.groups) return `<div class="chips">${cats.map(chipOf).join("")}</div>`;
+      const used = {};
+      let h = "";
+      c.groups.forEach((g) => {
+        const ks = g[1].filter((k) => cats.indexOf(k) >= 0);
+        if (!ks.length) return;
+        ks.forEach((k) => {
+          used[k] = 1;
+        });
+        h += `<div class="chgrp"><b class="chgh">${esc(g[0])}</b><div class="chips">${ks.map(chipOf).join("")}</div></div>`;
+      });
+      const rest = cats.filter((k) => !used[k]);
+      if (rest.length) h += `<div class="chgrp"><div class="chips">${rest.map(chipOf).join("")}</div></div>`;
+      return h;
+    };
     const card = (c) => {
       const cats = courseCats(c);
       if (!cats.length) return "";
@@ -25886,17 +25931,18 @@ My notes:
         }
       });
       const status = on === 0 ? "off" : on === cats.length ? cats.length === 1 ? "on" : "all " + cats.length + " on" : on + " of " + cats.length + " on";
-      return `<details class="crs${on ? "" : " off"}" data-crs="${c.id}"${open ? " open" : ""}><summary><i class="caret" aria-hidden="true"></i><span class="crsn"><b>${esc(c.name)}</b><small>${c.code ? esc(c.code) + " · " : ""}${esc(c.tag)}</small></span><span class="crsst">${status}</span>${bar(n, sn)}</summary>
+      return `<details class="crs${on ? "" : " off"}" data-crs="${c.id}"${open ? " open" : ""}><summary><i class="caret" aria-hidden="true"></i><span class="crsn"><b>${esc(c.name)}</b><small>${codeOf(c) ? esc(codeOf(c)) + " · " : ""}${esc(c.tag)}</small></span><span class="crsst">${status}</span>${bar(n, sn)}</summary>
         <div class="crsb"><div class="crsr"><span class="note">${esc(c.note)}</span><span class="grpr"><button type="button" class="link" data-act="course-all" data-v="${c.id}">All</button> &middot; <button type="button" class="link" data-act="course-none" data-v="${c.id}">None</button> &middot; <button type="button" class="link${courseOnly(c) ? " arm" : ""}" data-act="course-only" data-v="${c.id}">${courseOnly(c) ? "Only this (tap to undo)" : "Only this"}</button></span></div>
-        ${c.nochip ? "" : `<div class="chips">${cats.map(chipOf).join("")}</div>`}${c.sched ? wkSchedHTML(c.sched, c.sched === "p3" ? "Weekly schedule" : "Weekly schedule") : ""}</div></details>`;
+        ${c.nochip ? "" : chipBlock(c, cats)}${c.sched ? wkSchedHTML(c.sched, c.sched === "p3" ? "Weekly schedule" : "Weekly schedule") : ""}</div></details>`;
     };
-    const yr = curYear(), inY = COURSES.filter((c) => c.year === yr && courseCats(c).length).concat(COURSES.filter((c) => c.year === "all" && courseCats(c).length)), sched = inY.find((c) => c.sched);
-    const quick = [`<button type="button" class="chip" data-act="year-only" data-v="${yr}" aria-pressed="${yearOnly(yr)}">Only ${yr} topics</button>`].concat(sched ? [`<button type="button" class="chip" data-act="week-only" data-v="${sched.sched}" aria-pressed="${weekOnly(sched.sched)}">This week’s drugs only</button>`] : []).concat(inY.filter((c) => c.id !== "my" && c.id !== "core").map((c) => `<button type="button" class="chip" data-act="course-only" data-v="${c.id}" aria-pressed="${courseOnly(c)}">Only ${esc(c.short || c.name)}</button>`)).join("");
+    const sem = curSem(), yr = curYear(), inY = COURSES.filter((c) => c.year === yr && courseIn(c, sem) && courseCats(c).length).concat(COURSES.filter((c) => c.year === "all" && courseIn(c, sem) && courseCats(c).length)), sched = inY.find((c) => c.sched);
+    const quick = [`<button type="button" class="chip" data-act="year-only" data-v="${yr}" aria-pressed="${yearOnly(yr)}">Only ${yr} ${esc(semInfo(sem).short)} topics</button>`].concat(sched ? [`<button type="button" class="chip" data-act="week-only" data-v="${sched.sched}" aria-pressed="${weekOnly(sched.sched)}">This week’s drugs only</button>`] : []).concat(inY.filter((c) => c.id !== "my" && c.id !== "core").map((c) => `<button type="button" class="chip" data-act="course-only" data-v="${c.id}" aria-pressed="${courseOnly(c)}">Only ${esc(c.short || c.name)}</button>`)).join("");
+    const semTog = '<div class="semtog" role="group" aria-label="Semester">' + SEMS.map((x) => `<button type="button" class="semb" data-act="sem" data-v="${x.id}" aria-pressed="${sem === x.id}">${esc(x.name)}</button>`).join("") + "</div>";
     const yearTabs = '<div class="fcab" role="tablist" aria-label="Year">' + YEARS.map((f, i) => `<button type="button" role="tab" class="ftab ft${i + 1}" aria-selected="${yr === f}" data-act="year" data-v="${f}"><span>${f}</span></button>`).join("") + "</div>";
-    const empty = inY.every((c) => c.year === "all") ? `<div class="crs off"><div class="crsb"><p class="note">Nothing is filed under ${yr} yet. Core skills stay available in every year.</p></div></div>` : "";
+    const empty = inY.every((c) => c.year === "all") ? `<div class="crs off"><div class="crsb"><p class="note">Nothing is filed under ${yr} for ${esc(semInfo(sem).name)} yet. Core skills stay available in every semester and year.</p></div></div>` : "";
     const inner = `${hubTabs("set")}
       <div class="tsum"><b>${onN} of ${total} topics on</b><span class="grpr"><button type="button" class="link" data-act="topics-all">All on</button> &middot; <button type="button" class="link" data-act="topics-none">All off</button></span></div>
-      ${yearTabs}<div class="fbody fb-${yr}" role="tabpanel" aria-label="${yr} courses">
+      ${semTog}${yearTabs}<div class="fbody fb-${yr}" role="tabpanel" aria-label="${yr} courses">
       <div class="grp"><b>Quick picks</b><div class="chips">${quick}</div><p class="note">One tap focuses on this year, one course, or this week’s drugs. Tap it again to bring the other topics back.</p></div>
       <label class="find"><span class="vh">Find a topic</span><input type="search" id="tfind" placeholder="Find a topic or week in ${yr}" value="${esc(findQ)}" autocomplete="off"></label>
       <div class="crsl">${inY.map(card).join("")}${empty}</div></div>
@@ -25951,6 +25997,9 @@ My notes:
         wb.querySelectorAll(".upmore").forEach((u) => {
           u.hidden = !!q;
         });
+      });
+      d.querySelectorAll(".chgrp").forEach((g) => {
+        g.hidden = !!q && !g.querySelector(".chip.tp:not([hidden])");
       });
       d.hidden = !!q && !hit;
       if (q && hit) {
@@ -27436,36 +27485,36 @@ My notes:
       ["TOP", "Weekly drugs"],
       ["TP3", "Weekly drugs · P3"],
       ["TP1", "Weekly drugs · P1"],
-      ["B4D", "Exam 4 · digestion and energy carriers"],
-      ["B4C", "Exam 4 · pyruvate dehydrogenase and citric acid cycle"],
-      ["B4E", "Exam 4 · electron transport"],
-      ["B4G", "Exam 4 · gluconeogenesis and Cori cycle"],
-      ["B4PD", "Exam 4 place · digestion and energy carriers"],
-      ["B4PC", "Exam 4 place · citric acid cycle and PDH"],
-      ["B4PE", "Exam 4 place · electron transport"],
-      ["B4PG", "Exam 4 place · gluconeogenesis"],
+      ["B4D", "Biochem · digestion and energy carriers"],
+      ["B4C", "Biochem · pyruvate dehydrogenase and citric acid cycle"],
+      ["B4E", "Biochem · electron transport"],
+      ["B4G", "Biochem · gluconeogenesis and Cori cycle"],
+      ["B4PD", "Biochem place · digestion and energy carriers"],
+      ["B4PC", "Biochem place · citric acid cycle and PDH"],
+      ["B4PE", "Biochem place · electron transport"],
+      ["B4PG", "Biochem place · gluconeogenesis"],
       ["BIOG", "Biochemistry · transcription and translation"],
       ["BIO4", "Biochemistry · metabolism and DNA replication"],
-      ["B4X", "Biochemistry · Exam 4 practice exam"],
-      ["PT4Q", "PharmTox · Exam 4 question bank"],
-      ["PT4S", "PharmTox · Exam 4 study guide"],
-      ["SG1", "PharmTox · Study guide 1: hormone signaling and GH excess"],
-      ["SG2", "PharmTox · Study guide 2: GH deficiency and prolactin"],
-      ["SG3", "PharmTox · Study guide 3: reproductive and posterior pituitary axes"],
-      ["SG4", "PharmTox · Study guide 4: estrogen and progestogens"],
-      ["SG5", "PharmTox · Study guide 5: androgens and gender-affirming therapy"],
-      ["SG6", "PharmTox · Study guide 6: mineral homeostasis and bone"],
+      ["B4X", "Biochemistry · practice exam"],
+      ["PT4Q", "PharmTox · psychiatric and pain drugs question bank"],
+      ["PT4S", "PharmTox · antidepressants, serotonin, pain and stimulants"],
+      ["SG1", "PharmTox · pituitary hormones and GH excess"],
+      ["SG2", "PharmTox · GH deficiency and prolactin"],
+      ["SG3", "PharmTox · reproductive axes and posterior pituitary"],
+      ["SG4", "PharmTox · estrogens and progestogens"],
+      ["SG5", "PharmTox · androgens and gender-affirming therapy"],
+      ["SG6", "PharmTox · calcium, PTH and bone"],
       ["CALC", "Calculations"],
-      ["PT3", "PharmTox · Exam 3 questions"],
-      ["PT3G", "PharmTox · Exam 3 drug practice"],
-      ["PT4", "PharmTox · Exam 4 drug practice"],
-      ["TH3", "Therapeutics · Exam 3"],
-      ["ASD", "Med Chem · Exam 3 antiseizure drugs"],
-      ["CHO", "Med Chem · Exam 3 cholinergic drugs"],
-      ["MET3", "Med Chem · Exam 3 metabolism (tap the site)"],
-      ["MCF", "Med Chem · Final exam review"],
-      ["MCS", "Med Chem · Final exam structures (experimental)"],
-      ["EX3", "Med Chem · Exam 3 cram (professor review)"],
+      ["PT3", "PharmTox · adrenergic and CNS drugs"],
+      ["PT3G", "PharmTox · adrenergic and CNS drug practice"],
+      ["PT4", "PharmTox · mania and psychosis drugs"],
+      ["TH3", "Therapeutics · IBD, ulcers, hemorrhoids"],
+      ["ASD", "Med Chem · antiseizure drugs"],
+      ["CHO", "Med Chem · cholinergic drugs"],
+      ["MET3", "Med Chem · metabolism (tap the site)"],
+      ["MCF", "Med Chem · multiple choice and true/false review"],
+      ["MCS", "Med Chem · structures (tap the site, experimental)"],
+      ["EX3", "Med Chem · sedatives, seizure and cholinergic cram set"],
       ["TH3F", "Therapeutics · IBS, constipation, diarrhea"],
       ["TH3C", "Therapeutics · Contraceptives"],
       ["GER", "Therapeutics · Geriatrics"],
@@ -27476,27 +27525,47 @@ My notes:
     CATNAME = {};
     CATS.forEach((c) => CATNAME[c[0]] = c[1]);
     COURSES = [
-      { id: "core", name: "Core skills", tag: "Every year", year: "all", cats: ["BG", "CL", "MOA", "AE", "DDI", "CN", "AD", "SIG", "CALC", "HIM"], note: "The everyday counter questions: names, classes, mechanisms, side effects, interactions, counseling, antidotes, sig and law, calculations, and Andy’s heart failure questions." },
-      { id: "p443", name: "PharmTox", code: "PHAR 443", tag: "P2", year: "P2", cats: ["PT3", "PT3G", "PT4Q", "PT4S", "SG1", "SG2", "SG3", "SG4", "SG5", "SG6", "PT4"], note: "The PharmTox exam question sets." },
-      { id: "p451", name: "Therapeutics", code: "PHAR 451", tag: "P2", year: "P2", cats: ["TH3F", "TH3C", "TH3", "GER"], note: "Exam 3 GI and contraception topics, and geriatrics." },
-      { id: "p421", name: "Medicinal Chemistry", code: "PHAR 421", tag: "P2", year: "P2", cats: ["MCF", "MCS", "EX3", "ASD", "CHO", "MET3"], note: "Final exam review (all multiple choice and true/false from Exams 1 to 3, plus the structure questions), then Exam 3: start with the cram tab (built from the professor’s study guide), then antiseizure, cholinergic and tap-the-site metabolism." },
-      { id: "p432", name: "Clinical Pharmacokinetics", code: "PHAR 432", tag: "P2", year: "P2", cats: ["KIN"], note: "Final review from Exams 1, 2 and 3: select-all-that-apply and true/false questions, no timer. The math problems from the same exams are in the compounding lab (menu > Switch to compounding, then Settings > Compounding pharmacy > Exam math), where you can open the exam equation sheets beside the bench." },
-      { id: "p2top", name: "Weekly drugs", code: "PHAR 443", tag: "P2", year: "P2", cats: ["TOP"], sched: "p2", nochip: 1, note: "Weekly drug sheets for PharmTox, one set per week." },
-      { id: "p1bio", name: "Biochemistry", tag: "P1", year: "P1", cats: ["B4X", "B4D", "B4C", "B4E", "B4G", "B4PD", "B4PC", "B4PE", "B4PG", "BIOG", "BIO4"], note: "Exam 4: digestion, citric acid cycle, electron transport and gluconeogenesis (questions, plus drag-and-place pathway cards). Then the older gene expression and metabolism tests." },
-      { id: "p1top", name: "Top 300 weekly drugs", short: "Top 300", tag: "P1", year: "P1", cats: ["TP1"], sched: "p1", note: "Brand, generic and indication for the Top 300, most prescribed first. Starts Jan 12: top 20, 35, 50, 65, 80, 90, 100 and on to 300. Each week adds new drugs and the earlier weeks stay on for review." },
-      { id: "p3top", name: "Top 300 weekly drugs", short: "Top 300", tag: "P3", year: "P3", cats: ["TP3"], sched: "p3", note: "Drug list sheets by system, one set per week." },
-      { id: "p553", name: "Therapeutics III", code: "PHAR 553", tag: "P3", year: "P3", cats: ["T553"], note: "Syllabus topics: asthma, COPD, renal, diabetes, gout, migraine, RA and SLE, thyroid, liver, hepatitis, blood pressure, lipids, pain, nutrition, fluids and electrolytes." },
-      { id: "my", name: "My studies", tag: "Yours", year: "all", cats: ["MY"], note: "Decks you wrote or imported from Quizlet. Add and manage them on the My studies tab." }
+      { id: "core", name: "Core skills", tag: "Every year", year: "all", sem: "all", cats: ["BG", "CL", "MOA", "AE", "DDI", "CN", "AD", "SIG", "CALC", "HIM"], note: "The everyday counter questions: names, classes, mechanisms, side effects, interactions, counseling, antidotes, sig and law, calculations, and Andy’s heart failure questions." },
+      { id: "p443", name: "PharmTox", code: "PHAR 443", tag: "P2", year: "P2", sem: "F26", cats: ["PT3", "PT3G", "PT4Q", "PT4S", "SG1", "SG2", "SG3", "SG4", "SG5", "SG6", "PT4"], groups: [["Adrenergic and CNS drugs", ["PT3", "PT3G"]], ["Psychiatry, pain and stimulants", ["PT4", "PT4S", "PT4Q"]], ["Endocrine drugs", ["SG1", "SG2", "SG3", "SG4", "SG5", "SG6"]]], note: "PharmTox by subject: adrenergic and CNS drugs, psychiatry and pain, and the endocrine drugs." },
+      { id: "p451", name: "Therapeutics", code: "PHAR 451", tag: "P2", year: "P2", sem: "F26", cats: ["TH3F", "TH3", "TH3C", "GER"], groups: [["Gastrointestinal", ["TH3F", "TH3"]], ["Women’s health", ["TH3C"]], ["Older adults", ["GER"]]], note: "Gastrointestinal topics, contraception and geriatrics." },
+      { id: "p421", name: "Medicinal Chemistry", code: "PHAR 421", tag: "P2", year: "P2", sem: "F26", cats: ["ASD", "CHO", "MET3", "MCS", "EX3", "MCF"], groups: [["Nervous system drugs", ["ASD", "CHO"]], ["Structures and metabolism (tap the site)", ["MET3", "MCS"]], ["Review sets", ["EX3", "MCF"]]], note: "Antiseizure and cholinergic drugs, then structure and metabolism questions where you tap the site. Review sets mix several topics for cramming." },
+      { id: "p432", name: "Clinical Pharmacokinetics", code: "PHAR 432", tag: "P2", year: "P2", sem: "F26", cats: ["KIN"], note: "Review questions: select-all-that-apply and true/false questions, no timer. The math problems from the same exams are in the compounding lab (menu > Switch to compounding, then Settings > Compounding pharmacy > Exam math), where you can open the exam equation sheets beside the bench." },
+      { id: "p2top", name: "Weekly drugs", code: "PHAR 443", tag: "P2", year: "P2", sem: "both", cats: ["TOP"], sched: "p2", nochip: 1, note: "Weekly drug sheets for PharmTox, one set per week." },
+      { id: "p1bio", name: "Biochemistry", tag: "P1", year: "P1", sem: "F26", cats: ["B4D", "B4PD", "B4C", "B4PC", "B4E", "B4PE", "B4G", "B4PG", "BIOG", "BIO4", "B4X"], groups: [["Digestion and energy carriers", ["B4D", "B4PD"]], ["Citric acid cycle", ["B4C", "B4PC"]], ["Electron transport", ["B4E", "B4PE"]], ["Gluconeogenesis", ["B4G", "B4PG"]], ["Genes and metabolism", ["BIOG", "BIO4"]], ["Review sets", ["B4X"]]], note: "Biochemistry by pathway: digestion, citric acid cycle, electron transport and gluconeogenesis (questions plus drag-and-place pathway cards), then gene expression, metabolism and DNA replication." },
+      { id: "p1top", name: "Top 300 weekly drugs", short: "Top 300", tag: "P1", year: "P1", sem: "S27", cats: ["TP1"], sched: "p1", note: "Brand, generic and indication for the Top 300, most prescribed first. Starts Jan 12: top 20, 35, 50, 65, 80, 90, 100 and on to 300. Each week adds new drugs and the earlier weeks stay on for review." },
+      { id: "p3top", name: "Top 300 weekly drugs", short: "Top 300", tag: "P3", year: "P3", sem: "F26", cats: ["TP3"], sched: "p3", note: "Drug list sheets by system, one set per week." },
+      { id: "p553", name: "Therapeutics III", code: "PHAR 553", tag: "P3", year: "P3", sem: "F26", cats: ["T553"], note: "Syllabus topics: asthma, COPD, renal, diabetes, gout, migraine, RA and SLE, thyroid, liver, hepatitis, blood pressure, lipids, pain, nutrition, fluids and electrolytes." },
+      { id: "my", name: "My studies", tag: "Yours", year: "all", sem: "all", cats: ["MY"], note: "Decks you wrote or imported from Quizlet. Add and manage them on the My studies tab." }
     ];
-    CHIP = { KIN: "Final review: select all and true/false (Exams 1 to 3)", B4X: "Exam 4: practice exam (all 40 questions)", B4D: "Exam 4: digestion and energy carriers", B4C: "Exam 4: pyruvate dehydrogenase and citric acid cycle", B4E: "Exam 4: electron transport", B4G: "Exam 4: gluconeogenesis and Cori cycle", B4PD: "Exam 4 drag and place: digestion and energy carriers", B4PC: "Exam 4 drag and place: citric acid cycle and PDH", B4PE: "Exam 4 drag and place: electron transport", B4PG: "Exam 4 drag and place: gluconeogenesis", EX3: "Exam 3 cram: professor’s review (all three topics)", ASD: "Exam 3: antiseizure drugs", CHO: "Exam 3: cholinergic drugs", MET3: "Exam 3: metabolism (tap the site)", MCF: "Final exam review: multiple choice and true/false (Exams 1 to 3)", MCS: "Final exam review: chemical structures (tap the site, experimental)", TOP: "Weekly drugs", PT3: "Exam 3: your exam questions", PT3G: "Exam 3: drug-list practice", BIOG: "Biochem: transcription and translation", BIO4: "Biochem: metabolism and DNA replication", PT4Q: "Exam 4: PharmTox question bank", PT4S: "Exam 4: study guide (mania, serotonin, antidepressants, opioids)", SG1: "Study guide 1: hormone signaling and GH excess", SG2: "Study guide 2: GH deficiency and prolactin", SG3: "Study guide 3: reproductive and posterior pituitary axes", SG4: "Study guide 4: estrogen and progestogens", SG5: "Study guide 5: androgens and gender-affirming therapy", SG6: "Study guide 6: mineral homeostasis and bone", PT4: "Exam 4: mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "Exam 3: IBD, ulcers, hemorrhoids and the rest", TH3F: "Exam 3: IBS, constipation, diarrhea", TH3C: "Exam 3: contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
+    CHIP = { KIN: "Select all and true/false review", B4X: "Practice exam (all 40 questions)", B4D: "Digestion and energy carriers", B4C: "Pyruvate dehydrogenase and citric acid cycle", B4E: "Electron transport", B4G: "Gluconeogenesis and Cori cycle", B4PD: "Digestion and energy carriers (drag and place)", B4PC: "Citric acid cycle and PDH (drag and place)", B4PE: "Electron transport (drag and place)", B4PG: "Gluconeogenesis (drag and place)", EX3: "Sedatives, seizure and cholinergic drugs: cram set", ASD: "Antiseizure drugs", CHO: "Cholinergic drugs", MET3: "Metabolism: where the liver acts (tap the site)", MCF: "Multiple choice and true/false (all topics)", MCS: "Chemical structures (tap the site, experimental)", TOP: "Weekly drugs", PT3: "Adrenergic and CNS drugs: mixed questions", PT3G: "Adrenergic and CNS drugs: drug-list practice", BIOG: "Transcription and translation", BIO4: "Metabolism and DNA replication", PT4Q: "Psychiatric and pain drugs: question bank", PT4S: "Antidepressants, serotonin, pain and stimulants", SG1: "Pituitary hormones and GH excess", SG2: "GH deficiency and prolactin", SG3: "Reproductive axes and posterior pituitary", SG4: "Estrogens and progestogens", SG5: "Androgens and gender-affirming therapy", SG6: "Calcium, PTH and bone", PT4: "Mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "IBD, ulcers, hemorrhoids and bowel prep", TH3F: "IBS, constipation and diarrhea", TH3C: "Contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
+    secKwC = null;
+    secKw = (k) => {
+      if (!secKwC) {
+        secKwC = {};
+        BANK.forEach((q) => {
+          if (q.t) (secKwC[q.c] = secKwC[q.c] || {})[q.t] = 1;
+        });
+      }
+      return secKwC[k] ? Object.keys(secKwC[k]).join(" ") : "";
+    };
     courseCats = (c) => c.cats.filter((k) => k !== "MY" || S.decks.length);
     YEARS = ["P1", "P2", "P3"];
     curYear = () => YEARS.indexOf(S.set.year) >= 0 ? S.set.year : "P2";
+    SEMS = [{ id: "F26", name: "Fall 2026", short: "Fall", from: "2026-07-01", to: "2026-12-19" }, { id: "S27", name: "Spring 2027", short: "Spring", from: "2026-12-20", to: "2027-06-30" }];
+    semOfDate = (d) => {
+      const s = SEMS.find((x) => d >= x.from && d <= x.to);
+      return s ? s.id : d < SEMS[0].from ? SEMS[0].id : SEMS[SEMS.length - 1].id;
+    };
+    curSem = () => SEMS.some((x) => x.id === S.set.sem) ? S.set.sem : semOfDate(todayStr());
+    semInfo = (id) => SEMS.find((x) => x.id === id) || SEMS[0];
+    semHas = (c, sem) => !c.sem || c.sem === "all" || c.sem === "both" || c.sem === sem;
+    wkInSem = (w, sem) => semOfDate(w.from) === sem;
+    courseIn = (c, sem) => semHas(c, sem) && (!c.sched || WKCFG[c.sched].L.some((w) => wkInSem(w, sem)));
     inYear = (c, y) => c.year === "all" || c.year === y;
-    yearCats = (y) => {
-      const o = [];
+    yearCats = (y, sem) => {
+      const o = [], sm = sem || curSem();
       COURSES.forEach((c) => {
-        if (inYear(c, y)) o.push.apply(o, courseCats(c));
+        if (inYear(c, y) && courseIn(c, sm)) o.push.apply(o, courseCats(c));
       });
       return o;
     };
@@ -27507,11 +27576,11 @@ My notes:
       SG4: ["A patient asked about hormone therapy.", "I need to check the estrogen options for a patient.", "Can you explain this contraception question?"],
       SG5: ["A patient asked about testosterone and fertility.", "Quick check on the androgen drugs.", "Can you review gender-affirming therapy with me?"],
       SG6: ["I am reviewing calcium, PTH and bone.", "A patient asked about her osteoporosis drug.", "Quick check on the mineral drugs."],
-      KIN: ["The pharmacokinetics consult service sent me with a question.", "Can you check my reasoning on this drug level?", "My preceptor asked me to explain this.", "Quick check before the final."],
+      KIN: ["The pharmacokinetics consult service sent me with a question.", "Can you check my reasoning on this drug level?", "My preceptor asked me to explain this.", "Quick check before the exam."],
       EX3: ["I have a test coming up on my medicines. Can you quiz me?", "Can you help me understand how my sleep and seizure medicines work?", "Quick question about how this drug acts."],
       ASD: ["My neurologist changed my seizure medicine, can you explain it?", "I want to understand how my seizure drug is handled by the body.", "Quick question about my antiseizure prescription."],
       CHO: ["My doctor said this one acts on acetylcholine. What does that mean?", "Can you explain how this nerve and muscle drug works?", "I keep hearing about cholinergic drugs. Help?"],
-      MCF: ["Quick check before the medicinal chemistry final.", "Can you test me on structure and activity?", "My professor asked me to explain this."],
+      MCF: ["Quick check on medicinal chemistry.", "Can you test me on structure and activity?", "My professor asked me to explain this."],
       MCS: ["Can you show me what the liver does to this molecule?", "Where on this structure does the enzyme act?", "I need to know which group matters here."],
       MET3: ["Can you show me where my medicine is broken down?", "I was told my liver changes this drug. Where on the molecule?", "Show me what the liver does to it."],
       BG: ["Doc wrote the brand name, can you match it?", "My insurance wants the generic.", "The label on my bottle looks different."],
@@ -27524,10 +27593,10 @@ My notes:
       SIG: ["I cannot read the doctor handwriting.", "The prescription is confusing, can you check?", "The auditor stopped by, quick question."],
       CALC: ["The nurse needs this calculation checked.", "Please double-check this dose.", "Compounding order just came in."],
       TOP: ["This one is on this week's drug list.", "Quiz week! Do you know this one?", "Straight off the Top 300 sheet."],
-      B4D: ["Biochem Exam 4: how food is digested.", "Digestion and energy carriers.", "Enzymes, hormones and vitamins."],
-      B4C: ["Biochem Exam 4: the citric acid cycle.", "Pyruvate to CO2: what is made?", "Around the cycle."],
-      B4E: ["Biochem Exam 4: electron transport.", "Complexes, carriers and protons.", "From NADH to oxygen."],
-      B4G: ["Biochem Exam 4: making glucose.", "Gluconeogenesis and the Cori cycle.", "Bypass the irreversible steps."],
+      B4D: ["Biochem: how food is digested.", "Digestion and energy carriers.", "Enzymes, hormones and vitamins."],
+      B4C: ["Biochem: the citric acid cycle.", "Pyruvate to CO2: what is made?", "Around the cycle."],
+      B4E: ["Biochem: electron transport.", "Complexes, carriers and protons.", "From NADH to oxygen."],
+      B4G: ["Biochem: making glucose.", "Gluconeogenesis and the Cori cycle.", "Bypass the irreversible steps."],
       B4PD: ["Drag and place: digestion.", "Place each enzyme, hormone and carrier."],
       B4PC: ["Drag and place: the citric acid cycle.", "Place molecules, enzymes and products."],
       B4PE: ["Drag and place: electron transport.", "Place the complexes, carriers and protons."],

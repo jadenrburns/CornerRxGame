@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 900 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.route('**/three.min.js', r => r.fulfill({ path: 'three-stub2.js', contentType: 'text/javascript' }));
-  const SEED = JSON.stringify({ me: { done: true, name: 'T', look: {} }, served: 30, correct: 25, tutDone: true, playSec: 999, set: { topics: { PT4: false } } });
+  const SEED = JSON.stringify({ me: { done: true, name: 'T', look: {} }, served: 30, correct: 25, tutDone: true, playSec: 999, set: { sem: 'F26', topics: { PT4: false } } });
   // seed the save from the page itself, not an init script: init scripts re-run on reload and a file:// quirk sometimes makes localStorage read empty there, which would wipe the save under test
   await p.goto('file://' + process.cwd() + '/corner-rx.html?noconf=1'); await p.evaluate(s => localStorage.setItem('cornerRx.v1', s), SEED);
   await p.goto('file://' + process.cwd() + '/corner-rx.html?noconf=1'); await p.waitForTimeout(800);
@@ -29,8 +29,9 @@ const { chromium } = require('playwright');
   if (!(c.TP3 && c.T553 && c.BG && !c.TOP && !c.TH3)) fail.push('year-only P3 ' + JSON.stringify(c));
   await act('year-only', 'P3'); c = await chips(); if (!(c.TOP && c.TH3 && !c.PT4)) fail.push('year-only undo ' + JSON.stringify(c));
   await act('year', 'P1');
+  await act('sem', 'S27'); // Top 300 weekly drugs run in the spring
   if (!(await p.evaluate(() => /Top 300 weekly drugs/.test(document.querySelector('.crsl').textContent) && !!document.querySelector('[data-v="p1:201"]')))) fail.push('P1 Top 300 card');
-  await act('year', 'P2');
+  await act('sem', 'F26'); await act('year', 'P2');
   // Only this course, then undo
   await act('course-only', 'p451'); c = await chips();
   if (!(c.TH3 && c.GER && !c.BG && !c.TOP && !c.TP3)) fail.push('course-only p451 ' + JSON.stringify(c));
