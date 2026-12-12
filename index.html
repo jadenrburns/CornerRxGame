@@ -1459,7 +1459,7 @@ if(navigator.webdriver||/[?&]noload=1/.test(location.search))rm();else setTimeou
   <nav class="menu" id="menu" aria-label="Game menu">
     <button type="button" data-act="sheet-ups"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><span>Upgrades</span></button>
     <button type="button" data-act="sheet-prog"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8"/></svg></i><span>Progress &amp; awards</span></button>
-    <button type="button" data-act="quests"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 11h6M9 15h6"/></svg></i><span>Quests <em id="questbadge" class="dgbadge" hidden></em></span></button>
+    <button type="button" data-act="quests" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 11h6M9 15h6"/></svg></i><span>Quests <em id="questbadge" class="dgbadge" hidden></em></span></button>
     <button type="button" data-act="daily"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l5-5"/></svg></i><span>Daily goals <em id="dailybadge" class="dgbadge"></em></span></button>
     <button type="button" data-act="mic"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.6"/><circle cx="14.5" cy="9" r="1"/><circle cx="14" cy="14" r="2"/></svg></i><span>Microbe lab <em id="micbadge" class="dgbadge"></em></span></button>
     <button type="button" data-act="board"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg></i><span>Leaderboard</span></button>
@@ -20208,6 +20208,14 @@ My notes:
     S.quest.seen = S.quest.seen || [];
     return S.quest;
   }
+  function questOffer() {
+    const st = qState(), n = QUESTS.length, w = Math.floor(Date.now() / (14 * 864e5));
+    for (let k = 0; k < n; k++) {
+      const q = QUESTS[(w + k) % n];
+      if (!st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate) return q.id;
+    }
+    return null;
+  }
   function questAccept(id) {
     const q = questById(id), st = qState();
     if (!q || !questOpen(q)) return;
@@ -20272,7 +20280,7 @@ My notes:
       if (questOpen(q) && st.seen.indexOf(q.id) < 0) {
         st.seen.push(q.id);
         ch = true;
-        if (S.tutDone !== false && (S.served || 0) > 3) toast("New quest: " + q.name + ". Open Quests in the menu.");
+        if (S.tutDone !== false && (S.served || 0) > 3) toast("A strange note was left on the counter. Check the Quests menu.");
       }
     });
     QUESTS.forEach((q) => {
@@ -20323,8 +20331,10 @@ My notes:
     const b = $("#questbadge");
     if (!b) return;
     const st = qState(), open = QUESTS.filter(questOpen).length, act2 = Object.keys(st.on).length;
-    b.textContent = open ? "new " + open : act2 ? act2 + " active" : "";
+    b.textContent = open ? "new" : act2 ? act2 + " active" : "";
     b.hidden = !b.textContent;
+    const btn = b.closest("button");
+    if (btn) btn.hidden = !(open || act2 || Object.keys(st.done).length || st.seen.length);
   }
   function questHTML() {
     const st = qState(), done = Object.keys(st.done).length;
@@ -20338,11 +20348,11 @@ My notes:
       if (fin) body = `<p class="note">Finished. ${esc(q.outro)}</p><p class="qrew">Reward kept: ${esc(q.rwText)}</p>`;
       else if (s) body = `<ol class="dglist">${q.steps.map((_, j) => stepLi(q, s, j)).join("")}</ol><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
       else if (open) body = `<p class="note">${esc(q.intro)}</p><p class="qrew">Reward: ${esc(q.rwText)}</p><div class="btnrow"><button type="button" class="btn go" data-act="quest-go" data-v="${q.id}">Start quest</button></div>`;
-      else body = `<p class="note">Answer ${Math.max(0, q.gate - (S.correct || 0))} more questions correctly to unlock this quest.</p><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      else return "";
       return `<section class="qcard${fin ? " done" : s ? " on" : open ? " open" : " lock"}"><h4><span aria-hidden="true">${fin ? "✔️" : open || s ? q.e : "🔒"}</span> ${esc(q.name)}</h4>${body}</section>`;
     };
     const order = QUESTS.slice().sort((a, b) => (st.on[b.id] ? 1 : 0) - (st.on[a.id] ? 1 : 0) || (questOpen(b) ? 1 : 0) - (questOpen(a) ? 1 : 0) || (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0));
-    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} of ${QUESTS.length} finished. Each quest is a short story with study steps. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join("")}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} quest${done === 1 ? "" : "s"} finished. Quests turn up now and then. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join("") || '<p class="note">Nothing right now. Keep studying and check back.</p>'}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
   function specialRoll() {
     if (forceSp) return null;
@@ -22595,10 +22605,7 @@ My notes:
       days: { t: (n) => "Study on " + n + " different days (5 right answers each day)", ic: "📆" }
     };
     questById = (id) => QUESTS.find((q) => q.id === id);
-    questOpen = (q) => {
-      const st = qState();
-      return !st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate;
-    };
+    questOpen = (q) => questOffer() === q.id;
     RC_DELAY = 864e5;
     RC_MAX = 10;
     RC_LINES = ["Hi again! I came in a while back and the answer did not stick. Can we go over it?", "Remember me? I still have the same question from last time.", "I am back. I wrote the question on my hand so I would not forget it."];
@@ -24972,7 +24979,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 196;
+    GAME_VERSION = 197;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -25248,7 +25255,7 @@ My notes:
       set_micR(null);
       openView("mic");
     }, onPoster: (id) => postOpen(id), onMicSite: (id) => micSiteClick(id), onMicDish: (id) => micDishClick(id), onMicPaper: (id, row) => micPaperClick(id, row), notesInfo: customCount, karenRoll, sweatyRoll, elderRoll, eventRoll, onVisitor: visitClick, onVisitorArrive: visitArrive, capsuleOk, onCapsule, onBrain: synEnter, onSynSite, onEvt, pillOk, onPill, pillBoost: () => gearBuff().pills, onPhone: openPhone, onPolice: policeCome, himOk, onHimSpawn, onHimAngel: himAngelOk, onHimLand: himLand, onHimBless, onFp: fpClick, sign: () => shopName() + "|" + tierName() + " #" + (S.franchises + 1) });
-    window.__rxDbg = () => ({ QUESTS, questTick, questAccept, questOpen, questHTML, semOfDate, curSem, openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
+    window.__rxDbg = () => ({ QUESTS, questTick, questAccept, questOpen, questOffer, questHTML, semOfDate, curSem, openShift, shiftSnap, mus: MUS, micDbg: () => ({ get R() {
       return micR;
     }, get inLab() {
       return micIn;

@@ -14,7 +14,8 @@ const { chromium } = require('playwright');
     Q.forEach(q => { if (!q.steps.length || !q.rw.length || !q.rwText || /—|–/.test(JSON.stringify(q))) out.bad.push(q.id); });
     D.S.streak = 0;
     Q.forEach(q => {
-      D.questAccept(q.id);
+      const rn = Date.now; for (let w = 0; w < 8 && D.questOffer() !== q.id; w++) { const base = rn.call(Date); Date.now = () => base + w * 14 * 864e5; } if (D.questOffer() !== q.id) out.bad.push('offer ' + q.id);
+      D.questAccept(q.id); Date.now = rn;
       for (let g = 0; g < 400 && D.S.quest.on[q.id]; g++) {
         const sp = q.steps[D.S.quest.on[q.id].i];
         if (sp.k === 'days') { const s = D.S.quest.on[q.id]; s.dd['2026-01-0' + (Object.keys(s.dd).length + 1)] = 5; }

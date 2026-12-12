@@ -448,7 +448,13 @@
   };
   function qState() { if (!S.quest) S.quest = { on: {}, done: {}, seen: [] }; S.quest.on = S.quest.on || {}; S.quest.done = S.quest.done || {}; S.quest.seen = S.quest.seen || []; return S.quest; }
   const questById = id => QUESTS.find(q => q.id === id);
-  const questOpen = q => { const st = qState(); return !st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate; };
+  /* secret quests: one is offered at a time and the offer rotates every 14 days; nothing about locked quests is shown */
+  function questOffer() {
+    const st = qState(), n = QUESTS.length, w = Math.floor(Date.now() / (14 * 864e5));
+    for (let k = 0; k < n; k++) { const q = QUESTS[(w + k) % n]; if (!st.done[q.id] && !st.on[q.id] && (S.correct || 0) >= q.gate) return q.id; }
+    return null;
+  }
+  const questOpen = q => questOffer() === q.id;
   function questAccept(id) {
     const q = questById(id), st = qState(); if (!q || !questOpen(q)) return;
     st.on[id] = { i: 0, n: 0, b: S.micOK || 0, dd: {} }; save(); questBadge(); if (view === 'quests') renderPanel();
@@ -471,7 +477,7 @@
   }
   function questTick(ev) {
     const st = qState(); let ch = false;
-    QUESTS.forEach(q => { if (questOpen(q) && st.seen.indexOf(q.id) < 0) { st.seen.push(q.id); ch = true; if (S.tutDone !== false && (S.served || 0) > 3) toast('New quest: ' + q.name + '. Open Quests in the menu.'); } });
+    QUESTS.forEach(q => { if (questOpen(q) && st.seen.indexOf(q.id) < 0) { st.seen.push(q.id); ch = true; if (S.tutDone !== false && (S.served || 0) > 3) toast('A strange note was left on the counter. Check the Quests menu.'); } });
     QUESTS.forEach(q => {
       const s = st.on[q.id]; if (!s) return;
       for (let guard = 0; guard < 6 && st.on[q.id]; guard++) {
@@ -496,7 +502,7 @@
     if (ch) { save(); questBadge(); if (view === 'quests') renderPanel(); }
     else if (ev) questBadge();
   }
-  function questBadge() { const b = $('#questbadge'); if (!b) return; const st = qState(), open = QUESTS.filter(questOpen).length, act = Object.keys(st.on).length; b.textContent = open ? 'new ' + open : act ? act + ' active' : ''; b.hidden = !b.textContent; }
+  function questBadge() { const b = $('#questbadge'); if (!b) return; const st = qState(), open = QUESTS.filter(questOpen).length, act = Object.keys(st.on).length; b.textContent = open ? 'new' : act ? act + ' active' : ''; b.hidden = !b.textContent; const btn = b.closest('button'); if (btn) btn.hidden = !(open || act || Object.keys(st.done).length || st.seen.length); }
   function questHTML() {
     const st = qState(), done = Object.keys(st.done).length;
     const stepLi = (q, s, j) => { const sp = q.steps[j], past = j < s.i, now = j === s.i, n = past ? sp.n : now ? s.n : 0; return `<li class="${past ? 'done' : ''}"><span class="dgic" aria-hidden="true">${past ? '✔️' : QSTEP[sp.k].ic}</span><div><b>${esc(QSTEP[sp.k].t(sp.n))}</b><div class="dgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${sp.n}" aria-valuenow="${n}"><i style="width:${Math.round(100 * n / sp.n)}%"></i></div></div><small>${n}/${sp.n}</small></li>`; };
@@ -506,11 +512,11 @@
       if (fin) body = `<p class="note">Finished. ${esc(q.outro)}</p><p class="qrew">Reward kept: ${esc(q.rwText)}</p>`;
       else if (s) body = `<ol class="dglist">${q.steps.map((_, j) => stepLi(q, s, j)).join('')}</ol><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
       else if (open) body = `<p class="note">${esc(q.intro)}</p><p class="qrew">Reward: ${esc(q.rwText)}</p><div class="btnrow"><button type="button" class="btn go" data-act="quest-go" data-v="${q.id}">Start quest</button></div>`;
-      else body = `<p class="note">Answer ${Math.max(0, q.gate - (S.correct || 0))} more questions correctly to unlock this quest.</p><p class="qrew">Reward: ${esc(q.rwText)}</p>`;
+      else return '';
       return `<section class="qcard${fin ? ' done' : s ? ' on' : open ? ' open' : ' lock'}"><h4><span aria-hidden="true">${fin ? '✔️' : open || s ? q.e : '🔒'}</span> ${esc(q.name)}</h4>${body}</section>`;
     };
     const order = QUESTS.slice().sort((a, b) => (st.on[b.id] ? 1 : 0) - (st.on[a.id] ? 1 : 0) || (questOpen(b) ? 1 : 0) - (questOpen(a) ? 1 : 0) || (st.done[a.id] ? 1 : 0) - (st.done[b.id] ? 1 : 0));
-    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} of ${QUESTS.length} finished. Each quest is a short story with study steps. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join('')}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
+    return `<div class="pane questpane"><h3>Quests</h3><p class="sub">${done} quest${done === 1 ? '' : 's'} finished. Quests turn up now and then. Finishing one unlocks something for your pharmacy or your character.</p>${order.map(card).join('') || '<p class="note">Nothing right now. Keep studying and check back.</p>'}<div class="btnrow"><button type="button" class="btn go" data-act="back">Back to counter</button></div></div>`;
   }
 
   /* ---- recall patients and regulars ----
