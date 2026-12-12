@@ -24689,7 +24689,7 @@ My notes:
     renderPanel();
   }
   function init3() {
-    GAME_VERSION = 194;
+    GAME_VERSION = 195;
     b64u = (u8) => {
       let s = "";
       for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
@@ -28014,13 +28014,13 @@ My notes:
       ["AD", "Antidotes"],
       ["SIG", "Sig & law"],
       ["KIN", "Kinetics (PHAR 432)"],
-      ["PHA1", "Pharmaceutics · Introduction to pharmaceutics; drug targets"],
-      ["PHA2", "Pharmaceutics · Drug properties and ionization"],
-      ["PHA3", "Pharmaceutics · Acid-base properties and buffers"],
+      ["PHA1", "Pharmaceutics · Drug targets"],
+      ["PHA2", "Pharmaceutics · Ionization"],
+      ["PHA3", "Pharmaceutics · Buffers"],
       ["PHA4", "Pharmaceutics · Colligative properties"],
       ["PHA5", "Pharmaceutics · Isotonicity"],
-      ["PHA6", "Pharmaceutics · Solubility, lipophilicity and partition"],
-      ["PHA7", "Pharmaceutics · Biological transport and membranes"],
+      ["PHA6", "Pharmaceutics · Solubility"],
+      ["PHA7", "Pharmaceutics · Membrane transport"],
       ["TOP", "Weekly drugs"],
       ["TP3", "Weekly drugs · P3"],
       ["TP1", "Weekly drugs · P1"],
@@ -28080,7 +28080,7 @@ My notes:
       { id: "p553", name: "Therapeutics III", code: "PHAR 553", tag: "P3", year: "P3", sem: "F26", cats: ["T553"], note: "Syllabus topics: asthma, COPD, renal, diabetes, gout, migraine, RA and SLE, thyroid, liver, hepatitis, blood pressure, lipids, pain, nutrition, fluids and electrolytes." },
       { id: "my", name: "My studies", tag: "Yours", year: "all", sem: "all", cats: ["MY"], note: "Decks you wrote or imported from Quizlet. Add and manage them on the My studies tab." }
     ];
-    CHIP = { PHA1: "Introduction to pharmaceutics; drug targets", PHA2: "Drug properties, ionization, acids, bases, equilibria", PHA3: "Acid-base properties and buffers: Henderson-Hasselbalch", PHA4: "Properties of solutions: colligative properties", PHA5: "Properties of solutions: isotonicity", PHA6: "Solubility, lipophilicity and partition coefficient", PHA7: "Biological transport and membranes", KIN: "Select all and true/false review", B4X: "Practice exam (all 40 questions)", B4D: "Digestion and energy carriers", B4C: "Pyruvate dehydrogenase and citric acid cycle", B4E: "Electron transport", B4G: "Gluconeogenesis and Cori cycle", B4PD: "Digestion and energy carriers (drag and place)", B4PC: "Citric acid cycle and PDH (drag and place)", B4PE: "Electron transport (drag and place)", B4PG: "Gluconeogenesis (drag and place)", EX3: "Sedatives, seizure and cholinergic drugs: cram set", ASD: "Antiseizure drugs", CHO: "Cholinergic drugs", MET3: "Metabolism: where the liver acts (tap the site)", MCF: "Multiple choice and true/false (all topics)", MCS: "Chemical structures (tap the site, experimental)", TOP: "Weekly drugs", PT3: "Adrenergic and CNS drugs: mixed questions", PT3G: "Adrenergic and CNS drugs: drug-list practice", BIOG: "Transcription and translation", BIO4: "Metabolism and DNA replication", PT4Q: "Psychiatric and pain drugs: question bank", PT4S: "Antidepressants, serotonin, pain and stimulants", SG1: "Pituitary hormones and GH excess", SG2: "GH deficiency and prolactin", SG3: "Reproductive axes and posterior pituitary", SG4: "Estrogens and progestogens", SG5: "Androgens and gender-affirming therapy", SG6: "Calcium, PTH and bone", PT4: "Mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "IBD, ulcers, hemorrhoids and bowel prep", TH3F: "IBS, constipation and diarrhea", TH3C: "Contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
+    CHIP = { PHA1: "Drug targets", PHA2: "Ionization and pKa", PHA3: "Buffers and pH", PHA4: "Colligative properties", PHA5: "Isotonicity", PHA6: "Solubility and partition", PHA7: "Membrane transport", KIN: "Select all and true/false review", B4X: "Practice exam (all 40 questions)", B4D: "Digestion and energy carriers", B4C: "Pyruvate dehydrogenase and citric acid cycle", B4E: "Electron transport", B4G: "Gluconeogenesis and Cori cycle", B4PD: "Digestion and energy carriers (drag and place)", B4PC: "Citric acid cycle and PDH (drag and place)", B4PE: "Electron transport (drag and place)", B4PG: "Gluconeogenesis (drag and place)", EX3: "Sedatives, seizure and cholinergic drugs: cram set", ASD: "Antiseizure drugs", CHO: "Cholinergic drugs", MET3: "Metabolism: where the liver acts (tap the site)", MCF: "Multiple choice and true/false (all topics)", MCS: "Chemical structures (tap the site, experimental)", TOP: "Weekly drugs", PT3: "Adrenergic and CNS drugs: mixed questions", PT3G: "Adrenergic and CNS drugs: drug-list practice", BIOG: "Transcription and translation", BIO4: "Metabolism and DNA replication", PT4Q: "Psychiatric and pain drugs: question bank", PT4S: "Antidepressants, serotonin, pain and stimulants", SG1: "Pituitary hormones and GH excess", SG2: "GH deficiency and prolactin", SG3: "Reproductive axes and posterior pituitary", SG4: "Estrogens and progestogens", SG5: "Androgens and gender-affirming therapy", SG6: "Calcium, PTH and bone", PT4: "Mania and psychosis drugs", TP1: "Top 300: brand, generic, indication", TH3: "IBD, ulcers, hemorrhoids and bowel prep", TH3F: "IBS, constipation and diarrhea", TH3C: "Contraceptives", GER: "Geriatrics: aging, polypharmacy, deprescribing", HIM: "Heart failure: Andy’s questions", T553: "Therapeutics III topics", TP3: "Top 300 weekly drugs", MY: "My studies" };
     secKwC = null;
     secKw = (k) => {
       if (!secKwC) {
