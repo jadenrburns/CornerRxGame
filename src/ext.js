@@ -806,12 +806,13 @@
   const LAB_FLAVOR = {
     comp: ['A prescriber called in a custom compound.', 'The hospital needs this batch made before noon.', 'No commercial product exists, so we make it here.', 'Check the math before anything touches the hood.', 'A pediatric order that needs a special strength.'],
     exam: ['Exam review: work the problem exactly as the key does.', 'Final review: a problem from the old exams.', 'Show the set-up first, then the number.', 'Check units before you pick an answer.'],
+    ph331: ['Pharmaceutics lab: work out the pH or tonicity.', 'The compounding tech needs this solution checked.', 'Show the set-up first, then the number.', 'Use the Henderson-Hasselbalch or the tonicity formula.'],
     pk: ['The ICU wants a dosing recommendation.', 'A pharmacokinetic consult just came in.', 'Level is back. What should we change?', 'The team wants to know when it will reach steady state.', 'Pharmacy rounds: show your work.']
   };
   const LAB_NAMES = ['Dr. Kim (oncology)', 'ICU pharmacist', 'Peds nurse Ana', 'Dr. Okoye', 'Hospital pharmacy', 'NICU team', 'Dr. Larsen', 'Clinic RN Mo'];
-  const LAB_KINDS = ['comp', 'pk', 'exam'];
+  const LAB_KINDS = ['comp', 'pk', 'exam', 'ph331'];
   /* comp and pk are on unless switched off; the exam math is opt-in */
-  const labKindOn = (x) => { const k = S.labK || {}; return x === 'exam' ? k.exam === true : k[x] !== false; };
+  const labKindOn = (x) => { const k = S.labK || {}; return (x === 'exam' || x === 'ph331') ? k[x] === true : k[x] !== false; };
   const labKinds = () => { const a = LAB_KINDS.filter(labKindOn); return a.length ? a : ['comp', 'pk']; };
   const LABCALC = { expr: '', notes: '', ans: 0, out: '', open: true };
   function labResult() {
@@ -988,11 +989,12 @@
     postRender();
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && POST.open) { POST.open = null; postRender(); return; } if (e.key === 'Escape' && EQ.open) { EQ.open = false; eqRender(); const bt = document.querySelector('.eqbtn'); if (bt) bt.setAttribute('aria-pressed', 'false'); } });
+  const PH_SHEET = '<details class="phsheet"><summary>Formula sheet (PHAR 331)</summary><ul class="note"><li>Strong acid: pH = -log C. Strong base: pOH = -log C, pH = 14 - pOH.</li><li>Weak acid: pH = 1/2 pKa - 1/2 log C. Salt of a weak base: same, with the pKa of the conjugate acid.</li><li>Salt of a weak acid: pH = 7 + 1/2 pKa + 1/2 log C.</li><li>Henderson-Hasselbalch: pH = pKa + log [A-]/[HA].</li><li>Acid: % ionized = 100 / (1 + 10^(pKa - pH)). Base: % ionized = 100 / (1 + 10^(pH - pKa)).</li><li>Osmolarity (mOsm/L) = (g/L / MW) x particles x 1000. Isotonic = about 285 to 310 mOsm/L.</li><li>mEq = mg x valence / MW. NaCl needed = 0.9 g per 100 mL minus (E x grams of drug).</li></ul></details>';
   function labToolsHTML() {
     if (!cur || !cur.lab) return '';
     const btn = (v, t) => `<button type="button" class="lbtn" data-act="lab-ins" data-v="${esc(v)}">${t}</button>`;
     const kc = (k, t) => `<button type="button" class="chip" data-act="labk" data-v="${k}" aria-pressed="${labKindOn(k)}">${t}</button>`;
-    return `<div class="labpick"><b>Math to practice</b><div class="chips">${kc('comp', 'Compounding')}${kc('pk', 'Kinetics')}${kc('exam', 'PK exam problems')}</div></div>` + `<div class="eqrow"><button type="button" class="lbtn eqbtn" data-act="eq-toggle" aria-pressed="${EQ.open}">&#128196; Equation sheet <small>(Exams 1 to 3)</small></button></div>` + `<details class="labtools" ${LABCALC.open || cur.q.xp ? 'open' : ''}><summary>${cur.q.xp ? 'Scratchpad' : 'Bench calculator &amp; scratchpad'} <small>no timer, take your time</small></summary>
+    return `<div class="labpick"><b>Math to practice</b><div class="chips">${kc('comp', 'Compounding')}${kc('pk', 'Kinetics')}${kc('exam', 'PK exam problems')}${kc('ph331', 'Pharmaceutics math')}</div></div>` + (cur.lab === 'ph331' ? PH_SHEET : '<div class="eqrow"><button type="button" class="lbtn eqbtn" data-act="eq-toggle" aria-pressed="${EQ.open}">&#128196; Equation sheet <small>(Exams 1 to 3)</small></button></div>') + `<details class="labtools" ${LABCALC.open || cur.q.xp ? 'open' : ''}><summary>${cur.q.xp ? 'Scratchpad' : 'Bench calculator &amp; scratchpad'} <small>no timer, take your time</small></summary>
       <div class="labcalc"><div class="lrow" ${cur.q.xp ? 'hidden' : ''}><input id="labexpr" class="field" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 100*e^(-0.1*8)" aria-label="Calculator expression" value="${esc(LABCALC.expr)}"><output id="labout" class="lout" aria-live="polite">${esc(labResult())}</output></div>
         <div class="lkeys" ${cur.q.xp ? 'hidden' : ''}>${btn('ln(', 'ln')}${btn('log(', 'log')}${btn('exp(', 'e^x')}${btn('sqrt(', '√')}${btn('^', 'x^y')}${btn('(', '(')}${btn(')', ')')}${btn('/', '÷')}${btn('*', '×')}${btn('ans', 'ans')}${btn('0.693', '0.693')}<button type="button" class="lbtn" data-act="lab-ans">= store</button><button type="button" class="lbtn" data-act="lab-clr">clear</button></div>
         <textarea id="labnotes" class="field" rows="3" placeholder="Scratchpad: write your set-up here (not graded)." aria-label="Scratchpad">${esc(LABCALC.notes)}</textarea></div></details>`;
