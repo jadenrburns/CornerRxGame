@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
   });
   console.log(JSON.stringify(d));
   d.per.forEach(x => { if (x.n < 12 || x.bad || x.dupQ || x.long > 45) fail.push('cat ' + JSON.stringify(x)); });
-  if (d.cats !== 38 || d.soon || !d.chips) fail.push('course');
+  if (d.cats !== 41 || d.soon || !d.chips) fail.push('course');
   if (d.per.reduce((a, x) => a + x.ms, 0) < 50) fail.push('few select-all');
   const r = await p.evaluate(async () => {
     const st = S.set; CATS.forEach(c => st.topics[c[0]] = /^MB(2[5-9]|3[0-8])$/.test(c[0])); save(); const seen = new Set(), bad = []; let ms = 0;
