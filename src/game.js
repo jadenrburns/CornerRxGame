@@ -21,7 +21,7 @@
     { id: 'p1bio', name: 'Biochemistry', tag: 'P1', year: 'P1', sem: 'F26', cats: ['B4D', 'B4PD', 'B4C', 'B4PC', 'B4E', 'B4PE', 'B4G', 'B4PG', 'BIOG', 'BIO4', 'B4X'], groups: [['Digestion and energy carriers', ['B4D', 'B4PD']], ['Citric acid cycle', ['B4C', 'B4PC']], ['Electron transport', ['B4E', 'B4PE']], ['Gluconeogenesis', ['B4G', 'B4PG']], ['Genes and metabolism', ['BIOG', 'BIO4']], ['Review sets', ['B4X']]], note: 'Biochemistry by pathway: digestion, citric acid cycle, electron transport and gluconeogenesis (questions plus drag-and-place pathway cards), then gene expression, metabolism and DNA replication.' },
     { id: 'p1mm', name: 'Microbes and Medicines', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
     { id: 'p1path', name: 'Pathophysiology II', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
-    { id: 'p1pcs', name: 'Pharmaceutics', code: 'PHAR 331', tag: 'P1', year: 'P1', sem: 'S27', cats: ['PHA1', 'PHA2', 'PHA3', 'PHA4', 'PHA5', 'PHA6', 'PHA7'], groups: [['Drug targets', ['PHA1']], ['Acids, bases and buffers', ['PHA2', 'PHA3']], ['Properties of solutions', ['PHA4', 'PHA5']], ['Solubility and transport', ['PHA6', 'PHA7']]], note: 'Chips follow the PHAR 331 syllabus lectures 1 to 7 (Exam 1). The calculation problems are in the compounding pharmacy under Pharmaceutics math.' },
+    { id: 'p1pcs', name: 'Pharmaceutics', code: 'PHAR 331', tag: 'P1', year: 'P1', sem: 'S27', cats: ['PHA1', 'PHA2', 'PHA3', 'PHA4', 'PHA5', 'PHA6', 'PHA7'], groups: [['Exam 1 categories', ['PHA1', 'PHA2', 'PHA3', 'PHA4', 'PHA5', 'PHA6', 'PHA7']]], note: 'Chips follow the PHAR 331 syllabus lectures 1 to 7 (Exam 1). The calculation problems are in the compounding pharmacy under Pharmaceutics math.' },
     { id: 'p1prac', name: 'Pharmacy Practice', tag: 'P1', year: 'P1', sem: 'S27', cats: [], soon: 1, note: 'Questions for this course are not added yet.' },
     { id: 'p1top', name: 'Top 300 weekly drugs', short: 'Top 300', tag: 'P1', year: 'P1', sem: 'S27', cats: ['TP1'], sched: 'p1', note: 'Brand, generic and indication for the Top 300, most prescribed first. Starts Jan 12: top 20, 35, 50, 65, 80, 90, 100 and on to 300. Each week adds new drugs and the earlier weeks stay on for review.' },
     { id: 'p3top', name: 'Top 300 weekly drugs', short: 'Top 300', tag: 'P3', year: 'P3', sem: 'F26', cats: ['TP3'], sched: 'p3', note: 'Drug list sheets by system, one set per week.' },
@@ -2156,7 +2156,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 197;
+  const GAME_VERSION = 198;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
