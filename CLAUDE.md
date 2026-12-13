@@ -539,3 +539,6 @@ Card `p1path` (P1 > Spring 2027, PHAR 342) now has five chips, all in `src/pat1.
 
 ## Pathophysiology II Exam 2 and Diets (v212)
 Seven more chips in the `p1path` card from `src/pat2.js` (prefix `PW`, after `pat1` in `tools/to-esm.js`; reuses `MBQ` and `PVS`), grouped "Exam 1 categories" (PY1 to PY5), "Exam 2 categories" (PY6 to PY11) and "Diets" (PY12, its own quiz): `PY6` male anatomy and spermatogenesis, `PY7` male hormones, erection and PDE5, fertilization, prostate and scrotal disease, `PY8` female anatomy and menstrual cycle, `PY9` pregnancy, menopause, female disease and cancer, `PY10` genetics and inheritance (Genetics 1 and 2), `PY11` pharmacogenomics and genomics (Genetics 3 and Genomics), `PY12` diets (Mediterranean, flexitarian, DASH, keto, paleo, Whole 30, South Beach, vegan, raw, intermittent fasting). 197 questions, each citing the deck slide (or Diets PDF page). Left out: picture-only slides, the risk-component graph slides, slide errors. Slide text is not stored; ask for the decks again. Correct answer longest 26 to 44% per chip. Tests: `te93` (new), `te92` (cat count now 12).
+
+## Pathophysiology II chips are ungrouped (v213)
+The `p1path` card no longer has `groups`: the syllabus and the modules do not line up, so PY1 to PY12 sit in one flat chip row (no Exam headings, no separate Diets heading).
