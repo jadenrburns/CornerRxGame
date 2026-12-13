@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   });
   console.log(JSON.stringify(d));
   d.per.forEach(x => { if (x.n < 12 || x.bad || x.long < 20 || x.long > 45) fail.push('cat ' + JSON.stringify(x)); });
-  if (!d.crs || d.crs.cats !== 19 || d.crs.soon || !d.chips) fail.push('course');
+  if (!d.crs || d.crs.cats !== 22 || d.crs.soon || !d.chips) fail.push('course');
   if (d.ng < 20 || d.badGen.length || !d.offByDefault || !d.kindsDefault) fail.push('lab ' + JSON.stringify(d));
   // card in Topics, Spring, P1
   await p.evaluate(() => { const el = document.querySelector('[data-act="settings"]'); if (el) el.click(); }); await p.waitForTimeout(500);
