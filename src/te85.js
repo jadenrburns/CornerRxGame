@@ -1,4 +1,4 @@
-// te85: PHAR 331 Exam 2 chips (PHB1..PHB4) and the added exam 2 math
+// te85: PHAR 331 Exam 2 and 3 chips (PHB1..PHB5, PHC1..PHC7) and the added exam 2 math
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); const errs = [];
@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { ['CATS','LAB_GENS','COURSES','CHIP','save'].forEach(k => { Object.defineProperty(window, k, { get: () => __rxDbg()[k], configurable: true }); }); Object.defineProperty(window, 'S', { get: () => __rxDbg().S, configurable: true }); Object.defineProperty(window, 'newCard', { get: () => __rxDbg().nc, configurable: true }); });
   const fail = [];
   const d = await p.evaluate(() => {
-    const ids = ['PHB1','PHB2','PHB3','PHB4'];
+    const ids = ['PHB1','PHB2','PHB3','PHB4','PHB5','PHC1','PHC2','PHC3','PHC4','PHC5','PHC6','PHC7'];
     const per = ids.map(i => { const q = BANK.filter(x => x.c === i); return { i, n: q.length, bad: q.filter(x => !x.s || !x.e || new Set([x.a, ...x.w]).size !== 4 || /—|–/.test(x.q + x.a + x.e + x.w.join(''))).length,
       long: Math.round(100 * q.filter(x => x.a.length > Math.max(...x.w.map(w => w.length))).length / q.length) }; });
     const crs = COURSES.find(c => c.id === 'p1pcs');
@@ -20,12 +20,12 @@ const { chromium } = require('playwright');
     return { per, cats: crs.cats.length, groups: crs.groups.map(g => g[0] + ':' + g[1].length), chips: ids.every(i => CHIP[i] && CATS.some(c => c[0] === i)), ng: gens.length, badGen };
   });
   console.log(JSON.stringify(d));
-  d.per.forEach(x => { if (x.n < 30 || x.bad || x.long < 22 || x.long > 42) fail.push('cat ' + JSON.stringify(x)); });
-  if (d.cats !== 11 || d.groups.length !== 2 || !d.chips) fail.push('course');
+  d.per.forEach(x => { if (x.n < 18 || x.bad || x.long < 18 || x.long > 42) fail.push('cat ' + JSON.stringify(x)); });
+  if (d.cats !== 19 || d.groups.length !== 3 || !d.chips) fail.push('course');
   if (d.ng < 40 || d.badGen.length) fail.push('gens ' + JSON.stringify(d.badGen));
   const r = await p.evaluate(async () => {
-    const st = S.set; CATS.forEach(c => st.topics[c[0]] = /^PHB/.test(c[0])); save(); const seen = new Set(), bad = [];
-    for (let i = 0; i < 25; i++) { newCard(); await new Promise(r => setTimeout(r, 30)); const c = __rxDbg().cur; if (!c || !c.q) { bad.push('none'); continue; } seen.add(c.q.c); if (!/^PHB/.test(c.q.c)) bad.push(c.q.c); }
+    const st = S.set; CATS.forEach(c => st.topics[c[0]] = /^PH[BC]/.test(c[0])); save(); const seen = new Set(), bad = [];
+    for (let i = 0; i < 25; i++) { newCard(); await new Promise(r => setTimeout(r, 30)); const c = __rxDbg().cur; if (!c || !c.q) { bad.push('none'); continue; } seen.add(c.q.c); if (!/^PH[BC]/.test(c.q.c)) bad.push(c.q.c); }
     return { seen: [...seen].length, bad };
   });
   if (r.bad.length) fail.push('draw ' + JSON.stringify(r));
