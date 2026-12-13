@@ -542,3 +542,6 @@ Seven more chips in the `p1path` card from `src/pat2.js` (prefix `PW`, after `pa
 
 ## Pathophysiology II chips are ungrouped (v213)
 The `p1path` card no longer has `groups`: the syllabus and the modules do not line up, so PY1 to PY12 sit in one flat chip row (no Exam headings, no separate Diets heading).
+
+## Pathophysiology II chip order (v214)
+No headings; chips follow the syllabus order: PY1 pituitary and GH, PY2 thyroid and parathyroid, PY3 adrenal, PY4 diabetes, PY5 obesity, PY12 diets, PY10 genetics, PY11 pharmacogenomics and genomics, PY8 and PY9 female reproduction, PY6 and PY7 male reproduction. Next in syllabus order (not added yet): CNS, electrophysiology, somatosensory, visual, auditory, autonomic, cardiovascular I and II.
