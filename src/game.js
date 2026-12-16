@@ -351,12 +351,13 @@
     };
     const ref = (d) => rowsOf(d).map(x => x[0] + ': ' + x[1]).join('. ') + '.';
     // 3 wrong answers: other drugs from the same week first, then any drug. `field` returns the candidate text (or '').
-    const wrongs = (d, field, r, reject, type) => {
+    const wrongs = (d, field, r, reject, type, nWant) => {
+      nWant = nWant || 3;
       const same = shuf((byWeek[d.w] || []).filter(x => x !== d), r), rest = shuf(ALLD.filter(x => x !== d && x.w !== d.w && baseId(x) !== baseId(d)), r);
       const out = [], seen = {}, usedCl = {}; const ok = field(d);
       seen[nz(ok)] = 1;
-      same.concat(rest).forEach(x => { if (out.length >= 3) return; const t = field(x); if (!t) return; const n = nz(t); if (!n || seen[n]) return; if (reject && reject(t, x)) return; if (type && conflict(type, d, x, t)) return; if (type === 'ind') { const cl = Object.keys(clusOf(t)); if (cl.some(k => usedCl[k]) || out.some(o => ovl(sig(o), sig(t)).length > 0)) return; cl.forEach(k => usedCl[k] = 1); } seen[n] = 1; out.push(t); });
-      return out.length === 3 ? out : null;
+      same.concat(rest).forEach(x => { if (out.length >= nWant) return; const t = field(x); if (!t) return; const n = nz(t); if (!n || seen[n]) return; if (reject && reject(t, x)) return; if (type && conflict(type, d, x, t)) return; if (type === 'ind') { const cl = Object.keys(clusOf(t)); if (cl.some(k => usedCl[k]) || out.some(o => ovl(sig(o), sig(t)).length > 0)) return; cl.forEach(k => usedCl[k] = 1); } seen[n] = 1; out.push(t); });
+      return out.length === nWant ? out : null;
     };
     // ---- counseling (select all that apply): right answers are the workbook points, wrong answers contradict a point or belong to other drugs ----
     const cpt = {}; DRUGS.forEach(x => (x.cl || []).forEach(p => { const k = nz(p); cpt[k] = (cpt[k] || 0) + 1; }));
@@ -407,7 +408,20 @@
       if (!p1 && d.c) mk('class', 2, d.g + ' belongs to which drug class?', cut(d.c, 90), wrongs(d, x => cut(x.c, 90), r, null, 'class'));
       if (d.i && d.i.length) {
         const mine = words(d.i.join(' ')), first = cut(d.i[0], 100);
-        mk('ind', 2, d.g + ' is indicated for:', first, wrongs(d, x => x.i && x.i.length ? cut(x.i[0], 100) : '', r, (t, x) => words(x.i.join(' ')).some(w => mine.indexOf(w) >= 0), 'ind'));
+        // two or more indications: select all that apply (right answers are the workbook list, wrong ones belong to unrelated drugs); one indication stays a single-answer card
+        let multi = false;
+        if (d.i.length >= 2) {
+          const seenI = {}, uniq = d.i.map(t => cut(t, 100)).filter(t => { const n = nz(t); if (!n || seenI[n]) return false; seenI[n] = 1; return true; });
+          if (uniq.length >= 2) {
+            const shownI = shuf(uniq, r).slice(0, 4), nWi = shownI.length === 2 ? 3 : 6 - shownI.length;
+            const badI = wrongs(d, x => x.i && x.i.length ? cut(x.i[0], 100) : '', r, (t, x) => words(x.i.join(' ')).some(w => mine.indexOf(w) >= 0) || shownI.some(o => nz(o) === nz(t)) || t.length > Math.max(...shownI.map(o => o.length)) + 25, 'ind', nWi);
+            if (badI) {
+              multi = true;
+              TOPQ.push({ wt: 'ind', c: CAT, d: 3, ms: true, q: 'Select all that apply: which are indications for ' + d.g + '?', a: shownI[0], as: shownI, w: badI, e: 'Indications for ' + d.g + ': ' + d.i.join('; ') + '.', t: label, from: wk.from, wk: d.w, ref: d.id, rows: rowsOf(d), k: hash(CAT + '|' + d.id + '|indms') });
+            }
+          }
+        }
+        if (!multi) mk('ind', 2, d.g + ' is indicated for:', first, wrongs(d, x => x.i && x.i.length ? cut(x.i[0], 100) : '', r, (t, x) => words(x.i.join(' ')).some(w => mine.indexOf(w) >= 0), 'ind'));
       }
       if (!p1 && String(d.p || '').replace(/\s+/g, ' ').trim().length >= 30) { const pr = cut(String(d.p).replace(/\s+/g, ' ').trim(), 150); mk('pearl', 2, 'Which is a clinical pearl for ' + d.g + '?', pr, wrongs(d, x => String(x.p || '').trim().length >= 30 ? cut(String(x.p).replace(/\s+/g, ' ').trim(), 150) : '', r, (t) => ovl(sig(t), sig(pr)).length >= 3 || t.toLowerCase().indexOf(String(d.g).toLowerCase().split(/[ ,\/]/)[0]) >= 0, null)); }
       if (!p1 && d.m && d.m.length >= 40 && !/^n\/a/i.test(d.m)) mk('moa', 3, 'Which statement describes the mechanism of action of ' + d.g + '?', firstSent(d.m, 170), wrongs(d, x => x.m && x.m.length >= 40 && !/^n\/a/i.test(x.m) ? firstSent(x.m, 170) : '', r, null, 'moa'));
@@ -539,7 +553,7 @@
     S.decks.forEach(d => { if (d.enabled) d.items.forEach(q => { if (eligible(q)) arr.push(q); }); });
     return arr;
   }
-  const WK_TYPES = [['bg', 'Brand / generic'], ['ind', 'Indications'], ['moa', 'Mechanism'], ['cn', 'Counseling (select all)'], ['class', 'Drug class']];
+  const WK_TYPES = [['bg', 'Brand / generic'], ['ind', 'Indications (select all if several)'], ['moa', 'Mechanism'], ['cn', 'Counseling (select all)'], ['class', 'Drug class']];
   /* P3 week picker: S.set.p3sel = { weekNumber: true } once the player has chosen. Before that, the old rules apply (open weeks, Study ahead, This week only, p3off). */
   /* Week pickers for the weekly drug lists. k is 'p2' (WEEKS) or 'p3' (P3WEEKS). Selection is saved in S.set[k + 'sel'] = { weekNumber: true } once the player has chosen.
      Before that, the old rules apply (started weeks, Study ahead, This week only, p3off) so older saves behave the same. */
@@ -2223,7 +2237,7 @@
   /* ---- save code: the whole save as one long code, to move progress between devices or keep a backup ---- */
 /*@EXT@*/
 /*@MIC@*/
-  const GAME_VERSION = 215;
+  const GAME_VERSION = 216;
   const b64u = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const chk = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
